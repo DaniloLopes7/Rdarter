@@ -75,9 +75,9 @@ Relatório executivo, artigo científico, painel de indicadores, proposta comerc
 
 | Sistema | Baixe |
 |:--|:--|
-| Ubuntu e Debian | [Instalador `.deb`](https://github.com/DaniloLopes7/Rdarter/releases/download/v0.1.0/RDarter-0.1.0-linux-amd64.deb) |
-| Windows | [Instalador `.exe`](https://github.com/DaniloLopes7/Rdarter/releases/download/v0.1.0/RDarter-0.1.0-win-x64.exe) |
-| Outras distribuições Linux | [`.AppImage`](https://github.com/DaniloLopes7/Rdarter/releases/download/v0.1.0/RDarter-0.1.0-linux-x86_64.AppImage), se o sistema permitir o isolamento de segurança do app |
+| Ubuntu e Debian | [Instalador `.deb`](https://github.com/DaniloLopes7/Rdarter/releases/download/v0.1.1/RDarter-0.1.1-linux-amd64.deb) |
+| Windows | [Instalador `.exe`](https://github.com/DaniloLopes7/Rdarter/releases/download/v0.1.1/RDarter-0.1.1-win-x64.exe) |
+| Outras distribuições Linux | [`.AppImage`](https://github.com/DaniloLopes7/Rdarter/releases/download/v0.1.1/RDarter-0.1.1-linux-x86_64.AppImage), se o sistema permitir o isolamento de segurança do app |
 
 > [!IMPORTANT]
 > A 0.1 é uma versão beta, testada no Ubuntu e no Windows. O instalador do Windows não tem assinatura digital, então o sistema pode mostrar um aviso ao abrir. Encontrou um problema? [Conte para nós](https://github.com/DaniloLopes7/Rdarter/issues).
