@@ -1,0 +1,168 @@
+/* RDarter: valores do design system. */
+:root {
+  /* Cores */
+  --tinta: #17181a;
+  --tinta-media: #3b4048;
+  --tinta-suave: #5c626b;
+  --tinta-fraca: #686e77;
+  --tinta-inativa: #a9aeb6;
+  --tinta-desligada: #b4b9c1;
+  --tinta-item: #4a5059;
+  --superficie: #ffffff;
+  --fundo-janela: #f4f5f7;
+  --fundo-previa: #e9ebef;
+  --fundo-trilho: #e6e8ed;
+  --fundo-externo: #e2e4e8;
+  --linha: #e6e8ec;
+  --linha-suave: #eceef1;
+  --linha-pontilhada: #d3d7dc;
+  --linha-forte: #e1e4e8;
+  --rolagem: #cfd3d9;
+  --fundo-dica: #eaecf0;
+  --controle-desligado: #9ba1aa;
+  --nivel: #e4e7ec;
+  --marca: #d9363e;
+  --marca-clara: #e5484f;
+  --selecao: #7c5cc4;
+  --selecao-suave: #cdb9ee;
+  --selecao-fundo: #e3dcf3;
+  --selecao-tinta: #5b3fa3;
+  --selecao-media: rgba(124, 92, 196, 0.6);
+  --selecao-margem: rgba(124, 92, 196, 0.3);
+  --selecao-travada: #8a9099;
+  --grade: rgba(124, 92, 196, 0.13);
+  --erro: #a81e25;
+  --erro-fundo: #fdecec;
+  --erro-linha: #fbdcdd;
+  --erro-acao: #b3232b;
+  --erro-forte: #c4262e;
+  --certo: #1c6b2c;
+  --certo-fundo: #e6f6e9;
+  --certo-ponto: #2f9e48;
+  --aviso: #7a4a00;
+  --aviso-fundo: #fff4dd;
+  --aviso-tinta: #6b4200;
+  --aviso-forte: #a35c00;
+  --andamento: #d39b00;
+  --campo: #8a4b00;
+  --sintaxe-numero: #1d5f9e;
+  --sintaxe-texto: #1c6b2c;
+  --sintaxe-atribuicao: #7c3fa8;
+  --sintaxe-comentario: #646a73;
+  --veu: rgba(28, 30, 34, 0.42);
+  --pontos: #dfe2e7;
+  --linha-soltar: #b9bfc8;
+  --linha-letra: #c3c8d0;
+  --tinta-letra: #2b2e33;
+  --doc-azul-fundo: #e8f1fc;
+  --doc-azul-texto: #1d5f9e;
+  --doc-azul-borda: #cfe0f5;
+  --doc-verde-fundo: #e0f8e4;
+  --doc-verde-texto: #1c6b2c;
+  --doc-verde-borda: #c6eecd;
+  --doc-amarelo-fundo: #fbf2c4;
+  --doc-amarelo-texto: #775a00;
+  --doc-amarelo-borda: #efe09a;
+
+  --tinta-saida: #3f444c;
+  --tinta-rodape: #646a73;
+  --linha-da-tabela: #dfe2e6;
+
+  /* Fontes */
+  --font-interface: Inter, system-ui, sans-serif;
+  --font-codigo: 'JetBrains Mono', ui-monospace, monospace;
+  --font-documento: 'Times New Roman', Tinos, serif;
+
+  /* Espaços */
+  --esp-4: 4px;
+  --esp-6: 6px;
+  --esp-8: 8px;
+  --esp-10: 10px;
+  --esp-12: 12px;
+  --esp-14: 14px;
+  --esp-16: 16px;
+  --esp-20: 20px;
+  --esp-28: 28px;
+  --esp-36: 36px;
+
+  /* Cantos */
+  --raio-papel: 4px;
+  --raio-item: 10px;
+  --raio-controle: 12px;
+  --raio-trilho: 13px;
+  --raio-bloco: 14px;
+  --raio-menu: 16px;
+  --raio-aviso: 17px;
+  --raio-cartao: 22px;
+  --raio-janela: 24px;
+  --raio-dialogo: 26px;
+  --raio-redondo: 99px;
+
+  /* Sombras */
+  --sombra-contorno: 0 0 0 1px rgba(22, 24, 27, 0.06), 0 1px 3px rgba(22, 24, 27, 0.06);
+  --sombra-opcao: 0 0 0 1px rgba(22, 24, 27, 0.06), 0 1px 3px rgba(22, 24, 27, 0.12);
+  --sombra-item: 0 0 0 1px rgba(22, 24, 27, 0.05), 0 1px 3px rgba(22, 24, 27, 0.06);
+  --sombra-primaria: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 1px 3px rgba(22, 24, 27, 0.3);
+  --sombra-ferramenta: 0 1px 3px rgba(22, 24, 27, 0.07);
+  --sombra-campo: 0 0 0 1px rgba(22, 24, 27, 0.08);
+  --sombra-foco: 0 0 0 2px #7c5cc4;
+  --sombra-cartao: 0 0 0 1px rgba(22, 24, 27, 0.04), 0 1px 2px rgba(22, 24, 27, 0.04), 0 12px 32px rgba(22, 24, 27, 0.035);
+  --sombra-cartao-sobre: 0 0 0 1px rgba(22, 24, 27, 0.09), 0 18px 44px rgba(22, 24, 27, 0.1);
+  --sombra-folha: 0 0 0 1px rgba(22, 24, 27, 0.05), 0 1px 2px rgba(22, 24, 27, 0.05), 0 18px 48px rgba(22, 24, 27, 0.08);
+  --sombra-folha-destaque: 0 0 0 1px rgba(22, 24, 27, 0.05), 0 18px 44px rgba(22, 24, 27, 0.16);
+  --sombra-folha-previa: 0 0 0 1px rgba(22, 24, 27, 0.05), 0 20px 50px rgba(22, 24, 27, 0.12);
+  --sombra-folha-pdf: 0 0 0 1px rgba(22, 24, 27, 0.05), 0 20px 50px rgba(22, 24, 27, 0.18);
+  --sombra-folha-lateral: 0 0 0 1px rgba(22, 24, 27, 0.08), 0 4px 14px rgba(22, 24, 27, 0.08);
+  --sombra-folha-modelo: 0 6px 20px rgba(22, 24, 27, 0.12);
+  --sombra-folha-lista: 0 0 0 1px rgba(22, 24, 27, 0.09);
+  --sombra-papel: 0 0 0 1px rgba(22, 24, 27, 0.035), 0 1px 2px rgba(22, 24, 27, 0.05), 0 18px 48px rgba(22, 24, 27, 0.06);
+  --sombra-menu: 0 0 0 1px rgba(22, 24, 27, 0.07), 0 24px 60px rgba(22, 24, 27, 0.2);
+  --sombra-seletor: 0 0 0 1px rgba(22, 24, 27, 0.07), 0 30px 80px rgba(22, 24, 27, 0.26);
+  --sombra-aviso: 0 20px 50px rgba(22, 24, 27, 0.32);
+  --sombra-dialogo: 0 40px 100px rgba(22, 24, 27, 0.28);
+
+  /* Medidas */
+  --largura-lateral: 264px;
+  --largura-painel: 420px;
+  --largura-folha: 680px;
+  --altura-cabecalho: 72px;
+  --altura-botao: 40px;
+  --altura-botao-grande: 44px;
+  --altura-item: 38px;
+  --altura-opcao: 34px;
+  --tamanho-ferramenta: 56px;
+  --altura-tema: 60px;
+  --altura-paleta: 66px;
+  --altura-navegacao: 44px;
+  --altura-etiqueta: 34px;
+
+  /* Camadas */
+  --camada-menu: 9;
+  --camada-aviso: 30;
+  --camada-flutuante: 35;
+  --camada-veu: 40;
+  --camada-pergunta: 50;
+}
+
+/* Letras */
+.titulo-inicio { font: 600 46px/1.04 var(--font-interface); letter-spacing: -0.045em; }
+.titulo-destaque { font: 600 34px/1.1 var(--font-interface); letter-spacing: -0.035em; }
+.titulo-resultado { font: 600 26px/1.2 var(--font-interface); letter-spacing: -0.03em; }
+.titulo-tela { font: 600 22px/1.3 var(--font-interface); letter-spacing: -0.025em; }
+.titulo-pergunta { font: 600 21px/1.3 var(--font-interface); letter-spacing: -0.025em; }
+.titulo-secao { font: 600 17px/1.45 var(--font-interface); letter-spacing: -0.015em; }
+.titulo-painel { font: 600 16px/1.45 var(--font-interface); letter-spacing: -0.01em; }
+.titulo-grupo { font: 600 14px/1.45 var(--font-interface); letter-spacing: -0.005em; }
+.texto-base { font: 400 15px/1.45 var(--font-interface); }
+.texto-controle { font: 500 14px/20px var(--font-interface); }
+.texto-explicacao { font: 400 14px/21px var(--font-interface); }
+.texto-apoio { font: 400 13px/1.45 var(--font-interface); }
+.numero-destaque { font: 500 30px/34px var(--font-interface); letter-spacing: -0.03em; }
+.codigo-base { font: 400 14px/22px var(--font-codigo); }
+.codigo-campo { font: 500 13px/20px var(--font-codigo); }
+.doc-titulo { font: 700 30px/1.2 var(--font-documento); }
+.doc-secao { font: 700 21px/1.3 var(--font-documento); }
+.doc-texto { font: 400 17px/1.45 var(--font-documento); }
+
+/* Janela estreita: as laterais encolhem. */
+@media (max-width: 1300px) { :root { --largura-lateral: 232px; --largura-painel: 372px; } }

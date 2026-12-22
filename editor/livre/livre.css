@@ -1,0 +1,77 @@
+/* Página livre. A folha em si, as alças, a guia e os selos estão em componentes.css. */
+.rd-livre { margin: 0 auto; outline: 0; touch-action: none; user-select: none; }
+.rd-livre__papel { position: absolute; inset: 0; overflow: hidden; border-radius: var(--raio-papel); }
+.rd-livre__grade { position: absolute; inset: 0; background-image: linear-gradient(to right, var(--grade) 1px, transparent 1px), linear-gradient(to bottom, var(--grade) 1px, transparent 1px); }
+.rd-livre__real { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.rd-livre__area { position: absolute; left: 0; top: 0; width: 100%; overflow: hidden; font: 17px/1.45 var(--font-documento); }
+.rd-livre__rodape { position: absolute; bottom: 0; display: flex; align-items: center; justify-content: space-between; font: 11pt var(--font-documento); color: var(--tinta-suave); }
+.rd-livre__rodape > :last-child { margin-left: auto; }
+.rd-livre__margens { position: absolute; border: 1px dashed var(--selecao-margem); pointer-events: none; }
+.rd-livre__vazia { position: absolute; left: 0; right: 0; top: 40%; margin: 0; padding: 0 var(--esp-16); text-align: center; color: var(--tinta-suave); pointer-events: none; }
+
+.rd-moldura { position: absolute; overflow: hidden; }
+/* Só a imagem precisa do canto da moldura. Nos outros, ele cortaria a primeira letra do texto ou a ponta do gráfico; o fundo e a borda têm o próprio arredondamento, na caixa. */
+.rd-moldura:has(.rd-imagem--moldura, .rd-imagem--vazia) { border-radius: var(--raio-bloco); }
+/* A regra de fora vence a do `:host`: sem isto, o elemento não preenche a moldura fixa. */
+.rd-moldura .rd-caixa--livre > [data-cheio] { flex: 1 0 auto; }
+.rd-moldura[data-em-edicao] { user-select: text; }
+/* Sem altura fixa não há espaço para dividir: o gráfico tem a altura da imagem, como no PDF. */
+.rd-moldura:not(.rd-moldura--fixa) .rd-caixa--livre > .rd-grafico { flex: none; }
+.rd-moldura:not(.rd-moldura--fixa) .rd-grafico > img { height: auto; }
+/* Notas e botões do editor não vão para a página livre. */
+.rd-papel--medida :is(.rd-nota, .rd-escolher:not(.rd-escolher--area)) { display: none; }
+/* O R ainda não redesenhou o gráfico para a medida nova: a imagem antiga acompanha a moldura. */
+.rd-moldura--esticada .rd-grafico > img { object-fit: fill; }
+
+.rd-app .rd-escudo { position: absolute; border-radius: 0; touch-action: none; }
+.rd-app .rd-livre:not(.rd-livre--em-gesto) .rd-escudo:hover { outline: 1.5px solid var(--selecao-media); }
+.rd-app .rd-livre .rd-escudo[aria-pressed=true]:hover { outline: 0; }
+.rd-app .rd-escudo:focus-visible { outline: 2px solid var(--selecao); outline-offset: 3px; }
+/* A borda conta nos 10 px da alça, como no protótipo. */
+.rd-alca::before { box-sizing: border-box; }
+.rd-escudo__selos { position: absolute; left: 0; top: 100%; margin-top: 5px; display: flex; gap: 5px; }
+.rd-escudo__selos > .rd-selo { position: static; }
+
+.rd-selecao--fina { outline: 1px solid var(--selecao-media); }
+.rd-selecao--travada { outline-color: var(--selecao-travada); }
+.rd-app .rd-livre__mais { position: absolute; display: grid; place-items: center; width: 34px; height: 28px; border-radius: 9px; background: var(--tinta); color: var(--superficie); box-shadow: 0 2px 8px rgba(22, 24, 27, .25); transform: translate(-100%, calc(-100% - 11px)); transition: filter .12s; }
+.rd-app .rd-livre__mais:hover { filter: brightness(1.25); }
+.rd-app .rd-livre__mais--dentro { transform: translate(calc(-100% - 8px), 8px); }
+.rd-livre__menu { position: absolute; z-index: var(--camada-menu); scroll-margin: var(--esp-12); }
+.rd-laco { position: absolute; background: color-mix(in srgb, var(--selecao) 12%, transparent); outline: 1px solid var(--selecao); pointer-events: none; }
+.rd-livre__medida { transform: translate(-50%, 12px); }
+/* Vão igual: um traço com um batente em cada ponta. */
+.rd-vao::before, .rd-vao::after { content: ''; position: absolute; background: inherit; }
+.rd-vao--x::before, .rd-vao--x::after { top: -4px; width: 1px; height: 9px; }
+.rd-vao--x::before { left: 0; } .rd-vao--x::after { right: 0; }
+.rd-vao--y::before, .rd-vao--y::after { left: -4px; width: 9px; height: 1px; }
+.rd-vao--y::before { top: 0; } .rd-vao--y::after { bottom: 0; }
+
+/* Painel: Posição e tamanho, avisos de corte e Forma */
+.rd-app .rd-numero input:read-only { color: var(--selecao-travada); }
+.rd-posicao { padding: var(--esp-8); }
+.rd-posicao__alinhar { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); margin-top: var(--esp-6); padding: 3px; border-radius: var(--raio-controle); background: var(--fundo-janela); }
+.rd-app .rd-posicao__alinhar > button { display: grid; place-items: center; height: var(--altura-opcao); border-radius: 9px; color: var(--tinta-media); }
+.rd-app .rd-posicao__alinhar > button:hover { background: var(--superficie); }
+.rd-app .rd-posicao__alinhar > button[aria-disabled=true] { background: none; color: var(--tinta-desligada); cursor: default; }
+.rd-posicao__linha { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-10); padding: 12px 8px 6px; font-size: 14px; }
+.rd-posicao__linha--escala { padding: 6px 4px 4px 8px; }
+.rd-app .rd-posicao__linha .rd-ligacao { height: 32px; padding: 0 var(--esp-10); border-radius: 9px; font-weight: 500; color: var(--tinta); }
+.rd-posicao__acoes { margin-top: 18px; }
+.rd-conserto { margin: 0 0 24px; padding: 16px 18px; border-radius: 18px; background: var(--aviso-fundo); color: var(--aviso-tinta); font-size: 14px; line-height: 20px; }
+.rd-conserto h3 { display: flex; align-items: center; gap: var(--esp-10); margin: 0; font: inherit; font-weight: 600; }
+.rd-conserto p { margin: 6px 0 12px; }
+.rd-conserto > div { display: flex; flex-wrap: wrap; gap: var(--esp-6); }
+.rd-app .rd-conserto .rd-botao { height: 36px; padding: 0 13px; border-radius: 11px; font-size: 13px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--aviso-tinta) 12%, transparent); }
+.rd-forma__cartao { grid-column: 1 / 4; grid-row: 1 / 3; display: flex; flex-direction: column; justify-content: space-between; min-height: 172px; padding: 18px; }
+.rd-forma__nome { align-self: flex-start; border-bottom: 1.5px solid var(--linha-letra); font-size: 26px; line-height: 46px; letter-spacing: -.02em; color: var(--tinta-letra); white-space: nowrap; }
+.rd-forma__cartao label { border-radius: 8px; }
+.rd-forma__cartao label > span { display: block; margin-bottom: 2px; font-size: 14px; font-weight: 600; color: var(--tinta); }
+.rd-app .rd-forma__cartao select { width: 100%; height: 32px; margin-left: -4px; border: 0; background: transparent; font-size: 14px; color: var(--tinta-suave); cursor: pointer; }
+
+/* Janela estreita: os cinco botões da barra não cabiam, e "Excluir página" ficava fora da coluna. */
+@media (max-width: 1100px) {
+  .rd-barra-pagina:has(+ .rd-livre) { gap: var(--esp-6); }
+  .rd-barra-pagina:has(+ .rd-livre) .rd-barra-pagina__acoes { gap: 0; }
+  .rd-app .rd-barra-pagina:has(+ .rd-livre) .rd-barra-pagina__acoes > button { width: 28px; }
+}

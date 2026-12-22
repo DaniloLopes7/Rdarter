@@ -1,0 +1,268 @@
+import type { Projeto, Bloco, BlocoCodigo, Elemento, ResultadoDeBloco, Pagina, Estilo } from './tipos';
+import { escapar, estiloDoIsolamento, montarSombra, preencher } from './elemento';
+import { dimensoes } from './geometria';
+import { TEMAS } from './cor';
+export { paginaCss } from './pagina-css';
+const FONTES = {
+  'Times New Roman': "'Times New Roman', Tinos, serif",
+  Inter: 'Inter, sans-serif',
+  'JetBrains Mono': "'JetBrains Mono', monospace",
+};
+const cerca = (tipo: string, corpo: string) => {
+  let n = 3;
+  while (corpo.includes('`'.repeat(n))) n++;
+  const c = '`'.repeat(n);
+  return `${c}${tipo}\n${corpo}\n${c}`;
+};
+const css = (o: Record<string, unknown>) =>
+  Object.entries(o)
+    .filter(([, v]) => v != null && v !== '')
+    .map(([k, v]) => `${k}: ${v}`)
+    .join('; ');
+const num = (n: number) => +n.toFixed(3);
+export function estiloCss(e: Estilo = {}) {
+  const { fundo, texto: cor } = TEMAS[e.tema ?? 'branco'],
+    borda = e.borda === true ? 1.5 : e.borda;
+  return css({
+    '--letra-codigo': e.tamanhoCodigo ? e.tamanhoCodigo + 'px' : null,
+    background: e.fundo ?? (e.tema && e.tema !== 'branco' ? fundo : null),
+    color: e.cor ?? (e.tema ? cor : null),
+    padding: e.recuo ? `${e.recuo}px` : null,
+    'font-family': e.fonte && FONTES[e.fonte],
+    'font-size': e.tamanho && `${e.tamanho}px`,
+    'line-height': e.entrelinha,
+    'text-align': e.alinhamento,
+    'font-weight': e.negrito ? 700 : null,
+    'font-style': e.italico ? 'italic' : null,
+    border: borda ? `${borda}px solid currentColor` : null,
+    'text-decoration':
+      [e.sublinhado && 'underline', e.riscado && 'line-through'].filter(Boolean).join(' ') || null,
+  });
+}
+/** Título: negrito, de 20 a 27 px, sem fundo. Ganha 14 px de respiro acima (seção 4.4). */
+export const temRespiro = ({ tipo, estilo: e }: Bloco) =>
+  tipo === 'texto' && !!e?.negrito && (e.tamanho ?? 17) > 19 && (e.tamanho ?? 17) < 28 && !e.recuo;
+export function medidaDoGrafico(b: BlocoCodigo, pagina: Pagina): [number, number] {
+  const m = b.moldura,
+    k = b.escala ?? 1,
+    p = (2 * (b.estilo?.recuo ?? 0)) / 96,
+    letra = b.estilo?.tamanhoCodigo ?? 14;
+  const util = dimensoes(pagina).largura - 2 * pagina.margemLateral,
+    mm = m ? m.largura : b.largura === 'meia' ? util / 2 - 1.6 : util;
+  const codigo = b.mostrarCodigo === false ? 0 : (b.r.split('\n').length * (letra + 8) + 28) / 96,
+    w = Math.max(0.01, mm / 25.4 / k - p);
+  return [num(w), num(m && !m.alturaAutomatica ? Math.max(0.6, m.altura / 25.4 / k - p - codigo) : w * 0.62)];
+}
+type Biblioteca = Record<string, Elemento>;
+type Endereco = (relativo: string) => string;
+// O knitr procura código inline inclusive nas cercas de HTML cru.
+const protegerCss = (valor: string) => valor.replace(/\\[^`]|\\?`/g, (t) => (t.endsWith('`') ? '\\000060' : t));
+// O YAML leria estes nomes como sim, não ou vazio, e o erro do knitr chegaria sem o id do bloco.
+const PALAVRA_DO_YAML = /^(?:y|n|yes|no|on|off|true|false|null)$/;
+function conteudo(b: Exclude<Bloco, BlocoCodigo>, elementos: Biblioteca, endereco: Endereco, qmd: boolean) {
+  switch (b.tipo) {
+    case 'texto': {
+      const tamanho = b.estilo?.tamanho ?? 17;
+      if (!b.estilo?.negrito || tamanho < 20 || !/^<p>(?:(?!<\/p>)[\s\S])*<\/p>$/.test(b.html)) return b.html;
+      const nivel = tamanho >= 28 ? 'h1' : 'h2';
+      return '<' + nivel + '>' + b.html.slice(3, -4) + '</' + nivel + '>';
+    }
+    case 'forma':
+      return '';
+    case 'imagem': {
+      if (!b.arquivo) return '';
+      const inicio =
+        '<img src="' + escapar(endereco(b.arquivo)) + '" alt="' + escapar(b.descricao ?? '') + '"';
+      if (b.moldura)
+        return inicio + ' style="object-fit: ' + (b.enquadramento === 'inteira' ? 'contain' : 'cover') + '">';
+      return (
+        '<figure>' +
+        inicio +
+        ' style="width: ' +
+        (b.larguraPorcento ?? 100) +
+        '%">' +
+        (b.legenda ? '<figcaption>' + escapar(b.legenda) + '</figcaption>' : '') +
+        '</figure>'
+      );
+    }
+    case 'tabela': {
+      const colunas = Math.max(1, ...b.linhas.map((l) => l.length));
+      const linhas = b.linhas.map((linha, i) => {
+        const tag = i ? 'td' : 'th';
+        return (
+          '<tr>' +
+          Array.from({ length: colunas }, (_, j) => linha[j] ?? '')
+            .map((valor, j) => {
+              const alinhar = b.alinhamentos?.[j];
+              return (
+                '<' +
+                tag +
+                (alinhar ? ' style="text-align: ' + alinhar + '"' : '') +
+                '>' +
+                escapar(valor) +
+                '</' +
+                tag +
+                '>'
+              );
+            })
+            .join('') +
+          '</tr>'
+        );
+      });
+      return (
+        '<table style="--colunas: ' + colunas + '"><thead>' + (linhas.shift() ?? '') + '</thead><tbody>' + linhas.join('') + '</tbody></table>'
+      );
+    }
+    case 'elemento': {
+      const e = elementos[b.modelo],
+        modelo = b.copia ?? (e?.tipo === 'html' ? e : null);
+      if (!modelo) throw Error('Não encontrei o elemento ' + b.modelo + ' do bloco ' + b.id + '.');
+      const cheio = b.moldura && !b.moldura.alturaAutomatica;
+      const html = preencher(modelo.html, b.campos, modelo.exemplo);
+      return (
+        '<div style="' +
+        estiloDoIsolamento(!!cheio) +
+        '"' +
+        (cheio ? ' data-cheio' : '') +
+        '><div data-modelo="' +
+        escapar(b.modelo) +
+        '"' +
+        (cheio ? ' data-cheio' : '') +
+        '><template shadowrootmode="open">' +
+        montarSombra(html, qmd ? protegerCss(modelo.css) : modelo.css) +
+        '</template></div></div>'
+      );
+    }
+  }
+}
+function trechoR(b: BlocoCodigo, pagina: Pagina) {
+  const [largura, altura] = medidaDoGrafico(b, pagina);
+  const opcoes = [
+    'label: ' + (PALAVRA_DO_YAML.test(b.id) ? '"' + b.id + '"' : b.id),
+    'echo: ' + (b.mostrarCodigo !== false),
+    'eval: ' + (b.executar !== false),
+  ];
+  // 'hold' junta o código e depois a saída, como no editor. Avisos e mensagens também são resultado.
+  if (b.mostrarResultado === false) opcoes.push('results: hide', 'fig.show: hide', 'warning: false', 'message: false');
+  else opcoes.push('results: hold', 'fig.show: hold');
+  opcoes.push('fig.width: ' + largura, 'fig.height: ' + altura);
+  // O knitr leria um "#|" da pessoa como opção e descarta a primeira linha se ela for vazia.
+  const separador = /^#\||^[ \t]*(?:\n|$)/.test(b.r) ? [''] : [];
+  return cerca('{r}', [...opcoes.map((o) => '#| ' + o), ...separador, b.r].join('\n'));
+}
+function previa(b: BlocoCodigo, r?: ResultadoDeBloco) {
+  // O HTML descarta a primeira quebra de linha de um <pre>.
+  const pre = (classe: string, t: string) =>
+    '<pre class="' + classe + '">' + (t.startsWith('\n') ? '\n' : '') + escapar(t) + '</pre>';
+  const fonte = b.mostrarCodigo === false || !b.r.trim() ? '' : pre('fonte', b.r);
+  if (!r || b.executar === false || b.mostrarResultado === false) return fonte;
+  return [
+    fonte,
+    r.saida.length ? pre('resultado', r.saida.join('\n')) : '',
+    ...[...r.avisos, ...r.erros].map((a) => pre('aviso', a.mensagem)),
+    ...r.graficos.map(
+      (src) =>
+        '<div class="grafico"><img src="' + escapar(src) + '" alt="Gráfico gerado pelo código R"></div>',
+    ),
+  ].join('\n');
+}
+function documento(
+  p: Projeto,
+  elementos: Biblioteca,
+  endereco: Endereco,
+  resultados?: Record<string, ResultadoDeBloco>,
+) {
+  function envolver(n: number, classes: string, corpo: string, estilo = '', id = '') {
+    if (resultados)
+      return (
+        '<div' +
+        (id ? ' id="' + id + '"' : '') +
+        ' class="' +
+        classes +
+        '"' +
+        (estilo ? ' style="' + escapar(estilo) + '"' : '') +
+        '>' +
+        corpo +
+        '</div>'
+      );
+    const marca = ':'.repeat(n),
+      quebra = n === 5 ? '\n\n' : '\n';
+    const atributos =
+      (id ? '#' + id + ' ' : '') +
+      '.' +
+      classes.replaceAll(' ', ' .') +
+      (estilo ? ' style="' + protegerCss(estilo).replaceAll('"', "'") + '"' : '');
+    return marca + ' {' + atributos + '}' + quebra + corpo + quebra + marca;
+  }
+  function renderizar(b: Bloco) {
+    const m = b.moldura,
+      partes = [estiloCss(b.estilo)];
+    let corpo: string;
+    if (b.tipo === 'codigo')
+      corpo = resultados
+        ? previa(b, Object.hasOwn(resultados, b.id) ? resultados[b.id] : undefined)
+        : trechoR(b, p.pagina);
+    else {
+      corpo = conteudo(b, elementos, endereco, !resultados);
+      if (!resultados && corpo) corpo = cerca('{=html}', corpo.replaceAll('`', '&#96;'));
+    }
+    const canto =
+      b.tipo !== 'forma'
+        ? null
+        : b.forma === 'oval'
+          ? '50%'
+          : b.forma === 'linha'
+            ? '0'
+            : (b.cantos ?? 10) + 'px';
+    if (temRespiro(b)) partes.push('padding-top: 14px');
+    if (canto) partes.unshift('border-radius: ' + canto);
+    if (b.escala && b.escala < 1) partes.unshift('zoom: ' + b.escala);
+    const bloco = envolver(3, 'bloco ' + b.tipo, corpo, partes.filter(Boolean).join('; '), b.id);
+    if (!m) return bloco;
+    const fora = css({
+      left: m.x + 'mm',
+      top: m.y + 'mm',
+      width: m.largura + 'mm',
+      height: m.alturaAutomatica ? null : m.altura + 'mm',
+      'z-index': b.camada ?? 0,
+      opacity: b.tipo === 'forma' && b.opacidade != null && b.opacidade < 100 ? b.opacidade / 100 : null,
+      'border-radius': canto,
+    });
+    return envolver(4, m.alturaAutomatica ? 'moldura' : 'moldura fixa', bloco, fora);
+  }
+  return p.secoes
+    .map((s) => {
+      const partes: string[] = [];
+      for (let i = 0; i < s.blocos.length; i++) {
+        const b = s.blocos[i]!;
+        let parte = renderizar(b);
+        if (s.modo === 'fluxo' && b.largura === 'meia') {
+          if (s.blocos[i + 1]?.largura === 'meia') parte += '\n\n' + renderizar(s.blocos[++i]!);
+          parte = envolver(4, 'linha', parte);
+        }
+        partes.push(parte);
+      }
+      return envolver(
+        5,
+        'pagina ' + s.modo + (s.modo === 'livre' && s.rodape === false ? ' inteira' : ''),
+        partes.join('\n\n'),
+      );
+    })
+    .join('\n\n');
+}
+export function projetoParaQmd(p: Projeto, elementos: Biblioteca) {
+  return '---\ntitle: ' + JSON.stringify(p.titulo).replaceAll('`', '\\u0060') + '\n---\n\n' + documento(p, elementos, (t) => t) + '\n';
+}
+/**
+ * Prévia, sem rodar o R. **Não limpa o HTML**: o de texto e o de elemento saem como estão no projeto.
+ * Quem chama passa antes pelo `criarLimpador`, porque a limpeza precisa de um DOM, que o núcleo não tem.
+ * `projetoParaQmd` tem a mesma condição.
+ */
+export function projetoParaHtml(
+  p: Projeto,
+  elementos: Biblioteca,
+  resultados: Record<string, ResultadoDeBloco>,
+  enderecoDaImagem: Endereco,
+) {
+  return documento(p, elementos, enderecoDaImagem, resultados);
+}

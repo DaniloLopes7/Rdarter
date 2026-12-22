@@ -1,0 +1,47 @@
+/* Configurações */
+.rd-tela-de-ajustes { max-width: 980px; }
+.rd-ajustes { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 40px; padding: 34px 0; border-top: 1px solid var(--linha-forte); }
+.rd-ajustes:first-child { padding-top: 4px; border-top: 0; }
+.rd-ajustes h2 { margin-bottom: var(--esp-6); }
+.rd-ajustes > div > p { margin: 0; font-size: 14px; line-height: 21px; color: var(--tinta-suave); }
+.rd-ajustes__cartao { padding: 8px 24px; }
+.rd-ajustes strong { display: block; font-weight: 500; }
+.rd-ajustes code { display: block; font: 400 13px/20px var(--font-codigo); color: var(--tinta-suave); overflow-wrap: anywhere; }
+.rd-ajustes small { display: block; font-size: 13px; color: var(--tinta-suave); }
+
+.rd-ajustes__r { display: flex; align-items: center; gap: 18px; padding: var(--esp-16) 0; }
+.rd-ajustes__r > span { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 15px; background: var(--tinta); color: var(--superficie); font: 600 24px var(--font-codigo); }
+.rd-ajustes__r > div { flex: 1; min-width: 0; }
+.rd-ajustes__r strong { font-weight: 600; }
+.rd-ajustes__pacote { display: flex; align-items: center; gap: 14px; min-height: 58px; border-top: 1px solid var(--linha-suave); font-size: 14px; }
+.rd-ajustes__pacote > div { flex: 1; min-width: 0; }
+.rd-ajustes__pacote > span { color: var(--tinta-suave); }
+.rd-ajustes__pacote code { display: inline; font: 500 14px var(--font-codigo); color: var(--tinta); }
+.rd-ajustes__pacote > .rd-ajustes__certo { color: var(--certo); }
+.rd-ajustes__pacote > .rd-ajustes__ruim { color: var(--erro-acao); }
+.rd-ajustes__falha { padding: 14px 0; border-top: 1px solid var(--linha-suave); }
+.rd-ajustes__ligacoes { display: flex; flex-wrap: wrap; gap: var(--esp-8); padding: 14px 0 12px; border-top: 1px solid var(--linha-suave); }
+.rd-app .rd-ajustes__ligacoes > button { height: 32px; padding: 0 var(--esp-10); border-radius: 9px; font-size: 14px; font-weight: 500; color: var(--tinta-media); }
+.rd-app .rd-ajustes__ligacoes > button:first-child { margin-left: -10px; }
+.rd-app .rd-ajustes__ligacoes > button:hover { background: var(--fundo-previa); }
+
+.rd-ajustes__chave { display: flex; align-items: center; gap: var(--esp-20); padding: var(--esp-16) 0; border-bottom: 1px solid var(--linha-suave); }
+.rd-ajustes__chave > div { flex: 1; }
+.rd-ajustes__chave small { margin-top: 1px; font-size: 14px; line-height: 20px; }
+.rd-ajustes__escolha { display: flex; align-items: center; gap: var(--esp-20); min-height: 72px; font-weight: 500; }
+.rd-ajustes__escolha + .rd-ajustes__escolha { border-top: 1px solid var(--linha-suave); }
+.rd-ajustes__escolha > span { flex: 1; }
+.rd-app .rd-ajustes__escolha > select { flex: none; width: 150px; background: var(--fundo-janela); }
+
+.rd-ajustes__pasta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-8); }
+.rd-ajustes__pasta > div:first-child { flex: 1; min-width: 180px; }
+.rd-ajustes__cartao.rd-ajustes__pasta { padding: 22px 24px; }
+.rd-ajustes__cartao > .rd-ajustes__pasta { flex-wrap: nowrap; padding: var(--esp-16) 0; }
+.rd-ajustes__cartao > .rd-ajustes__pasta > div:first-child { min-width: 0; }
+.rd-ajustes__cartao > .rd-ajustes__pasta + .rd-ajustes__pasta { border-top: 1px solid var(--linha-suave); }
+
+.rd-ajustes__versoes { margin: 0; }
+.rd-ajustes__versoes > div { display: flex; justify-content: space-between; gap: var(--esp-16); padding: var(--esp-16) 0; }
+.rd-ajustes__versoes > div + div { border-top: 1px solid var(--linha-suave); }
+.rd-ajustes__versoes dt { font-weight: 500; }
+.rd-ajustes__versoes dd { margin: 0; font-size: 14px; color: var(--tinta-suave); }

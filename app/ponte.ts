@@ -1,0 +1,43 @@
+import { contextBridge, ipcRenderer } from 'electron';
+import type { PonteRDarter } from '../nucleo/contrato';
+import { eventos, type Canal } from './canais';
+
+function chamar<T>(canal: Canal): (...args:unknown[])=>Promise<T> {
+  return (...args) => ipcRenderer.invoke(canal,...args);
+}
+function ouvir<T>(canal:string, receber:(valor:T)=>void) {
+  const notificar = (_:unknown, valor:T) => receber(valor);
+  ipcRenderer.on(canal,notificar);
+  return () => { ipcRenderer.removeListener(canal,notificar); };
+}
+const ponte:PonteRDarter = {
+  projeto:{
+    listar:chamar('projeto:listar'), abrir:chamar('projeto:abrir'), criar:chamar('projeto:criar'),
+    escolherArquivo:chamar('projeto:escolherArquivo'), abrirArquivo:chamar('projeto:abrirArquivo'),
+    salvar:chamar('projeto:salvar'), duplicar:chamar('projeto:duplicar'), excluir:chamar('projeto:excluir'),
+    importarImagem:chamar('projeto:importarImagem'), exportarQmd:chamar('projeto:exportarQmd'),
+  },
+  elemento:{
+    listar:chamar('elemento:listar'), salvar:chamar('elemento:salvar'), excluir:chamar('elemento:excluir'),
+    importar:chamar('elemento:importar'), abrirPasta:chamar('elemento:abrirPasta'),
+  },
+  r:{
+    situacao:chamar('r:situacao'), testar:chamar('r:testar'), cancelar:chamar('r:cancelar'),
+    aoMudarSituacao:f=>ouvir(eventos.situacao,f), aoReceberResultado:f=>ouvir(eventos.resultado,f),
+  },
+  pdf:{
+    gerar:chamar('pdf:gerar'), previa:chamar('pdf:previa'), cancelar:chamar('pdf:cancelar'),
+    abrir:chamar('pdf:abrir'), mostrarNaPasta:chamar('pdf:mostrarNaPasta'),
+    aoAvancar:f=>ouvir(eventos.pdf,f),
+  },
+  ambiente:{
+    verificar:chamar('ambiente:verificar'), instalar:chamar('ambiente:instalar'),
+    escolherR:chamar('ambiente:escolherR'), aoInstalar:f=>ouvir(eventos.instalacao,f),
+  },
+  configuracoes:{
+    ler:chamar('configuracoes:ler'), salvar:chamar('configuracoes:salvar'),
+    escolherPasta:chamar('configuracoes:escolherPasta'),
+  },
+  aoFechar:f=>ouvir(eventos.fechar,()=>f(()=>{ void ipcRenderer.invoke('janela:pronto'); })),
+};
+contextBridge.exposeInMainWorld('rdarter',ponte);

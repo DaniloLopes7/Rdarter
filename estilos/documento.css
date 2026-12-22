@@ -1,0 +1,52 @@
+/* Só classes: nenhuma regra solta por etiqueta, para não invadir os elementos. */
+* { box-sizing: border-box; }
+body { margin: 0; font: 17px/1.45 'Times New Roman', Tinos, serif; color: #17181a; -webkit-print-color-adjust: exact; }
+/* Nas miniaturas, um texto com position: fixed cobriria o app. No papel não há o que cobrir. */
+@media screen { .pagina { contain: layout; overflow: clip; overflow-clip-margin: 48px; } }
+.bloco { margin-bottom: 16px; border-radius: 14px; overflow-wrap: anywhere; }
+.bloco.texto > :first-child { margin-top: 0; }
+.bloco.texto > :last-child { margin-bottom: 0; }
+/* Espaços seguidos, itens de lista e linha vazia: iguais aos da tela. */
+.bloco.texto :is(p, li, h1, h2) { white-space: pre-wrap; }
+.bloco.texto li > p { margin: 0; }
+.bloco.texto :is(p, h1, h2):empty::before { content: '\200b'; }
+.linha { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; break-inside: avoid; }
+.linha > .bloco { margin-bottom: 0; }
+.pagina + .pagina { break-before: page; }
+.livre { page: livre; position: relative; overflow: hidden; break-inside: avoid; }
+.livre.inteira { page: inteira; }
+.moldura { position: absolute; overflow: hidden; }
+/* Só a imagem precisa do canto da moldura. Nos outros, ele cortaria a primeira letra do texto ou a ponta do gráfico; o fundo e a borda já vêm arredondados do bloco. */
+.moldura:has(> .bloco.imagem) { border-radius: 14px; }
+.moldura > .bloco { margin: 0; display: flex; flex-direction: column; min-height: 100%; }
+.moldura > .bloco > * { flex: none; }
+.moldura > .bloco > [data-cheio] { flex: 1 0 auto; }
+/* 0,6 polegada é a menor altura que medidaDoGrafico pede ao R. Abaixo disso o gráfico sumiria. */
+.moldura.fixa > .codigo > .grafico { flex: 1 1 0; min-height: .6in; margin: 0; }
+.moldura.fixa > .codigo > .grafico img { width: 100%; height: 100%; object-fit: contain; border-radius: 0; }
+.moldura > .imagem img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; border-radius: inherit; }
+.bloco.elemento, .bloco.imagem { break-inside: avoid; }
+.bloco.codigo pre { margin: 0; font: var(--letra-codigo, 14px)/calc(var(--letra-codigo, 14px) + 8px) 'JetBrains Mono', monospace; white-space: pre-wrap; text-align: left; }
+.bloco.codigo pre.fonte { padding: 10px 14px; border-radius: 12px; background: #f3f5f7; color: #17181a; }
+.bloco.codigo pre.resultado { padding: 9px 14px 0; color: #3f444c; }
+.bloco.codigo img, .bloco.imagem img { display: block; max-width: 100%; border-radius: 10px; }
+.grafico { margin-top: 8px; }
+/* Colunas iguais e vão entre elas, como a grade do editor. A tabela passa da borda pela largura de um vão,
+   que é o da última coluna, e a linha de baixo para antes dele. Sem o clip, o Chromium encolheria a página inteira
+   para caber essa sobra. */
+.bloco.tabela { overflow-x: clip; }
+.bloco.tabela table { --teto: max(8px, min(36px, 144px / var(--colunas))); --vao: clamp(8px, (100% - 200px) * .18, var(--teto)); width: calc(100% + var(--vao)); margin-right: calc(-1 * var(--vao)); table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+.bloco.tabela :is(th, td) { --linha: 1px; --tom: #dfe2e6; height: calc(1lh + 16px + var(--linha)); padding: 8px clamp(8px, 15.2542% - 30.5085px, var(--teto)) calc(8px + var(--linha)) 0; background: linear-gradient(var(--tom), var(--tom)) left bottom / 100% var(--linha) no-repeat border-box; text-align: inherit; vertical-align: top; white-space: pre-wrap; }
+.bloco.tabela th { --linha: 1.5px; --tom: currentColor; }
+.bloco.tabela :is(th, td):last-child { background-origin: content-box; background-clip: border-box; background-position: left bottom calc(-8px - var(--linha)); }
+/* Tabela que veio do R, como a do kable. */
+.bloco.codigo table { width: 100%; border-collapse: collapse; }
+.bloco.codigo th { text-align: left; border-bottom: 1.5px solid currentColor; padding: 8px 0; }
+.bloco.codigo td { border-bottom: 1px solid #dfe2e6; padding: 8px 0; }
+:is(.bloco.tabela, .bloco.codigo) tr { break-inside: avoid; }
+.bloco.texto :is(h1,h2,h3) { font: inherit; }
+.bloco.texto:has(> :is(h1,h2,h3)) { break-after: avoid; }
+.bloco.imagem figure { margin: 0; }
+.bloco.imagem figure img { display: inline-block; vertical-align: top; }
+.bloco.imagem figcaption { margin-top: 6px; }
+.bloco.codigo .aviso { color: #b45309; }

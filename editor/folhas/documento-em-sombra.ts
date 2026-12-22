@@ -1,0 +1,65 @@
+import { enderecoDeArquivo } from '../../nucleo/contrato';
+import { escapar } from '../../nucleo/elemento';
+import { dimensoes } from '../../nucleo/geometria';
+import { projetoParaHtml } from '../../nucleo/json-para-qmd';
+import type { Bloco, Elemento, Pagina, Projeto, ResultadoDeBloco } from '../../nucleo/tipos';
+import { limparHtml } from '../blocos/limpar';
+import estiloDoDocumento from '../../estilos/documento.css?inline';
+
+export const PX_POR_MM = 96 / 25.4;
+export const larguraEmPx = (pagina: Pagina) => dimensoes(pagina).largura * PX_POR_MM;
+export const alturaEmPx = (pagina: Pagina) => dimensoes(pagina).altura * PX_POR_MM;
+
+export interface Documento {
+  projeto: Projeto; resultados: Readonly<Record<string, ResultadoDeBloco>>; elementos: readonly Elemento[];
+  /** Pasta do projeto, para achar as imagens. Modelos não têm. */
+  pasta: string | null;
+}
+
+// O mesmo CSS do PDF. Dentro da sombra não existe `body`: quem faz o papel dele é o hospedeiro.
+const ESTILO = `${estiloDoDocumento.replace(/(^|[\s}])body(?=\s*\{)/, '$1:host')}
+:host { display: block; overflow: hidden; background: #fff; }
+.folha { position: relative; overflow: hidden; transform-origin: 0 0; }
+.miolo { overflow: hidden; }
+.pe { position: absolute; bottom: 0; display: flex; align-items: center; justify-content: space-between; font: 11pt 'Times New Roman', Tinos, serif; color: #5c626b; }`;
+
+const limpos = new WeakMap<Bloco, Bloco>();
+/** Texto e elemento de um projeto que veio de fora podem trazer HTML qualquer. */
+export function limparBloco(b: Bloco): Bloco {
+  if (b.tipo !== 'texto' && !(b.tipo === 'elemento' && b.copia)) return b;
+  const pronto = limpos.get(b);
+  if (pronto) return pronto;
+  const limpo: Bloco = b.tipo === 'texto' ? { ...b, html: limparHtml(b.html) } : { ...b, copia: { ...b.copia!, html: limparHtml(b.copia!.html) } };
+  limpos.set(b, limpo);
+  return limpo;
+}
+
+/** HTML das páginas pedidas, pela mesma função da Prévia. Bloco sem conserto não derruba a tela: a página fica em branco. */
+export function corpoDoDocumento({ projeto, resultados, elementos, pasta }: Documento, indices?: readonly number[]): string {
+  const secoes = (indices ? indices.flatMap(i => projeto.secoes[i] ?? []) : projeto.secoes).map(s => ({ ...s, blocos: s.blocos.map(limparBloco) }));
+  try {
+    return projetoParaHtml({ ...projeto, secoes }, Object.fromEntries(elementos.map(e => [e.nome, e])), resultados, r => pasta ? enderecoDeArquivo(pasta, r) : r);
+  } catch { return ''; }
+}
+
+/** Uma página pronta, com rodapé, reduzida por `escala`. */
+export function folhaEmHtml(doc: Documento, indice: number, escala: number): string {
+  const { projeto } = doc, { pagina } = projeto, secao = projeto.secoes[indice], { largura, altura } = dimensoes(pagina), { margemVertical: v, margemLateral: l } = pagina;
+  if (!secao) return '';
+  const livre = secao.modo === 'livre', inteira = livre && secao.rodape === false, miolo = altura - (inteira ? 0 : v);
+  const esquerda = [pagina.rodape.titulo && projeto.titulo, pagina.rodape.data && new Date().toLocaleDateString('pt-BR')].filter(Boolean).join(', ');
+  const direita = pagina.rodape.numero ? `Página ${indice + 1} de ${projeto.secoes.length}` : '';
+  // `transform` não refaz as quebras de linha, e a página livre precisa delas iguais às do PDF. No fluxo, `zoom` deixa a letra pequena mais nítida.
+  const reduzir = livre ? `transform: scale(${escala})` : `zoom: ${escala}`;
+  return `<style>${ESTILO}</style><div class="folha" style="width: ${largura}mm; height: ${altura}mm; ${reduzir}">`
+    + `<div class="miolo" style="height: ${miolo}mm;${livre ? '' : ` padding: ${v}mm ${l}mm 0`}">${livre ? `<style>.livre { width: ${largura}mm; height: ${miolo}mm; }</style>` : ''}${corpoDoDocumento(doc, [indice])}</div>`
+    + (inteira ? '' : `<div class="pe" style="left: ${l}mm; right: ${l}mm; height: ${v}mm"><span>${escapar(esquerda)}</span><span>${escapar(direita)}</span></div>`) + '</div>';
+}
+
+export function porNaSombra(el: Element, html: string): ShadowRoot {
+  const raiz = el.shadowRoot ?? el.attachShadow({ mode: 'open' });
+  // Diferente de `innerHTML`, lê as sombras declaradas dos elementos personalizados.
+  raiz.setHTMLUnsafe(html);
+  return raiz;
+}
+export const estiloDaSombra = `<style>${ESTILO}</style>`;
