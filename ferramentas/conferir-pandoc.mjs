@@ -12,7 +12,7 @@ const SOMAS = {
 const sistema = process.argv[2], programa = `recursos/pandoc/${sistema}/${sistema === 'windows' ? 'pandoc.exe' : 'pandoc'}`;
 const parar = texto => { console.error(texto); process.exit(1); };
 if (!['linux', 'windows'].includes(sistema)) parar('Diga o sistema: linux ou windows.');
-if (!existsSync(programa)) parar(`Falta o Pandoc em ${programa}. Veja "Gerar os instaladores" no LEIA-ME.md.`);
+if (!existsSync(programa)) parar(`Falta o Pandoc em ${programa}. Veja "Gerar os instaladores" em docs/desenvolvimento.md.`);
 for (const aviso of ['COPYRIGHT', 'COPYING.rtf']) if (!existsSync(`recursos/pandoc/${sistema}/${aviso}`)) parar(`Falta o arquivo ${aviso} do Pandoc. A licença dele (GPL) precisa ir junto.`);
 const dados = readFileSync(programa), inicio = dados.subarray(0, 4);
 if (sistema === 'windows' ? inicio.toString('latin1', 0, 2) !== 'MZ' : inicio.toString('latin1', 1, 4) !== 'ELF') parar(`${programa} não é um programa para ${sistema}.`);

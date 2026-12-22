@@ -1,10 +1,6 @@
-# RDarter
+# Desenvolvimento
 
-App para montar documentos com R de forma visual e gerar PDF, no Linux e no Windows. Textos, tabelas, imagens, gráficos e código R são blocos que a pessoa arrasta, edita e testa na própria página.
-
-- Como usar o app: [docs/guia-de-uso.md](docs/guia-de-uso.md).
-- O que cada teste cobre: [testes/COBERTURA.md](testes/COBERTURA.md).
-- Licença: [MIT](LICENSE).
+Como rodar o RDarter a partir do código, testar e gerar os instaladores. Para usar o app, veja o [guia de uso](guia-de-uso.md).
 
 ## O que é preciso
 
@@ -40,7 +36,7 @@ sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
 | `npx rdarter testar projeto.json` | Roda os blocos e escreve o resultado de cada um em JSON |
 | `npx rdarter pdf projeto.json saida.pdf` | Gera o PDF sem abrir janela |
 
-Não rode `npm run build` durante os testes do Electron: eles usam a pasta `dist/`. O que cada teste cobre está em [testes/COBERTURA.md](testes/COBERTURA.md).
+Não rode `npm run build` durante os testes do Electron: eles usam a pasta `dist/`. O que cada teste cobre está em [testes/COBERTURA.md](../testes/COBERTURA.md).
 
 ## Partes do código
 
@@ -74,6 +70,6 @@ Os dois comandos rodam a suíte inteira antes e param se algum teste falhar ou s
 
 ## Licença
 
-O RDarter usa a licença [MIT](LICENSE): qualquer pessoa pode usar, copiar e modificar, desde que mantenha o aviso de autoria.
+O RDarter usa a licença [MIT](../LICENSE): qualquer pessoa pode usar, copiar e modificar, desde que mantenha o aviso de autoria.
 
 O instalador leva outros programas, cada um com a sua licença. O Pandoc usa a GPL, versão 2 ou posterior. Os textos vão no arquivo `LICENCAS.txt`, que o build gera.
