@@ -166,7 +166,7 @@ export function criarPonteDeMemoria({ demora = 40, etapaDoPdf = 700 }: OpcoesDaP
         previas++;
         await esperar(demora);
         if (erroNoPdf) return falha(erroNoPdf);
-        // Sempre o Relatório de vendas, qualquer que seja o projeto. Refaça com gerar-previa-de-exemplo.mjs.
+        // Sempre o Relatório de vendas, qualquer que seja o projeto.
         const { default: endereco } = await import('./previa-de-exemplo.pdf?url');
         return ok(new Uint8Array(await (await fetch(endereco)).arrayBuffer()));
       },
