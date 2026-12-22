@@ -1,11 +1,17 @@
 import { createRequire } from 'node:module';
 import { access, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
-import { enderecoDeArquivo, type EtapaDoPdf, type EventoDoPdf, type PonteRDarter } from '../nucleo/contrato';
+import { enderecoDeArquivo, type DestinoDoArquivo, type EtapaDoPdf, type EventoDoPdf, type PonteRDarter, type SugestaoDeDestino, type TipoDeArquivo } from '../nucleo/contrato';
 import type { Projeto, Elemento } from '../nucleo/tipos';
 import { escapar } from '../nucleo/elemento';
+import { montarCartoes } from '../nucleo/cartao';
+import { fontesUsadas, type FonteDoApp } from '../nucleo/fontes';
 import { projetoParaQmd, projetoParaHtml, paginaCss } from '../nucleo/json-para-qmd';
+import { telaCss } from '../nucleo/pagina-css';
+import { acertarWord, arvoreParaWord, type Figura } from './para-word';
+import { formatoDaFonte } from './fonte';
 import { executar } from './processos';
+import { dimensoes } from '../nucleo/geometria';
 import { caminhoSeguro, Falha, foraDoPacote, gravar, responder, erroDe } from './disco';
 import { prepararProjeto, type Limpar } from './limpeza';
 import { tipoImagem } from './protocolo';
@@ -18,8 +24,16 @@ interface Dependencias {
   elementos(): Promise<Elemento[]>;
   limpar: Limpar;
   imprimir(html: string, sinal: AbortSignal): Promise<Buffer>;
+  /** Uma imagem por página do PDF. */
+  desenhar?(pdf: Buffer, opcoes: { dpi: number; aparar?: boolean }, sinal: AbortSignal): Promise<{ png: Buffer; larguraMm: number; alturaMm: number }[]>;
   tempoLimite(): Promise<number>;
   destinoPdf(pasta: string, projeto: Projeto): Promise<string>;
+  /** Caminho sem a extensão, já conferido, para o lugar que a pessoa escolheu. */
+  resolverDestino?(pasta: string, destino: DestinoDoArquivo): Promise<string>;
+  sugerirDestino?(pasta: string, projeto: Projeto): Promise<SugestaoDeDestino>;
+  escolherPasta?(atual: string): Promise<Pick<SugestaoDeDestino, 'pasta' | 'pastaCurta'> | null>;
+  /** Devolve o caminho do .qmd. */
+  exportarQmd?(pasta: string, projeto: Projeto, lugar: string, titulo: string): Promise<string>;
   /** Anota o PDF gravado no lugar que `destinoPdf` escolheu. */
   registrarPdf?(pasta: string, arquivo: string, pdf: Buffer): Promise<void>;
   abrir(arquivo: string): Promise<string>;
@@ -42,28 +56,46 @@ async function conferirImagens(projeto: Projeto, pasta: string) {
   }
 }
 
-async function fontes(raiz: string) {
-  const carregar = createRequire(join(raiz, 'app/main.cjs'));
-  const regras: Promise<string>[] = [];
-  for (const nome of ['Tinos', 'Inter', 'JetBrains Mono']) {
-    const pacote = nome.toLowerCase().replace(' ', '-');
-    for (const peso of [400, 700]) for (const estilo of ['normal', 'italic']) {
-      const caminho = carregar.resolve(`@fontsource/${pacote}/files/${pacote}-latin-${peso}-${estilo}.woff2`);
-      regras.push(readFile(caminho, 'base64').then(dados =>
-        `@font-face{font-family:"${nome}";font-weight:${peso};font-style:${estilo};src:url(data:font/woff2;base64,${dados})}`));
-    }
-  }
+/** Onde está, no disco, o arquivo de uma fonte do app. */
+export function arquivoDaFonte(raiz: string, f: FonteDoApp, peso: number, italico: boolean) {
+  const nome = `${f.arquivo}-${peso}-${italico ? 'italic' : 'normal'}.woff2`;
+  return f.pacote ? createRequire(join(raiz, 'app/main.cjs')).resolve(`@fontsource/${f.pacote}/files/${nome}`) : join(raiz, 'estilos/fontes', nome);
+}
+/** Só as fontes que o documento usa: todas somariam alguns megabytes em cada impressão. */
+async function fontes(raiz: string, pasta: string, p: Projeto) {
+  const regra = (nome: string, peso: number | string, italico: boolean, tipo: string, dados: Buffer) =>
+    `@font-face{font-family:"${nome}";font-weight:${peso};font-style:${italico ? 'italic' : 'normal'};src:url(data:font/${tipo};base64,${dados.toString('base64')})}`;
+  const regras = fontesUsadas(p).flatMap(f => ([[false, f.pesos], [true, f.italico]] as const).flatMap(([italico, pesos]) => pesos.map(async peso =>
+    // O CSS pede Times New Roman e, onde ele não existe, Tinos.
+    regra(f.nome === 'Times New Roman' ? 'Tinos' : f.nome, peso, italico, 'woff2', await readFile(arquivoDaFonte(raiz, f, peso, italico))))));
+  for (const f of p.fontes ?? []) regras.push((async () => {
+    try {
+      const dados = await readFile(await caminhoSeguro(pasta, f.arquivo));
+      return regra(f.nome, f.pesoMaximo ? `${f.peso} ${f.pesoMaximo}` : f.peso, f.italico, formatoDaFonte(dados), dados);
+    } catch { throw Error(`Não consegui ler a fonte ${f.nome} (${f.arquivo}). Importe de novo.`); }
+  })());
   return (await Promise.all(regras)).join('\n');
 }
 
-async function pagina(raiz: string, pasta: string, p: Projeto, corpo: string) {
+/** `solto`: arquivo HTML que a pessoa vai abrir fora do app. `extra`: CSS que só esta impressão usa. */
+async function pagina(raiz: string, pasta: string, p: Projeto, corpo: string, { solto = false, extra = '' } = {}) {
   const css = await readFile(join(raiz, 'estilos/documento.css'), 'utf8');
-  const folha = paginaCss(p.pagina, p.titulo, new Date().toLocaleDateString('pt-BR'));
-  const base = escapar(enderecoDeArquivo(pasta, ''));
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src rdarter: data:; font-src data:; base-uri rdarter:; form-action 'none'">
-<base href="${base}"><title>${escapar(p.titulo)}</title>
-<style>${await fontes(raiz)}\n${css}\n${folha}</style></head><body>${corpo}</body></html>`;
+  const folha = paginaCss(p.pagina, p.titulo, new Date().toLocaleDateString('pt-BR'), p.secoes) + (solto ? telaCss(p.pagina, p.secoes) : '') + extra;
+  const base = solto ? '' : `<base href="${escapar(enderecoDeArquivo(pasta, ''))}">`;
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">${solto ? '<meta name="viewport" content="width=device-width">' : ''}
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src ${solto ? '' : 'rdarter: '}data:; font-src data:; base-uri ${solto ? "'none'" : 'rdarter:'}; form-action 'none'">
+${base}<title>${escapar(p.titulo)}</title>
+<style>${await fontes(raiz, pasta, p)}\n${css}\n${folha}</style></head><body>${corpo}</body></html>`;
+}
+/** Põe as imagens dentro do HTML: o arquivo salvo abre em qualquer lugar, sem a pasta do projeto. */
+async function embutirImagens(html: string, pasta: string) {
+  const enderecos = new Set([...html.matchAll(/<img\b[^>]*?\bsrc="([^"]+)"/g)].map(m => m[1]!).filter(s => !/^(data|https?):/i.test(s))), dados = new Map<string, string>();
+  for (const s of enderecos) {
+    const relativo = decodeURIComponent(s.replace(/&(?:amp|#38);/g, '&').replace(/&#39;/g, "'"));
+    const arquivo = await readFile(await caminhoSeguro(pasta, relativo));
+    dados.set(s, `data:image/${tipoImagem(arquivo)};base64,${arquivo.toString('base64')}`);
+  }
+  return html.replace(/(<img\b[^>]*?\bsrc=")([^"]+)"/g, (tudo, antes: string, s: string) => dados.has(s) ? antes + dados.get(s) + '"' : tudo);
 }
 
 interface EventoDoKnitr { etapa?: string; bloco?: string; mensagem?: string; linha?: number }
@@ -93,7 +125,28 @@ export function criarPdf(d: Dependencias) {
   let geracao: AbortController | undefined;
   let visualizacao: AbortController | undefined;
 
-  async function gerarArquivo(pedido: number, pasta: string, entrada: Projeto, saida?: string) {
+  /** Páginas livres e elementos do documento, cada um em um PNG dentro de `lugar`. */
+  async function figurasDoWord(projeto: Projeto, corpo: string, pasta: string, lugar: string, sinal: AbortSignal) {
+    const fazer = async (nome: string, extra: string, aparar: boolean): Promise<Figura[]> => {
+      const pdf = await d.imprimir(await pagina(d.raiz, pasta, projeto, corpo, { extra }), sinal);
+      const paginas = await d.desenhar!(pdf, { dpi: 200, aparar }, sinal);
+      return Promise.all(paginas.map(async (f, i) => {
+        const arquivo = join(lugar, `${nome}-${i + 1}.png`);
+        await gravar(arquivo, f.png, sinal);
+        return { arquivo, larguraMm: f.larguraMm, alturaMm: f.alturaMm };
+      }));
+    };
+    const livres = projeto.secoes.some(s => s.modo === 'livre') ? await fazer('pagina', '.pagina.fluxo { display: none; }', false) : [];
+    const temElemento = projeto.secoes.some(s => s.modo === 'fluxo' && s.blocos.some(b => b.tipo === 'elemento'));
+    const { margemLateral: l } = projeto.pagina, { largura, altura } = dimensoes(projeto.pagina);
+    const elementos = temElemento ? await fazer('elemento', `@page { size: ${largura - 2 * l}mm ${altura}mm; margin: 0; background: none; @bottom-left { content: none } @bottom-right { content: none } @top-left { content: none } @top-right { content: none } }
+.pagina.livre, .pagina.fluxo .bloco:not(.elemento) { display: none; } .pagina.fluxo { page: auto; } .pagina + .pagina { break-before: auto; } .linha { display: block; margin: 0; }
+.bloco.elemento { break-after: page; margin: 0; } .linha > .bloco.elemento { width: 50%; }`, true) : [];
+    return { livres, elementos: elementos.slice(0, projeto.secoes.flatMap(s => s.modo === 'fluxo' ? s.blocos : []).filter(b => b.tipo === 'elemento').length) };
+  }
+
+  /** `saida`: caminho completo. Sem ele, o lugar de sempre. */
+  async function gerarArquivo(pedido: number, pasta: string, entrada: Projeto, saida?: string, tipo: TipoDeArquivo = 'pdf', registrar = false) {
     geracao?.abort();
     const controle = geracao = new AbortController();
     const sinal = controle.signal;
@@ -112,7 +165,7 @@ export function criarPdf(d: Dependencias) {
       const projeto = await prepararProjeto(entrada, d.elementos, d.limpar, sinal);
       await conferirImagens(projeto, pasta);
       const arquivo = saida ?? await d.destinoPdf(pasta, projeto);
-      if (!/\.pdf$/i.test(arquivo)) throw Error('Escolha um arquivo .pdf.');
+      if (!arquivo.toLowerCase().endsWith('.' + tipo)) throw Error('Escolha um arquivo .' + tipo + '.');
       const qmd = await caminhoSeguro(pasta, '.rdarter/documento.qmd');
       const texto = projetoParaQmd(projeto, {});
       await gravar(qmd, texto, sinal);
@@ -136,30 +189,68 @@ export function criarPdf(d: Dependencias) {
 
       avancar(3);
       if (!pandoc) throw Error('Não encontrei o Pandoc. Confira a instalação do RDarter.');
-      const corpo = await rodar(pandoc, ['-f', 'markdown-implicit_figures', '-t', 'html',
-        '--no-highlight', '--wrap=preserve', md], { pasta, sinal });
+      const corpo = montarCartoes(await rodar(pandoc, ['-f', 'markdown-implicit_figures', '-t', 'html',
+        '--no-highlight', '--wrap=preserve', md], { pasta, sinal }));
+      const pronto = (paginas: number, primeiro = arquivo, arquivos?: number) => {
+        prontos.add(primeiro);
+        d.emitir({ tipo: 'pronto', pedido, arquivo: primeiro, nome: basename(primeiro), paginas, pastaCurta: d.pastaCurta?.(dirname(arquivo)) ?? dirname(arquivo), ...(arquivos && { arquivos }) });
+      };
+      if (tipo === 'html') {
+        const html = await pagina(d.raiz, pasta, projeto, await embutirImagens(corpo, pasta), { solto: true });
+        avancar(4);
+        await gravar(arquivo, html, sinal);
+        return pronto(projeto.secoes.length);
+      }
+      if (tipo === 'docx') {
+        const { livres, elementos } = await figurasDoWord(projeto, corpo, pasta, temporario, sinal);
+        const arvore = arvoreParaWord(JSON.parse(await rodar(pandoc, ['-f', 'html', '-t', 'json'], { pasta, sinal, entrada: corpo })), projeto, livres, elementos);
+        avancar(4);
+        const word = join(temporario, 'documento.docx');
+        await rodar(pandoc, ['-f', 'json', '-t', 'docx', '--metadata', 'title=', '-o', word], { pasta, sinal, entrada: JSON.stringify(arvore) });
+        await gravar(arquivo, acertarWord(await readFile(word), projeto), sinal);
+        return pronto(projeto.secoes.length);
+      }
       const html = await pagina(d.raiz, pasta, projeto, corpo);
 
       avancar(4);
       const pdf = await d.imprimir(html, sinal);
       const paginas = pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)?.length ?? 0;
+      if (tipo === 'png') {
+        const imagens = await d.desenhar!(pdf, { dpi: 200 }, sinal), base = arquivo.slice(0, -4);
+        const nomes = imagens.map((_, i) => imagens.length === 1 ? arquivo : `${base}-${i + 1}.png`);
+        for (const [i, imagem] of imagens.entries()) await gravar(nomes[i]!, imagem.png, sinal);
+        return pronto(imagens.length, nomes[0], imagens.length);
+      }
       await gravar(arquivo, pdf, sinal);
       // Sem o registro o PDF continua certo: só o próximo ganha outro número.
-      if (!saida) await d.registrarPdf?.(pasta, arquivo, pdf).catch(() => {});
-      prontos.add(arquivo);
-      d.emitir({ tipo: 'pronto', pedido, arquivo, nome: basename(arquivo), paginas, pastaCurta: d.pastaCurta?.(dirname(arquivo)) ?? dirname(arquivo) });
+      if (!saida || registrar) await d.registrarPdf?.(pasta, arquivo, pdf).catch(() => {});
+      pronto(paginas);
     } catch (e) {
       if (sinal.aborted) d.emitir({ tipo: 'cancelado', pedido });
       else {
         const detalhes = e instanceof Error ? e.message : String(e);
         if (e instanceof Error && 'bloco' in e && typeof e.bloco === 'string') bloco = e.bloco;
         const ocupado = Number(etapa) === 4 && ['EBUSY', 'EACCES', 'EPERM'].some(c => erroDe(e, c));
-        const mensagem = ocupado ? 'Feche o PDF em outros programas e confira a permissão para gravar na pasta.' : detalhes;
+        const mensagem = ocupado ? 'Feche o arquivo em outros programas e confira a permissão para gravar na pasta.' : detalhes;
         d.emitir({ tipo: 'erro', pedido, etapa, bloco, mensagem, detalhes });
       }
     } finally {
       if (geracao === controle) geracao = undefined;
       if (temporario) await rm(temporario, { recursive: true, force: true }).catch(() => {});
+    }
+  }
+
+  /** O .qmd não roda o R: leva o documento como está, para continuar em outro programa. */
+  async function levarQmd(pedido: number, pasta: string, projeto: Projeto, base: string) {
+    geracao?.abort();
+    try {
+      d.emitir({ tipo: 'etapa', pedido, etapa: 4 });
+      const arquivo = await d.exportarQmd!(pasta, projeto, dirname(base), basename(base));
+      prontos.add(arquivo);
+      d.emitir({ tipo: 'pronto', pedido, arquivo, nome: basename(arquivo), paginas: projeto.secoes.length, pastaCurta: d.pastaCurta?.(dirname(arquivo)) ?? dirname(arquivo) });
+    } catch (e) {
+      const mensagem = e instanceof Error ? e.message : String(e);
+      d.emitir({ tipo: 'erro', pedido, etapa: 4, mensagem, detalhes: mensagem });
     }
   }
 
@@ -169,10 +260,15 @@ export function criarPdf(d: Dependencias) {
   }
 
   const ponte: Omit<PonteRDarter['pdf'], 'aoAvancar'> = {
-    async gerar(...args) {
-      void gerarArquivo(...args);
-      return { ok: true, valor: null };
-    },
+    gerar: (pedido, pasta, projeto, destino) => responder(async () => {
+      if (!destino) { void gerarArquivo(pedido, pasta, projeto); return null; }
+      const base = await d.resolverDestino!(pasta, destino);
+      if (destino.tipo === 'qmd') void levarQmd(pedido, pasta, projeto, base);
+      else void gerarArquivo(pedido, pasta, projeto, base + '.' + destino.tipo, destino.tipo, true);
+      return null;
+    }),
+    destino: (pasta, projeto) => responder(() => d.sugerirDestino!(pasta, projeto)),
+    escolherPasta: atual => responder(() => d.escolherPasta!(atual)),
     async cancelar() {
       geracao?.abort();
       return { ok: true, valor: null };
@@ -200,7 +296,7 @@ export function criarPdf(d: Dependencias) {
     abrir: arquivo => responder(async () => {
       await conferir(arquivo);
       const erro = await d.abrir(arquivo);
-      if (erro) throw new Falha('Não foi possível abrir o PDF.', undefined, erro);
+      if (erro) throw new Falha('Não foi possível abrir o arquivo.', undefined, erro);
       return null;
     }),
     mostrarNaPasta: arquivo => responder(async () => {

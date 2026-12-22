@@ -12,6 +12,8 @@ export function textoDasLicencas() {
     'RDarter\n\n' + readFileSync('LICENSE', 'utf8').trim(),
     `Pandoc ${PANDOC} (GPL, versão 2 ou posterior)\n\nO RDarter usa o Pandoc como programa separado, sem alterações. A licença está em pandoc/COPYING.rtf e os avisos em pandoc/COPYRIGHT.\nCódigo-fonte desta versão: https://github.com/jgm/pandoc/archive/refs/tags/${PANDOC}.tar.gz`,
     'Electron e Chromium\n\nAs licenças estão em LICENSE.electron.txt e LICENSES.chromium.html, na pasta do programa.',
+    'Newsreader (SIL Open Font License 1.1)\n\n' + readFileSync('estilos/fontes/OFL-Newsreader.txt', 'utf8').trim(),
+    'Logotipo do R\n\n(c) The R Foundation, licença Creative Commons Atribuição-CompartilhaIgual 4.0 (CC BY-SA 4.0).\nOrigem: https://www.r-project.org/logo/\nTexto da licença: https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br\nO RDarter mostra o logotipo sem alterações, na barra do cartão de código.',
   ];
   for (const [pasta, pacote] of Object.entries(pacotes)) {
     // Os opcionais são programas de cada sistema, que não entram no instalador.

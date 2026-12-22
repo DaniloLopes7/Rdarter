@@ -2,12 +2,11 @@ import type { Projeto, Bloco, BlocoCodigo, Elemento, ResultadoDeBloco, Pagina, E
 import { escapar, estiloDoIsolamento, montarSombra, preencher } from './elemento';
 import { dimensoes } from './geometria';
 import { TEMAS } from './cor';
+import { familiaCss } from './fontes';
+import { enderecoDasFolhas } from './folhas';
+import { barraDoCartao, marcasDoCartao, montarCartoes } from './cartao';
+import { classeDoFundo } from './pagina-css';
 export { paginaCss } from './pagina-css';
-const FONTES = {
-  'Times New Roman': "'Times New Roman', Tinos, serif",
-  Inter: 'Inter, sans-serif',
-  'JetBrains Mono': "'JetBrains Mono', monospace",
-};
 const cerca = (tipo: string, corpo: string) => {
   let n = 3;
   while (corpo.includes('`'.repeat(n))) n++;
@@ -28,11 +27,12 @@ export function estiloCss(e: Estilo = {}) {
     background: e.fundo ?? (e.tema && e.tema !== 'branco' ? fundo : null),
     color: e.cor ?? (e.tema ? cor : null),
     padding: e.recuo ? `${e.recuo}px` : null,
-    'font-family': e.fonte && FONTES[e.fonte],
+    'font-family': e.fonte && familiaCss(e.fonte),
     'font-size': e.tamanho && `${e.tamanho}px`,
     'line-height': e.entrelinha,
     'text-align': e.alinhamento,
-    'font-weight': e.negrito ? 700 : null,
+    'font-weight': e.negrito ? Math.max(700, e.peso ?? 0) : e.peso,
+    'letter-spacing': e.espacamento ? `${e.espacamento}em` : null,
     'font-style': e.italico ? 'italic' : null,
     border: borda ? `${borda}px solid currentColor` : null,
     'text-decoration':
@@ -42,6 +42,14 @@ export function estiloCss(e: Estilo = {}) {
 /** Título: negrito, de 20 a 27 px, sem fundo. Ganha 14 px de respiro acima (seção 4.4). */
 export const temRespiro = ({ tipo, estilo: e }: Bloco) =>
   tipo === 'texto' && !!e?.negrito && (e.tamanho ?? 17) > 19 && (e.tamanho ?? 17) < 28 && !e.recuo;
+/** Colunas que cabem em uma linha do cartão. O teto é o padrão do R. Sem isto, uma saída larga quebraria duas vezes. */
+export function colunasDoCartao(b: BlocoCodigo, pagina: Pagina): number | null {
+  if (!b.aparencia) return null;
+  const util = dimensoes(pagina).largura - 2 * pagina.margemLateral,
+    mm = b.moldura?.largura ?? (b.largura === 'meia' ? util / 2 - 1.6 : util);
+  const largura = (mm * 96) / 25.4 / (b.escala ?? 1) - 2 * (b.estilo?.recuo ?? 0) - 37;
+  return Math.min(80, Math.max(20, Math.floor(largura / ((b.estilo?.tamanhoCodigo ?? 14) * 0.6)) - 3));
+}
 export function medidaDoGrafico(b: BlocoCodigo, pagina: Pagina): [number, number] {
   const m = b.moldura,
     k = b.escala ?? 1,
@@ -49,7 +57,7 @@ export function medidaDoGrafico(b: BlocoCodigo, pagina: Pagina): [number, number
     letra = b.estilo?.tamanhoCodigo ?? 14;
   const util = dimensoes(pagina).largura - 2 * pagina.margemLateral,
     mm = m ? m.largura : b.largura === 'meia' ? util / 2 - 1.6 : util;
-  const codigo = b.mostrarCodigo === false ? 0 : (b.r.split('\n').length * (letra + 8) + 28) / 96,
+  const codigo = ((b.mostrarCodigo === false ? 0 : b.r.split('\n').length * (letra + 8) + 28) + (b.aparencia ? 56 : 0)) / 96,
     w = Math.max(0.01, mm / 25.4 / k - p);
   return [num(w), num(m && !m.alturaAutomatica ? Math.max(0.6, m.altura / 25.4 / k - p - codigo) : w * 0.62)];
 }
@@ -69,6 +77,8 @@ function conteudo(b: Exclude<Bloco, BlocoCodigo>, elementos: Biblioteca, enderec
     }
     case 'forma':
       return '';
+    case 'folhas':
+      return b.desenho ? '<img src="' + escapar(enderecoDasFolhas(b)) + '" alt="Desenho de folhas">' : '';
     case 'imagem': {
       if (!b.arquivo) return '';
       const inicio =
@@ -145,25 +155,26 @@ function trechoR(b: BlocoCodigo, pagina: Pagina) {
   // 'hold' junta o código e depois a saída, como no editor. Avisos e mensagens também são resultado.
   if (b.mostrarResultado === false) opcoes.push('results: hide', 'fig.show: hide', 'warning: false', 'message: false');
   else opcoes.push('results: hold', 'fig.show: hold');
+  if (b.aparencia) opcoes.push('cartao: ' + colunasDoCartao(b, pagina));
   opcoes.push('fig.width: ' + largura, 'fig.height: ' + altura);
   // O knitr leria um "#|" da pessoa como opção e descarta a primeira linha se ela for vazia.
   const separador = /^#\||^[ \t]*(?:\n|$)/.test(b.r) ? [''] : [];
   return cerca('{r}', [...opcoes.map((o) => '#| ' + o), ...separador, b.r].join('\n'));
 }
 function previa(b: BlocoCodigo, r?: ResultadoDeBloco) {
+  const problemas = (r?: ResultadoDeBloco) => (!r || b.executar === false || b.mostrarResultado === false ? '' :
+    [...r.avisos, ...r.erros].map((a) => pre('aviso', a.mensagem)).concat(r.graficos.map(grafico)).join('\n'));
   // O HTML descarta a primeira quebra de linha de um <pre>.
   const pre = (classe: string, t: string) =>
     '<pre class="' + classe + '">' + (t.startsWith('\n') ? '\n' : '') + escapar(t) + '</pre>';
+  const grafico = (src: string) => '<div class="grafico"><img src="' + escapar(src) + '" alt="Gráfico gerado pelo código R"></div>';
+  if (b.aparencia) return barraDoCartao(b) + montarCartoes(marcasDoCartao(b, r)) + problemas(r);
   const fonte = b.mostrarCodigo === false || !b.r.trim() ? '' : pre('fonte', b.r);
   if (!r || b.executar === false || b.mostrarResultado === false) return fonte;
   return [
     fonte,
     r.saida.length ? pre('resultado', r.saida.join('\n')) : '',
-    ...[...r.avisos, ...r.erros].map((a) => pre('aviso', a.mensagem)),
-    ...r.graficos.map(
-      (src) =>
-        '<div class="grafico"><img src="' + escapar(src) + '" alt="Gráfico gerado pelo código R"></div>',
-    ),
+    problemas(r),
   ].join('\n');
 }
 function documento(
@@ -201,7 +212,7 @@ function documento(
     if (b.tipo === 'codigo')
       corpo = resultados
         ? previa(b, Object.hasOwn(resultados, b.id) ? resultados[b.id] : undefined)
-        : trechoR(b, p.pagina);
+        : (b.aparencia ? cerca('{=html}', barraDoCartao(b)) + '\n\n' : '') + trechoR(b, p.pagina);
     else {
       corpo = conteudo(b, elementos, endereco, !resultados);
       if (!resultados && corpo) corpo = cerca('{=html}', corpo.replaceAll('`', '&#96;'));
@@ -217,7 +228,7 @@ function documento(
     if (temRespiro(b)) partes.push('padding-top: 14px');
     if (canto) partes.unshift('border-radius: ' + canto);
     if (b.escala && b.escala < 1) partes.unshift('zoom: ' + b.escala);
-    const bloco = envolver(3, 'bloco ' + b.tipo, corpo, partes.filter(Boolean).join('; '), b.id);
+    const bloco = envolver(3, 'bloco ' + b.tipo + (b.tipo === 'codigo' && b.aparencia ? ' cartao' : ''), corpo, partes.filter(Boolean).join('; '), b.id);
     if (!m) return bloco;
     const fora = css({
       left: m.x + 'mm',
@@ -244,7 +255,7 @@ function documento(
       }
       return envolver(
         5,
-        'pagina ' + s.modo + (s.modo === 'livre' && s.rodape === false ? ' inteira' : ''),
+        'pagina ' + s.modo + (s.modo === 'livre' && s.rodape === false ? ' inteira' : '') + classeDoFundo(p, s),
         partes.join('\n\n'),
       );
     })

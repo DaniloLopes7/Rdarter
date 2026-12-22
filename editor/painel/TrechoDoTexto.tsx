@@ -7,7 +7,7 @@ import { TituloDeSecao } from '../comum/TituloDeSecao';
 import { EnderecoDoLink } from './EnderecoDoLink';
 import { manterFoco } from './mudar-bloco';
 
-const ITENS = [['lista', 'Lista', 'Lista com marcadores'], ['numerada', 'Numerada', 'Lista numerada'], ['subscrito', 'Índice', 'Índice (subscrito)'], ['sobrescrito', 'Expoente', 'Expoente (sobrescrito)']] as const;
+const ITENS = [['lista', 'Lista', 'Lista com marcadores'], ['numerada', 'Numerada', 'Lista numerada'], ['subscrito', 'Índice', 'Índice (subscrito)'], ['sobrescrito', 'Expoente', 'Expoente (sobrescrito)'], ['codigo', 'Código', 'Código no meio do texto']] as const;
 
 /** Formatos que só existem dentro do texto. Sem trecho marcado, valem para o texto todo. */
 export function TrechoDoTexto({ id }: { id: string }) {

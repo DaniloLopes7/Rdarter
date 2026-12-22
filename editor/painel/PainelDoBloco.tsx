@@ -1,4 +1,4 @@
-import { todosOsBlocos } from '../../nucleo/blocos';
+import { soLivre, todosOsBlocos } from '../../nucleo/blocos';
 import type { Bloco, Projeto } from '../../nucleo/tipos';
 import { AtualizarElemento } from '../blocos/AtualizarElemento';
 import { Separador } from '../comum/Separador';
@@ -12,6 +12,7 @@ import { EstiloDoBloco } from './EstiloDoBloco';
 import { Forma } from './Forma';
 import { ImagemDoBloco } from './ImagemDoBloco';
 import { PosicaoETamanho } from './PosicaoETamanho';
+import { PropriedadesDasFolhas } from './PropriedadesDasFolhas';
 import { PropriedadesDoCodigo } from './PropriedadesDoCodigo';
 import { PropriedadesDoTexto } from './PropriedadesDoTexto';
 import { TopoDoPainel } from './TopoDoPainel';
@@ -32,6 +33,7 @@ export function PainelDoBloco({ bloco: b }: { bloco: Bloco }) {
     <TopoDoPainel icone={iconeDoBloco(b)} titulo={titulo} lugar={lugar} />
     {livre && <PosicaoETamanho secao={secao} blocos={[b]} />}
     {b.tipo === 'forma' && <Forma bloco={b} />}
+    {b.tipo === 'folhas' && <PropriedadesDasFolhas bloco={b} />}
     {b.tipo === 'elemento' && <><CamposDoBloco bloco={b} /><AtualizarElemento bloco={b} /><Separador /></>}
     {b.tipo === 'imagem' && <><ImagemDoBloco bloco={b} /><Separador /></>}
     {b.tipo === 'codigo' && <>
@@ -39,7 +41,7 @@ export function PainelDoBloco({ bloco: b }: { bloco: Bloco }) {
       <EstiloDoBloco bloco={b} /><Separador /><PropriedadesDoCodigo bloco={b} /><Separador />
     </>}
     {(b.tipo === 'texto' || b.tipo === 'tabela') && <><EstiloDoBloco bloco={b} /><Separador /><PropriedadesDoTexto bloco={b} /><Separador /></>}
-    {b.tipo !== 'forma' && <CaixaDoBloco bloco={b} />}
+    {!soLivre(b.tipo) && <CaixaDoBloco bloco={b} />}
     {b.tipo === 'texto' && <TrechoDoTexto id={b.id} />}
   </>;
 }

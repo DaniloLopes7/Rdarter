@@ -9,11 +9,11 @@ const TELAS = {
   'primeiro-uso': lazy(() => import('./telas/PrimeiroUso')), projetos: lazy(() => import('./telas/Projetos')), elementos: lazy(() => import('./telas/Elementos')),
   configuracoes: lazy(() => import('./telas/Configuracoes')), 'criar-elemento': lazy(() => import('./telas/CriarElemento')), montar: lazy(() => import('./telas/Montar')), previa: lazy(() => import('./telas/Previa')),
 } satisfies Record<Tela, unknown>;
-const GerarPdf = lazy(() => import('./janelas/GerarPdf')), SeletorDeCor = lazy(() => import('./cor/SeletorDeCor'));
+const GerarPdf = lazy(() => import('./janelas/GerarPdf')), SeletorDeCor = lazy(() => import('./cor/SeletorDeCor')), ModelosDePagina = lazy(() => import('./janelas/ModelosDePagina'));
 
 export function App() {
   // A tela anterior fica até a nova terminar de carregar, sem um quadro vazio no meio.
-  const tela = useDeferredValue(usarInterface(s => s.tela)), pdf = usarInterface(s => s.pdf), seletor = usarInterface(s => s.seletor), pergunta = usarInterface(s => s.pergunta);
+  const tela = useDeferredValue(usarInterface(s => s.tela)), pdf = usarInterface(s => s.pdf), seletor = usarInterface(s => s.seletor), pergunta = usarInterface(s => s.pergunta), modelos = usarInterface(s => s.modelos);
   const Conteudo = TELAS[tela];
   useEffect(() => { document.documentElement.dataset['tela'] = tela; }, [tela]);
   return (
@@ -22,6 +22,7 @@ export function App() {
         <Suspense fallback={null}><Conteudo /></Suspense>
         <Suspense fallback={null}>
           {seletor && <SeletorDeCor seletor={seletor} />}
+          {modelos && <ModelosDePagina />}
           {pdf && <GerarPdf pdf={pdf} />}
         </Suspense>
         <MenuDoElemento />

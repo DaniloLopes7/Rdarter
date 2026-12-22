@@ -44,12 +44,27 @@ Cada página tem um de dois modos:
 - **Em fluxo:** os blocos ficam um abaixo do outro, e o texto passa para a folha seguinte quando enche a página.
 - **Livre:** você põe cada bloco onde quiser, em milímetros. Serve para capas, painéis e cartazes.
 
+### Cores
+
+O seletor de cor vale para blocos, textos e folhas. **Redefinir** tira a cor ou o gradiente que você escolheu e volta ao que era antes. Para mudar a cor de uma página, use o círculo na barra dela. Para mudar a de todas, use **Cor das folhas** em **Prévia**.
+
+### Fontes
+
+Clique em **Fonte**, no painel do texto, para ver a lista com amostras e buscar pelo nome. **Importar fonte…** aceita arquivos TTF, OTF, WOFF e WOFF2. A fonte é copiada para a pasta do projeto e vai junto quando você compartilha a pasta. Confira se a licença dela permite isso.
+
+### Folhas e modelos de página
+
+O item **Folhas**, na paleta da página livre, desenha plantas sorteadas. **Gerar outra** sorteia de novo, e o mesmo número repete o desenho.
+
+**Página de um modelo**, embaixo da última página, traz a capa com folhas, a abertura de capítulo e os seus modelos. Para criar o seu, clique em **Salvar página como modelo** na barra da página. Cada página feita com um modelo ganha folhas novas.
+
 ## Código R
 
 Os blocos rodam na ordem do documento, e as variáveis passam de um para o outro. O app testa sozinho quando você para de escrever, a partir do bloco alterado. O botão **Testar** roda tudo do início.
 
 - **Erro:** a linha com problema fica marcada, com a mensagem do R. Um erro impede a geração do PDF.
 - **Demora:** um bloco que passa do tempo limite é interrompido. O limite pode ser mudado no painel do bloco.
+- **Cartão:** no painel do código, a opção **Cartão** junta código e resultado em uma caixa com título, cada resultado embaixo da linha que o gerou.
 - **Tabelas do `kable`:** aparecem como texto na tela e na Prévia, e como tabela no PDF.
 
 ## Elementos
@@ -62,7 +77,15 @@ Em um elemento de código, escreva `{{nome}}` onde entra uma variável, como em 
 
 ## Prévia e PDF
 
-**Prévia** mostra as páginas com os últimos resultados e permite mudar papel, margens e rodapé. **Gerar PDF** roda todos os códigos de novo, em uma sessão limpa, e grava o arquivo na pasta do projeto.
+**Prévia** mostra as páginas com os últimos resultados e permite mudar papel, margens e rodapé. **Gerar PDF** abre uma janela para escolher o nome, a pasta e o tipo do arquivo. Depois, o app roda todos os códigos de novo, em uma sessão limpa, e grava o arquivo.
+
+- **PDF:** igual à Prévia.
+- **Word (.docx):** texto, código e tabelas continuam editáveis. Páginas livres e elementos viram imagem.
+- **Página da web (.html):** um arquivo só, que abre em qualquer navegador.
+- **Imagens (.png):** uma por página.
+- **Quarto (.qmd):** para continuar no RStudio. Este tipo não roda os códigos.
+
+Se já houver um arquivo com o mesmo nome, o app avisa antes de trocar.
 
 Se um conteúdo não couber na moldura ou passar da folha, o app avisa antes de gerar.
 

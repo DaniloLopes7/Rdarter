@@ -1,6 +1,9 @@
+import { FONTES_DO_APP, familiaCss } from '../../nucleo/fontes';
 import { Cartao } from '../comum/Cartao';
 
-const FONTES = [['', 'Fonte do documento'], ['Inter, sans-serif', 'Inter'], ["'Times New Roman', serif", 'Times New Roman'], ["'JetBrains Mono', monospace", 'JetBrains Mono']] as const;
+const FONTES: readonly (readonly [string, string])[] = [
+  ['', 'Fonte do documento'], ['Inter, sans-serif', 'Inter'], ["'Times New Roman', serif", 'Times New Roman'], ["'JetBrains Mono', monospace", 'JetBrains Mono'],
+  ...FONTES_DO_APP.filter(f => !['Inter', 'Times New Roman', 'JetBrains Mono'].includes(f.nome)).map(f => [familiaCss(f.nome), f.nome] as const)];
 
 export function EscolhaDeFonte({ valor, aoMudar }: { valor: string; aoMudar: (fonte: string) => void }) {
   return (

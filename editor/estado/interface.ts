@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { create } from 'zustand';
-import type { EtapaDoPdf } from '../../nucleo/contrato';
+import type { DestinoDoArquivo, EtapaDoPdf } from '../../nucleo/contrato';
 
 export type Tela = 'primeiro-uso' | 'projetos' | 'elementos' | 'configuracoes' | 'criar-elemento' | 'montar' | 'previa';
 
@@ -31,7 +31,9 @@ export type MenuAberto =
   | { tipo: 'elemento'; nome: string; /** px dentro da janela. */ x: number; y: number };
 
 export interface SeletorAberto {
-  alvo: 'fundo' | 'texto'; onde: 'bloco' | 'elemento';
+  alvo: 'fundo' | 'texto'; onde: 'bloco' | 'elemento' | 'pagina';
+  /** Com `onde: 'pagina'`: a página que muda. Sem ela, a cor é do documento todo. */
+  secao?: string;
   /** px a partir do topo da janela, já limitado para caber. */
   topo: number;
   /** Mostra a ponta que liga o seletor ao botão. */
@@ -40,7 +42,12 @@ export interface SeletorAberto {
   parada: number;
 }
 export interface JanelaDoPdf {
-  pedido: number; etapa: EtapaDoPdf; situacao: 'gerando' | 'erro' | 'pronto';
+  pedido: number; etapa: EtapaDoPdf; situacao: 'escolher' | 'gerando' | 'erro' | 'pronto';
+  /** Falta enquanto a sugestão do app não chega. */
+  destino?: DestinoDoArquivo & { pastaCurta: string };
+  /** Já há um arquivo com este nome: o próximo clique troca. */
+  existe?: string;
+  arquivos?: number;
   bloco?: string; mensagem?: string; detalhes?: string;
   arquivo?: string; nome?: string; paginas?: number; pastaCurta?: string;
 }
@@ -58,6 +65,8 @@ export interface EstadoDaInterface {
   menu: MenuAberto | null;
   seletor: SeletorAberto | null;
   pdf: JanelaDoPdf | null;
+  /** Janela dos modelos de página aberta. */
+  modelos: boolean;
   aviso: Aviso | null;
   pergunta: Pergunta | null;
   grade: boolean;
@@ -71,7 +80,7 @@ export interface EstadoDaInterface {
 }
 
 export const usarInterface = create<EstadoDaInterface>()(() => ({
-  tela: 'projetos', selecao: [], secaoEmUso: null, editando: null, menu: null, seletor: null, pdf: null, aviso: null, pergunta: null,
+  tela: 'projetos', selecao: [], secaoEmUso: null, editando: null, menu: null, seletor: null, pdf: null, modelos: false, aviso: null, pergunta: null,
   grade: false, zoomDaFolha: 1, zoomDaPrevia: 1, porcentagemDaPrevia: null, lugar: null,
 }));
 
@@ -162,12 +171,13 @@ export function responder(como: 'sim' | 'nao' | 'outra' | 'fechar', valores: Rec
 }
 
 /** Abre o seletor de cor preso ao botão clicado, ou fecha se já era ele. `lado` diz se abre abaixo ou acima. */
-export function abrirSeletor(alvo: 'fundo' | 'texto', onde: 'bloco' | 'elemento', botao: Element, lado: 'baixo' | 'cima', comGradiente = false) {
-  if (usarInterface.getState().seletor?.alvo === alvo) return fecharSeletor();
+export function abrirSeletor(alvo: 'fundo' | 'texto', onde: SeletorAberto['onde'], botao: Element, lado: 'baixo' | 'cima', comGradiente = false, secao?: string) {
+  const { seletor: aberto } = usarInterface.getState();
+  if (aberto?.alvo === alvo && aberto.onde === onde && aberto.secao === secao) return fecharSeletor();
   const janela = botao.closest('.rd-janela')?.getBoundingClientRect(), r = botao.getBoundingClientRect();
   if (!janela) return;
   const minima = alvo === 'texto' ? 400 : 612, desejada = alvo === 'texto' ? 520 : comGradiente ? 662 : 574;
   const y = lado === 'cima' ? r.top - janela.top - desejada - 14 : r.bottom - janela.top + 10;
   const topo = Math.max(12, Math.min(y, janela.height - minima - 12));
-  mudar({ seletor: { alvo, onde, topo, bico: lado === 'baixo' && Math.abs(topo - y) < 1, parada: 0 }, menu: null });
+  mudar({ seletor: { alvo, onde, secao, topo, bico: lado === 'baixo' && Math.abs(topo - y) < 1, parada: 0 }, menu: null });
 }

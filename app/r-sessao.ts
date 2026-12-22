@@ -3,7 +3,7 @@ import { createInterface } from 'node:readline';
 import { randomUUID } from 'node:crypto';
 import { enderecoDeArquivo, type EventoDeResultado, type PedidoDeTeste, type SituacaoDoR } from '../nucleo/contrato';
 import { todosOsBlocos } from '../nucleo/blocos';
-import { medidaDoGrafico } from '../nucleo/json-para-qmd';
+import { medidaDoGrafico, colunasDoCartao } from '../nucleo/json-para-qmd';
 import { iniciar, encerrarArvore } from './processos';
 
 interface Opcoes {
@@ -20,7 +20,7 @@ interface Opcoes {
 function blocosDeTeste({projeto}:PedidoDeTeste, padrao:number) {
   return todosOsBlocos(projeto).filter(b=>b.tipo==='codigo').map(b=>({
     id:b.id, r:b.r, executar:b.executar!==false, tempoLimite:b.tempoLimite??padrao,
-    medida:medidaDoGrafico(b,projeto.pagina),
+    medida:medidaDoGrafico(b,projeto.pagina),colunas:colunasDoCartao(b,projeto.pagina),
   }));
 }
 

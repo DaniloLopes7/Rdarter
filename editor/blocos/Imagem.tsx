@@ -5,7 +5,7 @@ import { Icone } from '../comum/Icone';
 import { usarDocumento } from '../estado/documento';
 import { EscolherImagem } from './EscolherImagem';
 
-const MARGENS = { left: undefined, center: '0 auto', right: '0 0 0 auto' };
+const MARGENS = { left: undefined, center: '0 auto', right: '0 0 0 auto', justify: undefined };
 
 /** Em fluxo, a largura e a legenda são do bloco. Na página livre, a imagem ocupa a moldura. */
 export function Imagem({ bloco }: { bloco: BlocoImagem }) {

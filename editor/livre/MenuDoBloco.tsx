@@ -1,3 +1,4 @@
+import { soLivre } from '../../nucleo/blocos';
 import { ordenarPelaLeitura, rodarAntes, rodarDepois } from '../../nucleo/livre';
 import type { Bloco } from '../../nucleo/tipos';
 import { Menu } from '../comum/Menu';
@@ -32,7 +33,7 @@ export function MenuDoBloco({ blocos, secao }: { blocos: readonly Bloco[]; secao
           { texto: 'Ordenar pela leitura', icone: 'entrelinha', aoEscolher: () => mudarDocumento(p => ordenarPelaLeitura(p, secao)) },
         ] : [],
         [
-          um && um.tipo !== 'forma' && { texto: 'Levar para página em fluxo', icone: 'quebra', aoEscolher: () => levarParaPaginaEmFluxo(um.id) },
+          um && !soLivre(um.tipo) && { texto: 'Levar para página em fluxo', icone: 'quebra', aoEscolher: () => levarParaPaginaEmFluxo(um.id) },
           { texto: 'Excluir', icone: 'excluir', atalho: 'Delete', apaga: true, aoEscolher: () => excluir(ids) },
         ],
       ]}

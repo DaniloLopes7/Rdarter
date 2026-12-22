@@ -1,5 +1,6 @@
 import { enderecoDeArquivo } from '../../nucleo/contrato';
 import { escapar } from '../../nucleo/elemento';
+import { familiaCss } from '../../nucleo/fontes';
 import { dimensoes } from '../../nucleo/geometria';
 import { projetoParaHtml } from '../../nucleo/json-para-qmd';
 import type { Bloco, Elemento, Pagina, Projeto, ResultadoDeBloco } from '../../nucleo/tipos';
@@ -48,11 +49,13 @@ export function folhaEmHtml(doc: Documento, indice: number, escala: number): str
   if (!secao) return '';
   const livre = secao.modo === 'livre', inteira = livre && secao.rodape === false, miolo = altura - (inteira ? 0 : v);
   const esquerda = [pagina.rodape.titulo && projeto.titulo, pagina.rodape.data && new Date().toLocaleDateString('pt-BR')].filter(Boolean).join(', ');
-  const direita = pagina.rodape.numero ? `Página ${indice + 1} de ${projeto.secoes.length}` : '';
+  const direita = pagina.rodape.numero ? `Página ${indice + (pagina.primeiraPagina ?? 1)}${pagina.primeiraPagina ? '' : ` de ${projeto.secoes.length}`}` : '';
   // `transform` não refaz as quebras de linha, e a página livre precisa delas iguais às do PDF. No fluxo, `zoom` deixa a letra pequena mais nítida.
+  const fundo = secao.fundo ?? pagina.fundo, topo = livre ? undefined : pagina.cabecalho, numero = indice + (pagina.primeiraPagina ?? 1);
   const reduzir = livre ? `transform: scale(${escala})` : `zoom: ${escala}`;
-  return `<style>${ESTILO}</style><div class="folha" style="width: ${largura}mm; height: ${altura}mm; ${reduzir}">`
+  return `<style>${ESTILO}</style><div class="folha" style="width: ${largura}mm; height: ${altura}mm; ${reduzir}${fundo ? `; background: ${escapar(fundo)}` : ''}">`
     + `<div class="miolo" style="height: ${miolo}mm;${livre ? '' : ` padding: ${v}mm ${l}mm 0`}">${livre ? `<style>.livre { width: ${largura}mm; height: ${miolo}mm; }</style>` : ''}${corpoDoDocumento(doc, [indice])}</div>`
+    + (topo ? `<div class="pe" style="top: 0; bottom: auto; left: ${l}mm; right: ${l}mm; height: ${v}mm; font: 9pt ${escapar(familiaCss(topo.fonte ?? 'Times New Roman'))}; color: ${escapar(topo.cor ?? '#5c626b')}"><span>${escapar(topo.texto)}</span><span>${topo.numero ? numero : ''}</span></div>` : '')
     + (inteira ? '' : `<div class="pe" style="left: ${l}mm; right: ${l}mm; height: ${v}mm"><span>${escapar(esquerda)}</span><span>${escapar(direita)}</span></div>`) + '</div>';
 }
 

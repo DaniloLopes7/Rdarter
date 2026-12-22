@@ -1,7 +1,8 @@
 import { validarConfiguracoes } from './configuracoes';
 import type { ResultadoDeBloco } from '../nucleo/tipos';
 import { isAbsolute } from 'node:path';
-import { objeto, validarElemento, validarProjeto } from '../nucleo/validar';
+import { TIPOS_DE_ARQUIVO } from '../nucleo/contrato';
+import { nomeDeModeloValido, objeto, validarElemento, validarModeloDePagina, validarProjeto } from '../nucleo/validar';
 import type { Canal } from './canais';
 
 export function origemPermitida(quadro: {url:string} | null, principal: object, endereco: string) {
@@ -19,24 +20,27 @@ const mensagens = lista(v => objeto(v) && texto(v.mensagem) && numero(v.linha));
 export function validarResultados(v:unknown): v is Record<string, ResultadoDeBloco> {
   return objeto(v) && Object.entries(v).every(([id,r]) =>
     /^[a-z][a-z0-9-]*$/.test(id) && objeto(r) && escolha('ok','erro','tempo')(r.status)
-    && lista(texto)(r.saida) && mensagens(r.erros) && mensagens(r.avisos)
+    && lista(texto)(r.saida) && opcional(lista(numero))(r.linhas) && mensagens(r.erros) && mensagens(r.avisos)
     && lista(x => texto(x) && x.startsWith('rdarter://projeto/'))(r.graficos));
 }
 type Teste = (v:unknown)=>boolean;
 const pedido:Teste = v => objeto(v) && numero(v.pedido) && caminho(v.pasta) && projeto(v.projeto)
   && (v.desde === undefined || texto(v.desde));
 const opcional = (teste:Teste) => (v:unknown) => v === undefined || teste(v);
+const destino:Teste = v => objeto(v) && caminho(v.pasta) && texto(v.nome) && !!v.nome.trim() && v.nome.length <= 200
+  && escolha(...TIPOS_DE_ARQUIVO)(v.tipo) && opcional(escolha(true,false))(v.substituir);
 const regras:Record<Canal,Teste[]> = {
   'projeto:listar':[], 'projeto:abrir':[caminho], 'projeto:escolherArquivo':[],
   'projeto:abrirArquivo':[caminho,escolha('perguntar','confiar','sem-rodar')],
   'projeto:criar':[projeto], 'projeto:salvar':[caminho,projeto,texto,opcional(escolha(true,false))],
   'projeto:duplicar':[caminho], 'projeto:excluir':[caminho],
-  'projeto:importarImagem':[caminho,opcional(arquivo)], 'projeto:exportarQmd':[caminho,projeto],
+  'projeto:importarImagem':[caminho,opcional(arquivo)], 'projeto:importarFonte':[caminho,opcional(arquivo)],
+  'modelo:listar':[], 'modelo:salvar':[caminho,v => validarModeloDePagina(v).ok], 'modelo:usar':[caminho,nomeDeModeloValido], 'modelo:excluir':[nomeDeModeloValido],
   'elemento:listar':[], 'elemento:salvar':[v => validarElemento(v).ok],
   'elemento:excluir':[v => texto(v) && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(v)],
   'elemento:importar':[opcional(lista(arquivo))], 'elemento:abrirPasta':[],
   'r:situacao':[], 'r:testar':[pedido], 'r:cancelar':[],
-  'pdf:gerar':[numero,caminho,projeto], 'pdf:previa':[numero,caminho,projeto,validarResultados],
+  'pdf:gerar':[numero,caminho,projeto,opcional(destino)], 'pdf:destino':[caminho,projeto], 'pdf:escolherPasta':[caminho], 'pdf:previa':[numero,caminho,projeto,validarResultados],
   'pdf:cancelar':[], 'pdf:abrir':[caminho], 'pdf:mostrarNaPasta':[caminho],
   'ambiente:verificar':[], 'ambiente:instalar':[escolha('r','pacotes')], 'ambiente:escolherR':[],
   'configuracoes:ler':[], 'configuracoes:salvar':[validarConfiguracoes],

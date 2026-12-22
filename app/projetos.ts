@@ -4,29 +4,36 @@ import { basename, dirname, extname, isAbsolute, join, relative, sep } from 'nod
 import { todosOsBlocos } from '../nucleo/blocos';
 import {
   enderecoDeArquivo, type ArquivoSolto, type EscolhaDeAbertura, type PonteRDarter, type ProjetoAberto,
-  type ResumoDeProjeto, type TentativaDeAbrir,
+  type DestinoDoArquivo, type ResumoDeProjeto, type SugestaoDeDestino, type TentativaDeAbrir,
 } from '../nucleo/contrato';
+import { fontesUsadas, type FonteDoApp } from '../nucleo/fontes';
 import { projetoParaQmd } from '../nucleo/json-para-qmd';
 import { migrarProjeto } from '../nucleo/migrar';
-import type { Projeto, ResultadoDeBloco } from '../nucleo/tipos';
+import type { FonteDoProjeto, Projeto, ResultadoDeBloco } from '../nucleo/tipos';
 import { objeto, validarProjeto } from '../nucleo/validar';
 import { criarConfiguracoes } from './configuracoes';
 import { caminhoSeguro, dentro, erroDe, Falha, garantirFiguras, gravar, nomeSeguro, responder } from './disco';
 import { criarElementos, lerSolto } from './elementos';
+import { lerFonte, type DadosDaFonte } from './fonte';
+import { criarPaginas } from './paginas';
 import { copiarRecursos, lerDocumento } from './importar';
 import { prepararProjeto } from './limpeza';
 import { servirImagem, tipoImagem } from './protocolo';
 import { validarResultados } from './validacao';
 
-export type Escolha = 'projeto' | 'elementos' | 'imagem' | 'pasta' | 'exportar';
+export type Escolha = 'projeto' | 'elementos' | 'imagem' | 'fonte' | 'pasta' | 'salvar';
 export interface Dependencias {
   dados: string;
   documentos: string;
   /** Estilo que acompanha o .qmd exportado. */
   estilo?: string;
+  /** Arquivo de uma fonte do app, no disco. */
+  arquivoDaFonte?(f: FonteDoApp, peso: number, italico: boolean): string;
   lixeira(caminho: string): Promise<void>;
   /** Abre a escolha do sistema. Lista vazia: a pessoa desistiu. */
-  escolher(qual: Escolha): Promise<string[]>;
+  escolher(qual: Escolha, em?: string): Promise<string[]>;
+  /** Como mostrar uma pasta para a pessoa. */
+  pastaCurta?(pasta: string): string;
   abrirPasta(caminho: string): Promise<void>;
   limpar(trechos: string[]): Promise<string[]>;
   separar(texto: string): Promise<{ titulo: string | null; html: string; css: string }>;
@@ -385,12 +392,24 @@ export async function criarDisco(d: Dependencias) {
     try { tipo = tipoImagem(solto.dados); } catch { throw new Falha(`“${solto.nome}” não é uma imagem que o RDarter consegue ler.`); }
     return emFila(() => guardarImagem(pasta, solto, '.' + ({ jpeg: 'jpg', 'svg+xml': 'svg' }[tipo] ?? tipo)));
   }
-  async function guardarImagem(pasta: string, solto: ArquivoSolto, final: string) {
-    const imagens = await caminhoSeguro(pasta, 'imagens');
-    await mkdir(imagens, { recursive: true });
+  async function importarFonte(pasta: string, solto?: ArquivoSolto): Promise<FonteDoProjeto | null> {
+    await exigir(pasta, false);
+    if (!solto) {
+      const [arquivo] = await d.escolher('fonte');
+      if (!arquivo) return null;
+      solto = await lerSolto(arquivo);
+    }
+    let lida: DadosDaFonte;
+    try { lida = lerFonte(solto.dados); } catch { throw new Falha(`“${solto.nome}” não é uma fonte que o RDarter consegue ler. Use TTF, OTF, WOFF ou WOFF2.`); }
+    const { arquivo } = await emFila(() => guardarImagem(pasta, solto, '.' + lida.formato, 'fontes'));
+    const nome = lida.nome ?? (basename(arquivo, extname(arquivo)).replace(/^[^\p{L}\d]+/u, '').slice(0, 80) || 'Fonte importada');
+    return { nome, arquivo, peso: lida.peso, ...(lida.pesoMaximo && { pesoMaximo: lida.pesoMaximo }), italico: lida.italico };
+  }
+  async function guardarImagem(pasta: string, solto: ArquivoSolto, final: string, em = 'imagens') {
+    await mkdir(await caminhoSeguro(pasta, em), { recursive: true });
     const nome = nomeSeguro(basename(solto.nome, extname(solto.nome)).normalize('NFC').replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '') || 'imagem');
     for (let n = 1; ; n++) {
-      const relativo = 'imagens/' + (n === 1 ? nome : `${nome}-${n}`) + final, destino = await caminhoSeguro(pasta, relativo);
+      const relativo = em + '/' + (n === 1 ? nome : `${nome}-${n}`) + final, destino = await caminhoSeguro(pasta, relativo);
       const igual = await readFile(destino).catch(e => { if (!erroDe(e, 'ENOENT')) throw e; return null; });
       if (igual && !igual.equals(solto.dados)) continue;
       if (!igual) await gravar(destino, solto.dados);
@@ -398,26 +417,76 @@ export async function criarDisco(d: Dependencias) {
     }
   }
 
-  async function exportarQmd(pasta: string, entrada: Projeto) {
+  /** Uma pasta nova dentro de `lugar`, com o .qmd, as imagens, as fontes e o estilo. */
+  async function exportarQmd(pasta: string, entrada: Projeto, lugar: string, titulo: string) {
     await exigir(pasta, false);
-    const [lugar] = await d.escolher('exportar');
-    if (!lugar) return null;
     const projeto = await prepararProjeto(entrada, listarElementos, d.limpar);
-    const nome = nomeSeguro(projeto.titulo), destino = await novaPasta(await realpath(lugar), nome + ' (qmd)'), arquivo = join(destino, nome + '.qmd');
+    const nome = nomeSeguro(titulo), destino = await novaPasta(await realpath(lugar), nome + ' (qmd)'), arquivo = join(destino, nome + '.qmd');
     try {
-      for (const b of todosOsBlocos(projeto)) {
-        if (b.tipo !== 'imagem' || !b.arquivo) continue;
-        const origem = await caminhoSeguro(pasta, b.arquivo).catch(() => null);
-        if (!origem || !await existe(origem)) throw new Falha(`Não encontrei a imagem ${b.arquivo}.`);
-        await mkdir(dirname(join(destino, b.arquivo)), { recursive: true });
-        await copyFile(origem, join(destino, b.arquivo), constants.COPYFILE_EXCL).catch(e => { if (!erroDe(e, 'EEXIST')) throw e; });
+      const daPagina = todosOsBlocos(projeto).flatMap(b => b.tipo === 'imagem' && b.arquivo ? [['a imagem', b.arquivo] as const] : []);
+      for (const [o, relativo] of [...daPagina, ...(projeto.fontes ?? []).map(f => ['a fonte', f.arquivo] as const)]) {
+        const origem = await caminhoSeguro(pasta, relativo).catch(() => null);
+        if (!origem || !await existe(origem)) throw new Falha(`Não encontrei ${o} ${relativo}.`);
+        await mkdir(dirname(join(destino, relativo)), { recursive: true });
+        await copyFile(origem, join(destino, relativo), constants.COPYFILE_EXCL).catch(e => { if (!erroDe(e, 'EEXIST')) throw e; });
       }
-      if (d.estilo) await copyFile(d.estilo, join(destino, 'documento.css'));
+      if (d.estilo) await gravar(join(destino, 'documento.css'), await fontesParaLevar(projeto, destino) + await readFile(d.estilo, 'utf8'));
       const texto = projetoParaQmd(projeto, {});
       await gravar(arquivo, d.estilo ? texto.replace('\n---\n', '\nformat:\n  html:\n    css: documento.css\n---\n') : texto);
     } catch (e) { await rm(destino, { recursive: true, force: true }); throw e; }
     exportados.add(arquivo);
-    return { arquivo };
+    return arquivo;
+  }
+  /** Copia as fontes do app que o documento usa e devolve as regras delas e das importadas. */
+  async function fontesParaLevar(projeto: Projeto, destino: string) {
+    const regra = (nome: string, arquivo: string, peso: number | string, italico: boolean) => `@font-face { font-family: '${nome}'; font-weight: ${peso}; font-style: ${italico ? 'italic' : 'normal'}; src: url('${arquivo.split('/').map(encodeURIComponent).join('/')}'); }\n`;
+    let css = (projeto.fontes ?? []).map(f => regra(f.nome, f.arquivo, f.pesoMaximo ? `${f.peso} ${f.pesoMaximo}` : f.peso, f.italico)).join('');
+    if (!d.arquivoDaFonte) return css;
+    await mkdir(join(destino, 'fontes'), { recursive: true });
+    for (const f of fontesUsadas(projeto)) for (const [italico, pesos] of [[false, f.pesos], [true, f.italico]] as const) for (const peso of pesos) {
+      if (![400, 700].includes(peso) && !todosOsBlocos(projeto).some(b => b.estilo?.fonte === f.nome && b.estilo.peso === peso)) continue;
+      const origem = d.arquivoDaFonte(f, peso, italico);
+      await gravar(join(destino, 'fontes', basename(origem)), await readFile(origem));
+      css += regra(f.nome === 'Times New Roman' ? 'Tinos' : f.nome, 'fontes/' + basename(origem), peso, italico);
+    }
+    return css;
+  }
+
+  // ----- Onde salvar -----
+  /** A janela só grava em pastas que o app sugeriu ou que a pessoa escolheu no sistema, e isso vale até o app fechar. */
+  const lugares = new Set<string>();
+  let ultimoLugar: string | null = null;
+  const curta = (pasta: string) => d.pastaCurta?.(pasta) ?? pasta;
+  async function sugerirDestino(pasta: string, projeto: Projeto): Promise<SugestaoDeDestino> {
+    await exigir(pasta, false);
+    const padrao = await destinoPdf(pasta, projeto), escolhido = ultimoLugar && await existe(ultimoLugar) ? ultimoLugar : null, lugar = escolhido ?? dirname(padrao);
+    lugares.add(lugar);
+    return { pasta: lugar, pastaCurta: curta(lugar), nome: lugar === dirname(padrao) ? basename(padrao, '.pdf') : nomeSeguro(projeto.titulo) };
+  }
+  async function escolherPasta(atual: string) {
+    const [escolhida] = await d.escolher('salvar', atual);
+    if (!escolhida) return null;
+    const lugar = await realpath(escolhida);
+    lugares.add(lugar);
+    ultimoLugar = lugar;
+    return { pasta: lugar, pastaCurta: curta(lugar) };
+  }
+  /** Caminho sem a extensão. Recusa a pasta que ninguém escolheu e avisa antes de trocar um arquivo que o app não gerou. */
+  async function resolverDestino(pasta: string, { pasta: lugar, nome, tipo, substituir }: DestinoDoArquivo) {
+    if (!lugares.has(lugar)) throw new Falha('Escolha a pasta de novo.');
+    if (!await existe(lugar)) throw new Falha('A pasta escolhida não existe mais. Escolha outra.');
+    const base = nomeSeguro(nome.trim().replace(new RegExp(`\\.${tipo}$`, 'i'), '')), arquivo = join(lugar, base + '.' + tipo);
+    if (tipo === 'qmd') return join(lugar, base);
+    await caminhoSeguro(lugar, base + '.' + tipo);
+    if (substituir) return join(lugar, base);
+    if (tipo === 'png') {
+      const iguais = new RegExp('^' + base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(-\\d+)?\\.png$', 'i');
+      if ((await readdir(lugar)).some(n => iguais.test(n))) throw new Falha(`Já existem imagens com o nome “${base}” nesta pasta.`, 'existe');
+    } else if (await existe(arquivo)) {
+      const meus = await meusPdfs(pasta, lugar), meu = Object.hasOwn(meus, basename(arquivo)) && await readFile(arquivo).then(impressaoDigital, () => null) === meus[basename(arquivo)];
+      if (!meu) throw new Falha(`Já existe um arquivo chamado “${basename(arquivo)}” nesta pasta.`, 'existe');
+    }
+    return join(lugar, base);
   }
 
   // ----- PDF -----
@@ -466,10 +535,11 @@ export async function criarDisco(d: Dependencias) {
       return null;
     })),
     importarImagem: (...args) => responder(() => importarImagem(...args)),
-    exportarQmd: (...args) => responder(() => exportarQmd(...args)),
+    importarFonte: (...args) => responder(() => importarFonte(...args)),
   };
+  const modelo = criarPaginas({ dados: d.dados, exigir: pasta => exigir(pasta, false), limpar: d.limpar, lixeira: d.lixeira });
   return {
-    projeto, elemento, configuracoes, obter, definirR, exigir, garantirFiguras, listarElementos, lerResultados, guardarResultados, destinoPdf, registrarPdf,
+    projeto, elemento, modelo, configuracoes, sugerirDestino, escolherPasta, resolverDestino, exportarQmd, obter, definirR, exigir, garantirFiguras, listarElementos, lerResultados, guardarResultados, destinoPdf, registrarPdf,
     servir: (endereco: string) => servirImagem(endereco, visiveis),
     exportado: (arquivo: string) => exportados.has(arquivo),
     /** Interrompe as cópias e espera as gravações em andamento. */

@@ -23,7 +23,7 @@ const TrechoVisivel = Extension.create({
 /** Só os formatos da seção 5.5. O desfazer é o do documento, e Ctrl+Enter fica livre para Testar. */
 export const EXTENSOES: Extensions = [
   StarterKit.configure({
-    blockquote: false, code: false, codeBlock: false, heading: false, horizontalRule: false, undoRedo: false, trailingNode: false, gapcursor: false, dropcursor: false,
+    blockquote: false, codeBlock: false, heading: false, horizontalRule: false, undoRedo: false, trailingNode: false, gapcursor: false, dropcursor: false,
     link: { openOnClick: false, autolink: false, linkOnPaste: true, protocols: ['http', 'https', 'mailto'], HTMLAttributes: { target: null, rel: null, class: null } },
     hardBreak: { keepMarks: true },
   }),

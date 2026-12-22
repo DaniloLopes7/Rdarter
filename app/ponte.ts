@@ -15,7 +15,10 @@ const ponte:PonteRDarter = {
     listar:chamar('projeto:listar'), abrir:chamar('projeto:abrir'), criar:chamar('projeto:criar'),
     escolherArquivo:chamar('projeto:escolherArquivo'), abrirArquivo:chamar('projeto:abrirArquivo'),
     salvar:chamar('projeto:salvar'), duplicar:chamar('projeto:duplicar'), excluir:chamar('projeto:excluir'),
-    importarImagem:chamar('projeto:importarImagem'), exportarQmd:chamar('projeto:exportarQmd'),
+    importarImagem:chamar('projeto:importarImagem'), importarFonte:chamar('projeto:importarFonte'),
+  },
+  modelo:{
+    listar:chamar('modelo:listar'), salvar:chamar('modelo:salvar'), usar:chamar('modelo:usar'), excluir:chamar('modelo:excluir'),
   },
   elemento:{
     listar:chamar('elemento:listar'), salvar:chamar('elemento:salvar'), excluir:chamar('elemento:excluir'),
@@ -26,7 +29,7 @@ const ponte:PonteRDarter = {
     aoMudarSituacao:f=>ouvir(eventos.situacao,f), aoReceberResultado:f=>ouvir(eventos.resultado,f),
   },
   pdf:{
-    gerar:chamar('pdf:gerar'), previa:chamar('pdf:previa'), cancelar:chamar('pdf:cancelar'),
+    gerar:chamar('pdf:gerar'), destino:chamar('pdf:destino'), escolherPasta:chamar('pdf:escolherPasta'), previa:chamar('pdf:previa'), cancelar:chamar('pdf:cancelar'),
     abrir:chamar('pdf:abrir'), mostrarNaPasta:chamar('pdf:mostrarNaPasta'),
     aoAvancar:f=>ouvir(eventos.pdf,f),
   },

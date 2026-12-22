@@ -1,8 +1,8 @@
 // Contrato entre a janela e o processo principal (seção 8.3). app/ponte.ts expõe window.rdarter com este tipo.
-import type { Configuracoes, Elemento, Projeto, ResultadoDeBloco } from './tipos';
+import type { Configuracoes, Elemento, FonteDoProjeto, ModeloDePagina, Projeto, ResultadoDeBloco } from './tipos';
 
 /** Falha prevista: a janela mostra `mensagem`, em português; `detalhes` vai em "Ver detalhes". */
-export type Resposta<T> = { ok: true; valor: T } | { ok: false; mensagem: string; detalhes?: string; codigo?: 'conflito' | 'nao-e-projeto' | 'nao-confiavel' | 'cancelado' };
+export type Resposta<T> = { ok: true; valor: T } | { ok: false; mensagem: string; detalhes?: string; codigo?: 'conflito' | 'nao-e-projeto' | 'nao-confiavel' | 'cancelado' | 'existe' };
 
 /** `pasta` é o caminho absoluto da pasta do projeto e serve de chave. */
 export interface ResumoDeProjeto {
@@ -26,10 +26,15 @@ export type EventoDeResultado =
   | { tipo: 'fim'; pedido: number; cancelado: boolean; falha?: string };
 
 export type EtapaDoPdf = 1 | 2 | 3 | 4;
+export const TIPOS_DE_ARQUIVO = ['pdf', 'docx', 'html', 'png', 'qmd'] as const;
+export type TipoDeArquivo = (typeof TIPOS_DE_ARQUIVO)[number];
+/** `nome` vem sem a extensão. A pasta precisa ser a sugerida pelo app ou uma escolhida na janela do sistema. */
+export interface DestinoDoArquivo { pasta: string; nome: string; tipo: TipoDeArquivo; /** A pessoa confirmou a troca do arquivo que já existe. */ substituir?: boolean }
+export interface SugestaoDeDestino { pasta: string; pastaCurta: string; nome: string }
 export type EventoDoPdf =
   | { tipo: 'etapa'; pedido: number; etapa: EtapaDoPdf }
   | { tipo: 'erro'; pedido: number; etapa: EtapaDoPdf; bloco?: string; mensagem: string; detalhes?: string }
-  | { tipo: 'pronto'; pedido: number; arquivo: string; nome: string; paginas: number; pastaCurta: string }
+  | { tipo: 'pronto'; pedido: number; arquivo: string; nome: string; paginas: number; pastaCurta: string; /** Quantos arquivos saíram: uma imagem por página. */ arquivos?: number }
   | { tipo: 'cancelado'; pedido: number };
 
 export interface Pacote { nome: string; versao: string | null; funcao: string }
@@ -60,7 +65,8 @@ export interface PonteRDarter {
     /** Manda para a lixeira. A janela só chama depois que o prazo do Desfazer passa. */
     excluir(pasta: string): Promise<Resposta<null>>;
     importarImagem(pasta: string, arquivo?: ArquivoSolto): Promise<Resposta<{ arquivo: string } | null>>;
-    exportarQmd(pasta: string, projeto: Projeto): Promise<Resposta<{ arquivo: string } | null>>;
+    /** Copia o arquivo para a pasta do projeto. Quem chama anota a fonte em `Projeto.fontes`. */
+    importarFonte(pasta: string, arquivo?: ArquivoSolto): Promise<Resposta<FonteDoProjeto | null>>;
   };
   elemento: {
     listar(): Promise<Resposta<Elemento[]>>;
@@ -68,6 +74,15 @@ export interface PonteRDarter {
     excluir(nome: string): Promise<Resposta<null>>;
     importar(arquivos?: ArquivoSolto[]): Promise<Resposta<ResultadoDeImportacao>>;
     abrirPasta(): Promise<Resposta<null>>;
+  };
+  /** Páginas guardadas pela pessoa. */
+  modelo: {
+    listar(): Promise<Resposta<ModeloDePagina[]>>;
+    /** Junta ao modelo as imagens e as fontes que a página usa. */
+    salvar(pasta: string, modelo: ModeloDePagina): Promise<Resposta<ModeloDePagina>>;
+    /** Copia as imagens e as fontes para o projeto e devolve a página, pronta para inserir. */
+    usar(pasta: string, nome: string): Promise<Resposta<ModeloDePagina>>;
+    excluir(nome: string): Promise<Resposta<null>>;
   };
   r: {
     situacao(): Promise<SituacaoDoR>;
@@ -77,7 +92,11 @@ export interface PonteRDarter {
     aoReceberResultado(f: (e: EventoDeResultado) => void): Parar;
   };
   pdf: {
-    gerar(pedido: number, pasta: string, projeto: Projeto): Promise<Resposta<null>>;
+    /** Sem `destino`, grava o PDF no lugar de sempre. Responde com codigo 'existe' antes de trocar um arquivo. */
+    gerar(pedido: number, pasta: string, projeto: Projeto, destino?: DestinoDoArquivo): Promise<Resposta<null>>;
+    /** Pasta e nome que a janela mostra primeiro. */
+    destino(pasta: string, projeto: Projeto): Promise<Resposta<SugestaoDeDestino>>;
+    escolherPasta(atual: string): Promise<Resposta<Pick<SugestaoDeDestino, 'pasta' | 'pastaCurta'> | null>>;
     /** Prévia: PDF feito com os últimos resultados, sem rodar o R. */
     previa(pedido: number, pasta: string, projeto: Projeto, resultados: Record<string, ResultadoDeBloco>): Promise<Resposta<Uint8Array>>;
     cancelar(): Promise<Resposta<null>>;

@@ -9,10 +9,10 @@ const ITENS: [ItemDaPaleta, string, NomeDeIcone][] = [['titulo', 'Título', 'tit
 export function Paleta() {
   const selecao = usarInterface(s => s.selecao), secaoEmUso = usarInterface(s => s.secaoEmUso);
   const livre = usarDocumento(s => !!s.projeto && secaoAlvo(s.projeto, { selecao, secaoEmUso }).modo === 'livre');
-  const ultimo = livre ? (['forma', 'Forma', 'forma'] as const) : (['quebra', 'Quebra', 'quebra'] as const);
+  const ultimos = livre ? ([['forma', 'Forma', 'forma'], ['folhas', 'Folhas', 'folhas']] as const) : ([['quebra', 'Quebra', 'quebra']] as const);
   return (
     <div className="rd-paleta">
-      {[...ITENS, ultimo].map(([tipo, nome, icone]) => (
+      {[...ITENS, ...ultimos].map(([tipo, nome, icone]) => (
         <BlocoDaPaleta key={tipo} nome={nome} icone={icone} arraste={{ tipo: 'novo', nome, icone, soltar: tipo === 'quebra' ? quebrar : destino => inserirDaPaleta(tipo, destino) }} aoClicar={() => inserirDaPaleta(tipo)} />
       ))}
     </div>

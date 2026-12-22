@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { TEMAS, contraste, coresUsadas, textoLegivel } from '../../nucleo/cor';
-import { acharBloco, aplicarEstilo } from '../../nucleo/blocos';
+import { acharBloco, aplicarEstilo, soLivre } from '../../nucleo/blocos';
+import { COR_DAS_FOLHAS } from '../../nucleo/folhas';
 import { lerPropriedade, limparCss, mudarPropriedades } from '../../nucleo/elemento';
 import { trocarBloco } from '../../nucleo/secoes';
 import type { Bloco, Projeto } from '../../nucleo/tipos';
@@ -23,6 +24,8 @@ export interface Origem {
   arrastar(e: Escolha): void;
   terminar(): void;
   cancelar(): void;
+  /** Volta ao que era antes de a pessoa escolher uma cor. `null` quando não há o que desfazer. */
+  redefinir: (() => void) | null;
 }
 type Alvo = SeletorAberto['alvo'];
 
@@ -39,7 +42,7 @@ export function pintarCss(css: string, alvo: Alvo, e: Escolha): string {
 
 export function coresDoBloco(b: Bloco) {
   const tema = TEMAS[b.estilo?.tema ?? 'branco'];
-  return { fundo: b.estilo?.fundo ?? tema.fundo, texto: b.estilo?.cor ?? tema.texto };
+  return { fundo: b.estilo?.fundo ?? tema.fundo, texto: b.estilo?.cor ?? (b.tipo === 'folhas' ? COR_DAS_FOLHAS : tema.texto) };
 }
 export function pintarBloco(b: Bloco, alvo: Alvo, e: Escolha): Bloco {
   if (alvo === 'texto') return aplicarEstilo(b, { cor: e.valor });
@@ -47,9 +50,23 @@ export function pintarBloco(b: Bloco, alvo: Alvo, e: Escolha): Bloco {
   return aplicarEstilo(b, { fundo: e.valor, ...(cor && { cor }) });
 }
 
+/** Tira a cor própria, e o bloco volta a seguir o tema. O texto claro que combinava com o fundo antigo sai junto se ficar ilegível. */
+export function semCorPropria(b: Bloco, alvo: Alvo): Bloco {
+  const estilo = { ...b.estilo };
+  delete estilo[alvo === 'fundo' ? 'fundo' : 'cor'];
+  const novo = { ...b, estilo } as Bloco;
+  if (alvo === 'fundo' && estilo.cor && contraste(estilo.cor, coresDoBloco(novo).fundo) < 4.5) delete estilo.cor;
+  return novo;
+}
+/** Folha do documento todo, ou só de uma página. */
+export const pintarFolha = (p: Projeto, secao: string | undefined, fundo: string | null): Projeto => {
+  const trocar = <T extends { fundo?: string }>({ fundo: _, ...x }: T) => ({ ...x, ...(fundo && { fundo }) }) as T;
+  return secao ? { ...p, secoes: p.secoes.map(s => s.id === secao ? trocar(s) : s) } : { ...p, pagina: trocar(p.pagina) };
+};
+
 /** `null` quando o bloco deixou de existir. */
-export function usarOrigem({ alvo, onde }: SeletorAberto): Origem | null {
-  const css = usarRascunho(s => onde === 'elemento' ? s.rascunho.css : ''), projeto = usarDocumento(s => onde === 'bloco' ? s.projeto : null), id = usarInterface(s => s.selecao[0]);
+export function usarOrigem({ alvo, onde, secao }: SeletorAberto): Origem | null {
+  const css = usarRascunho(s => onde === 'elemento' ? s.rascunho.css : ''), projeto = usarDocumento(s => onde === 'elemento' ? null : s.projeto), original = usarRascunho(s => onde === 'elemento' ? s.passado[0]?.css ?? s.rascunho.css : ''), id = usarInterface(s => s.selecao[0]);
   return useMemo(() => {
     const titulo = alvo === 'texto' ? 'Cor do texto' : 'Cor de fundo';
     if (onde === 'elemento') {
@@ -57,15 +74,30 @@ export function usarOrigem({ alvo, onde }: SeletorAberto): Origem | null {
       return {
         ...coresDoCss(limpo), titulo, tituloDasUsadas: 'Neste elemento', usadas: coresUsadas(projetoSo(limpo)), comLeitura: true,
         mudar: e => mudarRascunho(f(e), `cor:${alvo}`), arrastar: e => arrastarRascunho(f(e)), terminar: terminarArrasteDoRascunho, cancelar: cancelarArrasteDoRascunho,
+        redefinir: ((antes, agora) => antes[alvo] === agora[alvo] ? null : () => mudarRascunho(r => ({
+          css: mudarPropriedades(r.css, alvo === 'texto' ? { color: antes.texto || null } : { background: antes.fundo || null, 'background-color': null, ...(antes.texto && { color: antes.texto }) }),
+        })))(coresDoCss(limparCss(original)), coresDoCss(limpo)),
+      };
+    }
+    if (onde === 'pagina') {
+      if (!projeto) return null;
+      const pagina = projeto.secoes.findIndex(s => s.id === secao), propria = secao ? projeto.secoes[pagina]?.fundo : projeto.pagina.fundo;
+      if (secao && pagina < 0) return null;
+      const f = (e: Escolha) => (p: Projeto) => pintarFolha(p, secao, e.valor);
+      return {
+        fundo: propria ?? projeto.pagina.fundo ?? '#ffffff', texto: '#17181a', titulo: secao ? `Cor da página ${pagina + 1}` : 'Cor de todas as folhas', tituloDasUsadas: 'Neste documento', usadas: coresUsadas(projeto), comLeitura: false,
+        mudar: e => mudarDocumento(f(e), `folha:${secao ?? ''}`), arrastar: e => arrastarDocumento(f(e)), terminar: terminarArraste, cancelar: cancelarArraste,
+        redefinir: propria ? () => mudarDocumento(p => pintarFolha(p, secao, null)) : null,
       };
     }
     const bloco = projeto && id ? acharBloco(projeto, id)?.bloco : null;
     if (!projeto || !id || !bloco) return null;
     const f = (e: Escolha) => (p: Projeto) => trocarBloco(p, id, b => pintarBloco(b, alvo, e)), contorno = alvo === 'texto' && (bloco.tipo === 'forma' || bloco.tipo === 'imagem');
     return {
-      ...coresDoBloco(bloco), titulo: contorno ? 'Cor do contorno' : bloco.tipo === 'forma' ? 'Cor da forma' : titulo,
-      tituloDasUsadas: 'Neste documento', usadas: coresUsadas(projeto), comLeitura: bloco.tipo !== 'forma' && !contorno,
+      ...coresDoBloco(bloco), titulo: contorno ? 'Cor do contorno' : bloco.tipo === 'folhas' ? 'Cor das folhas' : bloco.tipo === 'forma' ? 'Cor da forma' : titulo,
+      tituloDasUsadas: 'Neste documento', usadas: coresUsadas(projeto), comLeitura: !soLivre(bloco.tipo) && !contorno,
       mudar: e => mudarDocumento(f(e), `${id}:cor:${alvo}`), arrastar: e => arrastarDocumento(f(e)), terminar: terminarArraste, cancelar: cancelarArraste,
+      redefinir: bloco.estilo?.[alvo === 'fundo' ? 'fundo' : 'cor'] === undefined ? null : () => mudarDocumento(p => trocarBloco(p, id, b => semCorPropria(b, alvo))),
     };
-  }, [alvo, onde, css, projeto, id]);
+  }, [alvo, onde, secao, css, original, projeto, id]);
 }

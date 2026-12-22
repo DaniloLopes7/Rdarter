@@ -1,5 +1,5 @@
 import type { Projeto, Bloco, ModoDePagina, Pagina, Secao } from './tipos';
-import { acharBloco } from './blocos';
+import { acharBloco, soLivre } from './blocos';
 import { contraste } from './cor';
 import { alterarSecao, linhasDeLeitura, dimensoes, lugarParaNovo, arredondar, type Medidas } from './livre';
 export type { Medidas };
@@ -20,7 +20,7 @@ export function acomodar(b: Bloco, s: Secao, pagina: Pagina): Bloco {
 export function inserirBloco(p: Projeto, b: Bloco, destino: Destino) {
   if (acharBloco(p, b.id)) return { ...p };
   return alterarSecao(p, destino.secao, (s) => {
-    if (s.modo === 'fluxo' && b.tipo === 'forma') return s;
+    if (s.modo === 'fluxo' && soLivre(b.tipo)) return s;
     const blocos = s.blocos.slice();
     blocos.splice(Math.max(0, destino.indice), 0, acomodar(b, s, p.pagina));
     return { ...s, blocos };
@@ -35,7 +35,7 @@ export function removerBlocos(p: Projeto, ids: string[]): Projeto {
 export function moverBloco(p: Projeto, id: string, destino: Destino) {
   const alvo = acharBloco(p, id),
     s = p.secoes.find((s) => s.id === destino.secao);
-  if (!alvo || !s || (s.modo === 'fluxo' && alvo.bloco.tipo === 'forma')) return { ...p };
+  if (!alvo || !s || (s.modo === 'fluxo' && soLivre(alvo.bloco.tipo))) return { ...p };
   return inserirBloco(removerBlocos(p, [id]), alvo.bloco, destino);
 }
 export function duplicarBloco(p: Projeto, id: string, novo: string) {
@@ -66,7 +66,7 @@ export function quebrarPagina(p: Projeto, depoisDe: string | null, secao: string
       if (s.modo === 'livre') return [s, { id: idNova, modo: 'fluxo', blocos: [] }];
       return [
         { ...s, blocos: s.blocos.slice(0, i) },
-        { id: idNova, modo: 'fluxo', blocos: s.blocos.slice(i) },
+        { id: idNova, modo: 'fluxo', ...(s.fundo && { fundo: s.fundo }), blocos: s.blocos.slice(i) },
       ];
     }),
   };
@@ -95,7 +95,8 @@ export function paraLivre(p: Projeto, secao: string, medidas: Medidas): Projeto 
     ...p,
     secoes: p.secoes.flatMap((s) => {
       if (s.id !== secao || s.modo === 'livre') return [s];
-      let atual: Secao = { id: secao, modo: 'livre', blocos: [] },
+      const fundo = s.fundo ? { fundo: s.fundo } : {};
+      let atual: Secao = { id: secao, modo: 'livre', ...fundo, blocos: [] },
         topo = 0,
         anterior = -Infinity,
         n = 1;
@@ -116,7 +117,7 @@ export function paraLivre(p: Projeto, secao: string, medidas: Medidas): Projeto 
           do {
             id = secao + '-' + ++n;
           } while (p.secoes.some((s) => s.id === id));
-          atual = { id, modo: 'livre', blocos: [] };
+          atual = { id, modo: 'livre', ...fundo, blocos: [] };
           paginas.push(atual);
         }
         anterior = m.y;
@@ -140,7 +141,7 @@ export function paraFluxo(p: Projeto, secao: string) {
   let formasRemovidas = 0;
   const projeto = alterarSecao(p, secao, (s) => {
     if (s.modo === 'fluxo') return s;
-    const lista = s.blocos.filter((b) => b.tipo !== 'forma');
+    const lista = s.blocos.filter((b) => !soLivre(b.tipo));
     formasRemovidas = s.blocos.length - lista.length;
     const codigos = lista.filter((b) => b.tipo === 'codigo');
     let i = 0;
@@ -158,13 +159,13 @@ export function paraFluxo(p: Projeto, secao: string) {
         return q;
       });
     });
-    return { id: s.id, modo: 'fluxo', blocos };
+    return { id: s.id, modo: 'fluxo', ...(s.fundo && { fundo: s.fundo }), blocos };
   });
   return { projeto, formasRemovidas };
 }
 export function levarParaFluxo(p: Projeto, bloco: string, idNova: string) {
   const alvo = acharBloco(p, bloco);
-  if (!alvo || alvo.bloco.tipo === 'forma' || alvo.secao.modo !== 'livre') return { ...p };
+  if (!alvo || soLivre(alvo.bloco.tipo) || alvo.secao.modo !== 'livre') return { ...p };
   const secoes = p.secoes.slice();
   let i = secoes.findIndex((s, j) => j > alvo.indiceDaSecao && s.modo === 'fluxo');
   if (i < 0) {

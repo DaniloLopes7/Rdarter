@@ -33,6 +33,18 @@ local({
   }
   # Recebe o que executar_codigo() devolveu e entrega ao knitr na ordem do editor.
   agrupar <- function(codigo, r) {
+    # No cartão, cada saída leva a linha do código em que nasceu: quem monta é nucleo/cartao.ts, igual à Prévia.
+    cartao <- !is.null(knitr::opts_current$get("cartao"))
+    if (cartao) {
+      saida <- if (isFALSE(knitr::opts_current$get("echo"))) list() else list(structure(list(classe = "fonte cartao", texto = codigo), class = "rd_fonte"))
+      for (i in seq_along(r$saida)) {
+        x <- r$saida[[i]]
+        saida[[length(saida) + 1L]] <- if (identical(class(x), "character"))
+          structure(list(classe = paste0('resultado" data-linha="', r$linhas[i]), texto = x), class = "rd_pre") else x
+      }
+      avisos <- lapply(r$avisos, function(a) structure(list(classe = "aviso", texto = a$mensagem), class = "rd_pre"))
+      return(c(saida, avisos, r$graficos))
+    }
     saida <- list()
     texto <- character()
     fechar <- function() {
@@ -47,6 +59,7 @@ local({
     avisos <- lapply(r$avisos, function(a) structure(list(classe = "aviso", texto = a$mensagem), class = "rd_pre"))
     c(list(structure(list(src = paste0(codigo, "\n")), class = "source")), saida, avisos, r$graficos)
   }
+  registerS3method("sew", "rd_fonte", function(x, options, ...) pre(x$classe, x$texto), envir = asNamespace("knitr"))
   registerS3method("sew", "rd_pre", function(x, options, ...) if (options$results != "hide") pre(x$classe, x$texto), envir = asNamespace("knitr"))
 
   knitr::opts_knit$set(progress = FALSE, verbose = FALSE, root.dir = getwd(), width = 75)
@@ -64,7 +77,8 @@ local({
     margens = function(before, options, envir) if (before) margens_do_grafico(),
     evaluate = function(input, envir, keep_warning = TRUE, keep_message = TRUE, output_handler = NULL, ...) {
       codigo <- paste(input, collapse = "\n")
-      r <- executar_codigo(codigo, envir, parar = TRUE, keep_warning = keep_warning, keep_message = keep_message, output_handler = output_handler)
+      r <- com_colunas(knitr::opts_current$get("cartao"),
+        executar_codigo(codigo, envir, parar = TRUE, keep_warning = keep_warning, keep_message = keep_message, output_handler = output_handler))
       if (length(r$erros)) falhar(r$erros[[1]]$mensagem, r$erros[[1]]$linha)
       agrupar(codigo, r)
     })

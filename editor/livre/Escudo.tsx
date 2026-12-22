@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { rotuloDoBloco } from '../../nucleo/blocos';
+import { NOMES_DOS_BLOCOS } from '../pagina/icone-do-bloco';
 import type { Bloco } from '../../nucleo/tipos';
 import { usarBiblioteca } from '../estado/biblioteca';
 import { selecionar, usarInterface } from '../estado/interface';
@@ -9,8 +10,6 @@ import { companheiros, editarBloco } from './acoes';
 import { caixaDe, lugar, type Papel } from './caixa';
 import { apertarBloco, estaApertando } from './gestos';
 import { abrirMenuNaFolha } from './menu';
-
-const NOMES: Record<Bloco['tipo'], string> = { texto: 'Texto', codigo: 'Código R', tabela: 'Tabela', imagem: 'Imagem', elemento: 'Elemento', forma: 'Forma' };
 
 interface Props { bloco: Bloco; secao: string; papel: Papel; aviso?: 'nao-cabe' | 'fora'; erro: boolean; semTeste: boolean }
 
@@ -22,7 +21,7 @@ export const Escudo = memo(function Escudo({ bloco, secao, papel, aviso, erro, s
   const doGrupo = () => companheiros(bloco, usarDocumento.getState().projeto?.secoes.find(s => s.id === secao)?.blocos ?? []);
   return (
     <button
-      type="button" id={`bloco-${bloco.id}`} className="rd-escudo" aria-label={`${NOMES[bloco.tipo]}, ${rotuloDoBloco(bloco, [...elementos])}`} aria-pressed={ligado}
+      type="button" id={`bloco-${bloco.id}`} className="rd-escudo" aria-label={`${NOMES_DOS_BLOCOS[bloco.tipo]}, ${rotuloDoBloco(bloco, [...elementos])}`} aria-pressed={ligado}
       // Linha fina: a área de clique tem pelo menos 10 px, centrada nela.
       style={{ ...resto, top: `calc(${top} - max(0px, 10px - ${height}) / 2)`, height: `max(10px, ${height})`, cursor: bloco.travado ? 'default' : 'move', visibility: editando ? 'hidden' : undefined }}
       onPointerDown={e => apertarBloco(e, bloco.id, secao)}
