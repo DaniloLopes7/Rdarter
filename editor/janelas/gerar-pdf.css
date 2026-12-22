@@ -1,0 +1,18 @@
+/* Janela Gerar PDF */
+.rd-gerar { display: grid; grid-template-columns: 320px minmax(0, 1fr); width: min(780px, 100%); max-height: 100%; overflow: auto; border-radius: var(--raio-dialogo); background: var(--superficie); box-shadow: var(--sombra-dialogo); outline: 0; }
+.rd-gerar__folha { position: relative; min-height: 440px; overflow: hidden; background: var(--fundo-trilho); }
+.rd-gerar__folha > div { position: absolute; top: 38px; left: 36px; border-radius: 5px; overflow: hidden; box-shadow: var(--sombra-folha-pdf); }
+.rd-gerar__texto { display: flex; flex-direction: column; min-width: 0; padding: 34px 34px 28px; }
+.rd-gerar__texto > h2 { margin: 0; line-height: 1.45; }
+.rd-gerar__texto > p { margin: 8px 0 0; line-height: 22px; color: var(--tinta-media); overflow-wrap: anywhere; }
+.rd-gerar__texto > .rd-gerar__conta { margin: 2px 0 26px; font-size: 14px; line-height: 20px; color: var(--tinta-suave); }
+.rd-gerar .rd-etapa:not(:last-child)::before { background: var(--linha-forte); }
+.rd-gerar .rd-etapa small { overflow-wrap: anywhere; }
+.rd-gerar__corte { display: flex; align-items: center; gap: var(--esp-10); margin: -8px 0 20px; padding: 8px 8px 8px 14px; border-radius: var(--raio-bloco); background: var(--aviso-fundo); color: var(--aviso); font-size: 14px; line-height: 19px; }
+.rd-gerar__corte > span { flex: 1; }
+.rd-app .rd-gerar__corte > .rd-botao { height: 36px; }
+.rd-gerar__acoes { display: flex; justify-content: flex-end; gap: var(--esp-8); margin-top: auto; padding-top: 18px; }
+.rd-gerar__acoes > div { display: flex; gap: var(--esp-8); margin-right: auto; }
+.rd-app .rd-gerar__acoes .rd-botao { height: var(--altura-botao-grande); }
+.rd-app .rd-gerar__acoes .rd-botao--quadrado { width: var(--altura-botao-grande); padding: 0; }
+.rd-app .rd-gerar__acoes > .rd-botao--principal { padding: 0 22px; }

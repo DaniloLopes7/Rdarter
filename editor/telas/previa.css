@@ -1,0 +1,21 @@
+/* Prévia */
+.rd-previa { position: relative; outline-offset: -2px; }
+.rd-previa:focus-visible { outline: 2px solid var(--selecao); }
+.rd-previa > .rd-faixa, .rd-previa__falha { max-width: 620px; margin: 0 auto 22px; text-align: left; }
+.rd-previa__falha { position: sticky; top: 0; z-index: 2; border-radius: 20px; background: var(--erro-fundo); }
+.rd-previa__falha > .rd-detalhes { margin: 0; padding: 0 18px 12px; }
+.rd-folha-pdf { background: var(--superficie); overflow: hidden; }
+.rd-folha-pdf > canvas { display: block; width: 100%; height: 100%; }
+.rd-previa > .rd-folha-pdf { margin: 0 auto 28px; border-radius: var(--raio-papel); box-shadow: var(--sombra-folha-previa); }
+.rd-previa__espera { position: absolute; top: 40%; left: 0; right: 0; margin: 0; color: var(--tinta-suave); }
+.rd-previa__titulo { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.rd-previa__titulo > .rd-situacao { font-weight: 400; letter-spacing: 0; line-height: 1; }
+.rd-app .rd-previa__miniatura { flex: none; align-self: center; margin-bottom: 16px; border-radius: 6px; font-size: 13px; color: var(--tinta-suave); }
+.rd-previa__miniatura > .rd-folha-pdf { border-radius: 6px; box-shadow: var(--sombra-folha-lateral); }
+.rd-previa__miniatura > span { display: block; margin-top: 7px; }
+
+.rd-medida-da-folha { grid-column: 1 / 4; grid-row: 1 / 3; min-height: 172px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; }
+.rd-medida-da-folha > span { align-self: flex-start; font-size: 30px; line-height: 46px; letter-spacing: -.02em; white-space: nowrap; color: var(--tinta-media); border-bottom: 1.5px solid var(--linha-pontilhada); }
+.rd-medida-da-folha strong { display: block; margin-bottom: 2px; font-size: 14px; font-weight: 600; color: var(--tinta); }
+.rd-app .rd-medida-da-folha select { width: 100%; height: 32px; margin-left: -4px; border: 0; border-radius: 8px; background: transparent; font-size: 14px; color: var(--tinta-suave); cursor: pointer; }
+.rd-exportar__texto { margin: var(--esp-10) 0 0; font-size: 14px; line-height: 20px; color: var(--tinta-suave); }

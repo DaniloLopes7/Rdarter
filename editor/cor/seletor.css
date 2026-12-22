@@ -1,0 +1,45 @@
+/* SeletorDeCor: complementa as classes rd-cor de componentes.css com as medidas do protótipo. */
+.rd-seletor { --xadrez: repeating-conic-gradient(var(--linha-pontilhada) 0 25%, var(--superficie) 0 50%) 0 0 / 10px 10px; right: 18px; display: flex; width: 384px; border-radius: var(--raio-cartao); background: var(--superficie); box-shadow: var(--sombra-seletor); outline: 0; }
+.rd-seletor__bico { position: absolute; top: -6px; right: 35px; width: 14px; height: 14px; border-radius: 3px; transform: rotate(45deg); background: var(--superficie); box-shadow: -1px -1px 0 rgba(22, 24, 27, .07); }
+.rd-seletor__corpo { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--esp-12); overflow: auto; scrollbar-width: thin; padding: 14px 18px 16px; border-radius: var(--raio-cartao); }
+.rd-seletor__corpo > * { flex: none; }
+.rd-seletor__topo { display: flex; align-items: center; }
+.rd-seletor__topo > h2 { flex: 1; margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -.015em; }
+.rd-app .rd-seletor .rd-botao-icone { width: 36px; height: 36px; color: var(--tinta-media); }
+.rd-app .rd-seletor :is(.rd-seletor__topo, .rd-cor__parada-atual) > .rd-botao-icone:last-child { margin-right: -8px; }
+.rd-app .rd-seletor__topo > .rd-botao-icone:last-child { color: var(--tinta-suave); }
+.rd-app .rd-seletor .rd-botao-icone[aria-disabled=true] { color: var(--tinta-inativa); cursor: default; }
+
+.rd-app .rd-cor__adicionar { position: absolute; inset: 0; width: 100%; border-radius: 13px; box-shadow: inset 0 0 0 1px rgba(22, 24, 27, .1); cursor: copy; touch-action: none; }
+.rd-app .rd-cor__adicionar[aria-disabled=true] { cursor: default; }
+.rd-cor__trilho { position: absolute; inset: 0 14px; pointer-events: none; }
+.rd-app .rd-seletor .rd-cor__parada { z-index: 2; pointer-events: auto; cursor: ew-resize; touch-action: none; box-shadow: 0 0 0 1px rgba(22, 24, 27, .22), 0 2px 5px rgba(22, 24, 27, .25); }
+.rd-app .rd-seletor .rd-cor__parada[aria-pressed=true] { z-index: 3; box-shadow: 0 0 0 2px var(--tinta), 0 3px 8px rgba(22, 24, 27, .35); }
+.rd-cor__forma { gap: var(--esp-8); }
+.rd-cor__forma > .rd-alternador { flex: 1; }
+.rd-app .rd-cor__forma > .rd-alternador > button { padding: 0; font-size: 13px; }
+.rd-app .rd-cor__giro { position: relative; flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--fundo-janela); box-shadow: inset 0 0 0 1px rgba(22, 24, 27, .1); cursor: grab; touch-action: none; }
+.rd-cor__giro > span { position: absolute; inset: 0; }
+.rd-cor__giro > span::before { content: ''; position: absolute; left: 50%; top: 5px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--tinta); }
+.rd-cor__parada-atual { padding-top: 11px; border-top: 1px solid var(--linha-suave); }
+.rd-cor__parada-atual > span { flex: 1; font-size: 14px; font-weight: 500; }
+
+.rd-app .rd-seletor .rd-cor__area { flex: 0 1 124px; min-height: 76px; width: 100%; cursor: crosshair; touch-action: none; }
+.rd-cor__faixas { display: flex; flex-direction: column; gap: var(--esp-12); padding: 2px 0; }
+.rd-app .rd-cor__faixa > input { appearance: none; display: block; width: 100%; height: 12px; margin: 0; background: transparent; cursor: pointer; outline-offset: 5px; }
+.rd-cor__faixa > input::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--superficie); box-shadow: 0 0 0 1px rgba(22, 24, 27, .2), 0 2px 6px rgba(22, 24, 27, .3); }
+
+.rd-campo-da-cor { flex: none; display: flex; align-items: center; gap: 5px; min-width: 0; height: 38px; padding: 0 10px; border-radius: 11px; background: var(--fundo-janela); font-size: 13px; color: var(--tinta-suave); }
+.rd-campo-da-cor--justo { gap: 4px; padding: 0 6px; }
+.rd-campo-da-cor:focus-within { box-shadow: var(--sombra-foco); }
+.rd-app .rd-campo-da-cor > :is(input, select) { width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; font: 500 13px/normal var(--font-codigo); color: var(--tinta); }
+.rd-app .rd-campo-da-cor > select { font: 400 13px/normal var(--font-interface); cursor: pointer; }
+.rd-cor__titulo { margin-bottom: 7px; font-size: 13px; color: var(--tinta-suave); }
+.rd-app .rd-cor__amostras > button:hover { transform: scale(1.07); }
+.rd-cor__contraste { flex: 1; min-width: 0; }
+.rd-cor__contraste > * { display: block; }
+.rd-cor__contraste > strong { font-weight: 500; }
+.rd-cor__contraste--boa > span { color: var(--certo); } .rd-cor__contraste--grande > span { color: var(--aviso); } .rd-cor__contraste--dificil > span { color: var(--erro); }
+.rd-cor__leitura > :first-child { box-shadow: inset 0 0 0 1px rgba(22, 24, 27, .1); }
+.rd-cor__ajustar { color: var(--tinta-suave); }
+@media (max-width: 1300px) { .rd-seletor { right: 12px; width: 348px; } }

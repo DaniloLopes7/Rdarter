@@ -1,0 +1,43 @@
+appId: br.rdarter.app
+productName: RDarter
+copyright: Danilo Lopes
+directories: { output: instaladores, buildResources: recursos }
+artifactName: RDarter-${version}-${os}-${arch}.${ext}
+# O código já vai empacotado em dist/. De node_modules só entram as fontes do PDF.
+files:
+  - dist/**
+  - "!dist/{cli,testes}/**"
+  - package.json
+  - "!node_modules/**"
+  - node_modules/@fontsource/{inter,jetbrains-mono,tinos}/{package.json,LICENSE}
+  - node_modules/@fontsource/{inter,jetbrains-mono,tinos}/files/*-latin-{400,700}-{normal,italic}.woff2
+# O Rscript é outro programa e não lê dentro do asar.
+asar: true
+asarUnpack: [dist/r/**]
+extraResources: [{ from: dist/LICENCAS.txt, to: LICENCAS.txt }]
+electronLanguages: [pt-BR, en-US]
+npmRebuild: false
+publish: null
+# A versão antiga do AppImage abre sempre com --no-sandbox, e o app se recusa a abrir assim.
+toolsets: { appimage: 1.0.3 }
+linux:
+  target: [AppImage, deb]
+  # O menu do Linux só procura ícones de até 512 px, um arquivo por tamanho.
+  icon: recursos/icones
+  category: Science
+  executableName: rdarter
+  syncDesktopName: true
+  synopsis: Documentos com R, de forma visual
+  description: Monte documentos com texto, tabelas, gráficos e código R de forma visual e gere o PDF.
+  maintainer: Danilo Lopes
+  extraResources: [{ from: recursos/pandoc/linux, to: pandoc }]
+win:
+  target: [nsis]
+  icon: recursos/icone.png
+  extraResources: [{ from: recursos/pandoc/windows, to: pandoc }]
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  installerLanguages: [pt_BR]
+  language: "1046"

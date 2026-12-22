@@ -1,0 +1,27 @@
+/* Página em fluxo. Medidas do protótipo. */
+.rd-papel { position: relative; display: flex; flex-wrap: wrap; align-content: flex-start; gap: var(--esp-16) var(--esp-12); max-width: var(--largura-folha); min-height: 800px; margin: 0 auto; padding: 44px 44px 72px; border-radius: var(--raio-cartao); background: var(--superficie); box-shadow: var(--sombra-papel); }
+.rd-papel__pe { position: absolute; left: 0; right: 0; bottom: 26px; text-align: center; font: 14px var(--font-documento); color: var(--tinta-rodape); pointer-events: none; }
+
+.rd-bloco { position: relative; z-index: 1; flex: 0 0 100%; min-width: 0; border-radius: var(--raio-bloco); outline: 0; }
+.rd-bloco--meia { flex-basis: calc(50% - 6px); }
+.rd-bloco--selecionado { z-index: 2; box-shadow: 0 0 0 5px var(--superficie), 0 0 0 7px var(--selecao-suave); }
+.rd-bloco--menu { z-index: 8; }
+.rd-bloco:focus-visible { outline: 2px solid var(--selecao); outline-offset: 5px; }
+.rd-bloco--soltar-antes { box-shadow: 0 -8px 0 -4px var(--selecao); }
+.rd-bloco--soltar-depois { box-shadow: 0 8px 0 -4px var(--selecao); }
+.rd-bloco--soltar-antes.rd-bloco--soltar-ao-lado { box-shadow: -8px 0 0 -4px var(--selecao); }
+.rd-bloco--soltar-depois.rd-bloco--soltar-ao-lado { box-shadow: 8px 0 0 -4px var(--selecao); }
+.rd-app :is(.rd-bloco__alca, .rd-bloco__acoes) { position: absolute; top: 2px; height: 36px; border-radius: 9px; display: grid; place-items: center; color: var(--tinta-fraca); }
+.rd-app :is(.rd-bloco__alca, .rd-bloco__acoes):hover { background: var(--fundo-previa); }
+.rd-app .rd-bloco__alca { left: -33px; width: 28px; cursor: grab; touch-action: none; }
+.rd-app .rd-bloco__acoes { right: -35px; width: 30px; }
+.rd-bloco__menu { position: absolute; z-index: var(--camada-menu); right: -35px; top: 42px; }
+
+.rd-adicionar { flex: 0 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-6); padding: 8px 10px; border: 1.5px dashed var(--linha-pontilhada); border-radius: var(--raio-bloco); font-size: 14px; color: var(--tinta-suave); }
+.rd-adicionar > span { margin: 0 8px 0 4px; }
+.rd-app .rd-adicionar > button { display: flex; align-items: center; gap: var(--esp-8); height: 36px; padding: 0 var(--esp-12); border-radius: var(--raio-item); color: var(--tinta-media); font-weight: 500; }
+.rd-app .rd-adicionar > button:hover { background: var(--fundo-previa); color: var(--tinta); }
+
+.rd-sem-rodar { max-width: var(--largura-folha); margin: 0 auto 20px; }
+
+@media (max-width: 600px) { .rd-bloco--meia { flex-basis: 100%; } .rd-papel { padding: 32px 34px 64px; } }

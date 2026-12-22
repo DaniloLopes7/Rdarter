@@ -1,0 +1,100 @@
+import { create } from 'zustand';
+import { camposDoHtml, nomeDoElemento, problemaDoCss } from '../../nucleo/elemento';
+import type { Elemento, ElementoHtml } from '../../nucleo/tipos';
+import { salvarElemento, usarBiblioteca } from './biblioteca';
+import { avancar, comPasso, criarJuncao, historicoVazio, voltar, type Historico } from './historico';
+import { avisar } from './interface';
+
+export interface Rascunho { rotulo: string; html: string; css: string; exemplo: Readonly<Record<string, string>> }
+
+export interface EstadoDoRascunho extends Historico<Rascunho> {
+  rascunho: Rascunho;
+  /** Nome do elemento na biblioteca; `null` enquanto nunca foi salvo. */
+  nome: string | null;
+  sujo: boolean;
+  aba: 'html' | 'css';
+  meiaPagina: boolean;
+  /** Para onde a seta de voltar leva, e quais botões de salvar aparecem. */
+  voltarPara: 'elementos' | 'montar';
+}
+export const RASCUNHO_VAZIO: Rascunho = {
+  rotulo: '',
+  html: '<div class="elemento">\n  <strong>{{titulo}}</strong>\n  <p>{{texto}}</p>\n</div>',
+  css: '.elemento {\n  background: #f3f5f7;\n  color: #17181a;\n  padding: 20px;\n  border-radius: 16px;\n}\n.elemento p {\n  margin: 4px 0 0;\n}',
+  exemplo: { titulo: 'Título', texto: 'Texto do elemento.' },
+};
+export const usarRascunho = create<EstadoDoRascunho>()(() => ({ rascunho: RASCUNHO_VAZIO, nome: null, sujo: false, aba: 'html', meiaPagina: false, voltarPara: 'elementos', ...historicoVazio }));
+const { getState: ler, setState: por } = usarRascunho;
+const juncao = criarJuncao();
+
+/** Só o que impede de ler o CSS. Um CSS sem regra ainda é válido. */
+export function erroDeSintaxe(css: string): string | null {
+  const problema = problemaDoCss(css);
+  return problema?.startsWith('CSS:') ? problema : null;
+}
+export const rascunhoDe = (e: ElementoHtml): Rascunho => ({ rotulo: e.rotulo, html: e.html, css: e.css, exemplo: e.exemplo });
+
+export function porRascunho(rascunho: Rascunho, o: Partial<Pick<EstadoDoRascunho, 'nome' | 'sujo' | 'voltarPara'>> = {}) {
+  antesDoArraste = null;
+  juncao.encerrar();
+  por({ rascunho, nome: null, sujo: false, aba: 'html', voltarPara: 'elementos', ...historicoVazio, ...o });
+}
+export function mudarRascunho(mudanca: Partial<Rascunho> | ((r: Rascunho) => Partial<Rascunho>), etiqueta?: string) {
+  terminarArrasteDoRascunho();
+  const s = ler(), m = typeof mudanca === 'function' ? mudanca(s.rascunho) : mudanca;
+  if ((Object.keys(m) as (keyof Rascunho)[]).every(k => m[k] === s.rascunho[k])) return;
+  por({ rascunho: { ...s.rascunho, ...m }, sujo: true, ...(juncao.junta(etiqueta) ? { passado: s.passado, futuro: [] } : comPasso(s, s.rascunho)) });
+}
+// ----- Arraste: do primeiro movimento ao soltar, um passo só -----
+let antesDoArraste: Pick<EstadoDoRascunho, 'rascunho' | 'passado' | 'futuro' | 'sujo'> | null = null;
+
+/** Mesma regra de `arrastarDocumento`: `f` recebe sempre o rascunho de antes do arraste. */
+export function arrastarRascunho(f: (origem: Rascunho) => Partial<Rascunho>) {
+  const s = ler();
+  const primeiro = !antesDoArraste;
+  antesDoArraste ??= { rascunho: s.rascunho, passado: s.passado, futuro: s.futuro, sujo: s.sujo };
+  const origem = antesDoArraste.rascunho;
+  por({ rascunho: { ...origem, ...f(origem) }, sujo: true, ...(primeiro ? comPasso(s, origem) : {}) });
+}
+export function terminarArrasteDoRascunho() {
+  if (!antesDoArraste) return;
+  const { rascunho: antes } = antesDoArraste, { rascunho } = ler();
+  if ((Object.keys(antes) as (keyof Rascunho)[]).every(k => antes[k] === rascunho[k])) return cancelarArrasteDoRascunho();
+  antesDoArraste = null;
+  juncao.encerrar();
+}
+export function cancelarArrasteDoRascunho() {
+  if (!antesDoArraste) return;
+  const antes = antesDoArraste;
+  antesDoArraste = null;
+  por(antes);
+}
+
+function viajar(mover: typeof voltar) {
+  cancelarArrasteDoRascunho();
+  const s = ler(), r = mover<Rascunho>(s, s.rascunho);
+  if (!r) return;
+  juncao.encerrar();
+  por({ rascunho: r.valor, sujo: true, ...r.historico });
+}
+export const desfazerRascunho = () => viajar(voltar);
+export const refazerRascunho = () => viajar(avancar);
+export const descartarRascunho = () => por({ sujo: false });
+
+/** Devolve o elemento salvo, ou `null` se a gravação falhou ou o CSS está pela metade. */
+export async function salvarRascunho(): Promise<Elemento | null> {
+  terminarArrasteDoRascunho();
+  // A limpeza do núcleo descarta por inteiro um CSS que não consegue ler: gravar agora apagaria o estilo.
+  const problema = erroDeSintaxe(ler().rascunho.css);
+  if (problema) { avisar(`O elemento não foi salvo. ${problema}`, 'Ver o CSS', () => por({ aba: 'css' })); return null; }
+  const { rascunho, nome } = ler(), rotulo = rascunho.rotulo.trim() || 'Elemento sem nome';
+  const elemento: ElementoHtml = {
+    formato: 'rdarter/elemento', versao: 2, tipo: 'html', rotulo, html: rascunho.html, css: rascunho.css, campos: camposDoHtml(rascunho.html), exemplo: { ...rascunho.exemplo },
+    nome: nome ?? nomeDoElemento(rotulo, usarBiblioteca.getState().elementos.map(e => e.nome)),
+  };
+  const salvo = await salvarElemento(elemento);
+  if (!salvo) return null;
+  // Continua "não salvo" se a pessoa mexeu durante a gravação.
+  por(s => ({ nome: salvo.nome, sujo: s.rascunho !== rascunho, rascunho: s.rascunho === rascunho ? { ...rascunho, rotulo } : s.rascunho }));
+  return salvo;
+}

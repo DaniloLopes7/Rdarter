@@ -1,0 +1,96 @@
+# Guia de uso do RDarter
+
+O RDarter monta documentos com texto, tabelas, gráficos e código R, e gera o PDF.
+
+## Primeiro uso
+
+Na primeira abertura, o app confere se o R e os pacotes estão instalados.
+
+- **R já instalado:** o app o encontra sozinho. Se não encontrar, escolha **Já tenho o R** e aponte o programa `Rscript`.
+- **Faltam pacotes:** escolha **Instalar os pacotes**. O app os baixa para a sua pasta pessoal.
+- **Sem R:** **Instalar o R** usa o programa `rig`. Se ele não estiver no computador, instale o R pela [página oficial](https://cran.r-project.org) e volte ao app.
+
+Sem o R, você consegue montar o documento, mas não roda códigos nem gera o PDF.
+
+## Abrir um arquivo
+
+Em **Projetos**, clique em **Abrir arquivo**. Escolha `projeto.json` para continuar um projeto. Se escolher um arquivo `.R`, `.Rmd` ou `.qmd` de até 5 MB, o RDarter cria um projeto novo. O arquivo original fica intacto.
+
+- Em um script `.R`, cada seção como `# Vendas ----` vira um título seguido de código. Sem seções, todo o script fica em um bloco.
+- Para `.Rmd` e `.qmd`, o app usa o Pandoc. Confira os títulos, as tabelas, as imagens e os blocos de R. Fórmulas, notas e código no meio do texto ficam como texto.
+- Deixe as imagens e os dados na pasta do arquivo ou em subpastas. Por exemplo, `read.csv("dados/vendas.csv")` faz o app copiar a planilha para a mesma subpasta do projeto novo. O limite total é de 200 MB. O app não baixa imagens da internet. Leia os avisos de importação para conferir o que ficou de fora.
+
+Se aparecer a pergunta de confiança, escolha **Abrir sem rodar** para revisar o código primeiro. O app volta a perguntar quando você reabre o projeto. Só confirme se conhecer a origem do código e confiar nele. **Cancelar** não cria o projeto.
+
+## Escolher um modelo
+
+Em **Projetos**, escolha um grupo e depois um cartão. Pelo teclado, use **Tab** para chegar ao botão e **Enter** ou **Espaço** para escolher.
+
+- **Básicos** inclui Em branco, Relatório, Painel e Exercícios.
+- **Profissionais** inclui Relatório executivo, Artigo científico, Painel de indicadores em paisagem e Proposta comercial.
+- **Artísticos** inclui Pôster de arte generativa, Revista de dados, Cartaz de evento, Caderno de campo, Maré da meia-noite, Recorte pop, Neon noturno, Onda, Geometria e Constelações.
+
+A miniatura mostra a primeira página com gráfico, mesmo quando há uma capa antes dela. Você pode ver os modelos sem o R instalado. Cada escolha cria uma cópia independente. Ao trocar os dados de exemplo no código, revise também os textos, tabelas e indicadores preenchidos à mão.
+
+## Montar um documento
+
+1. Em **Projetos**, escolha um modelo ou **Novo documento**.
+2. Clique em um item da **Paleta** ou arraste-o para a página.
+3. Clique em um bloco para editá-lo. As opções dele aparecem à direita.
+4. O app grava sozinho. O cabeçalho mostra se está salvo.
+
+Cada página tem um de dois modos:
+
+- **Em fluxo:** os blocos ficam um abaixo do outro, e o texto passa para a folha seguinte quando enche a página.
+- **Livre:** você põe cada bloco onde quiser, em milímetros. Serve para capas, painéis e cartazes.
+
+## Código R
+
+Os blocos rodam na ordem do documento, e as variáveis passam de um para o outro. O app testa sozinho quando você para de escrever, a partir do bloco alterado. O botão **Testar** roda tudo do início.
+
+- **Erro:** a linha com problema fica marcada, com a mensagem do R. Um erro impede a geração do PDF.
+- **Demora:** um bloco que passa do tempo limite é interrompido. O limite pode ser mudado no painel do bloco.
+- **Tabelas do `kable`:** aparecem como texto na tela e na Prévia, e como tabela no PDF.
+
+## Elementos
+
+Elementos são peças prontas, como uma caixa de destaque. Use as que vêm com o app, crie outras com HTML e CSS ou importe arquivos.
+
+Cada uso guarda uma cópia no documento. Mudar o elemento na biblioteca não altera os outros documentos.
+
+Em um elemento de código, escreva `{{nome}}` onde entra uma variável, como em `barplot({{variavel}})`. O app pergunta o nome dela ao inserir.
+
+## Prévia e PDF
+
+**Prévia** mostra as páginas com os últimos resultados e permite mudar papel, margens e rodapé. **Gerar PDF** roda todos os códigos de novo, em uma sessão limpa, e grava o arquivo na pasta do projeto.
+
+Se um conteúdo não couber na moldura ou passar da folha, o app avisa antes de gerar.
+
+## Projetos de outras pessoas
+
+O código R de um projeto pode ler e apagar arquivos do seu computador. Por isso, o app pergunta antes de rodar um projeto que veio de fora da sua pasta de projetos. Na dúvida, escolha **Abrir sem rodar**.
+
+## Atalhos
+
+| Tecla | O que faz |
+|---|---|
+| `Ctrl+Z` e `Ctrl+Shift+Z` | Desfaz e refaz |
+| `Ctrl+Enter` | Testa todos os blocos |
+| `Ctrl+P` | Gera o PDF |
+| `Ctrl+D` | Duplica o bloco |
+| `Delete` | Exclui o bloco |
+| `Alt+↑` e `Alt+↓` | Move o bloco, em página em fluxo |
+| `Esc` | Cancela o arraste ou fecha o que estiver aberto |
+
+Em página livre:
+
+| Tecla | O que faz |
+|---|---|
+| Setas | Movem 1 mm; com `Shift`, 10 mm; com `Alt`, 0,1 mm |
+| `Ctrl` ao arrastar | Move sem encaixar |
+| `Shift` ao arrastar | Mantém a linha reta |
+| `Alt` ao arrastar | Leva uma cópia |
+| `Ctrl+C`, `Ctrl+X` e `Ctrl+V` | Copia, recorta e cola |
+| `Ctrl+A` | Seleciona tudo da página |
+| `Ctrl+G` e `Ctrl+Shift+G` | Agrupa e separa |
+| `]` e `[` | Traz para a frente e leva para trás |
