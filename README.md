@@ -73,20 +73,18 @@ Relatório executivo, artigo científico, painel de indicadores, proposta comerc
 
 ## Instalação
 
-> [!NOTE]
-> A versão 0.1 beta está em testes finais, e os instaladores ainda não foram publicados. Quando saírem, estarão em [Releases](https://github.com/DaniloLopes7/Rdarter/releases).
-
-Os instaladores serão estes:
-
-| Sistema | Arquivo |
+| Sistema | Baixe |
 |:--|:--|
-| Ubuntu e Debian | `.deb` |
-| Outras distribuições Linux | `.AppImage`, se o sistema permitir o isolamento de segurança do app |
-| Windows | `.exe` |
+| Ubuntu e Debian | [Instalador `.deb`](https://github.com/DaniloLopes7/Rdarter/releases/download/v0.1.0/RDarter-0.1.0-linux-amd64.deb) |
+| Windows | [Instalador `.exe`](https://github.com/DaniloLopes7/Rdarter/releases/download/v0.1.0/RDarter-0.1.0-win-x64.exe) |
+| Outras distribuições Linux | [`.AppImage`](https://github.com/DaniloLopes7/Rdarter/releases/download/v0.1.0/RDarter-0.1.0-linux-x86_64.AppImage), se o sistema permitir o isolamento de segurança do app |
+
+> [!IMPORTANT]
+> A 0.1 é uma versão beta. O instalador do Windows ainda não foi testado em um computador com Windows. Ele também não tem assinatura digital, então o sistema pode mostrar um aviso. Encontrou um problema? [Conte para nós](https://github.com/DaniloLopes7/Rdarter/issues).
 
 Você também precisa do [R](https://cran.r-project.org) com os pacotes `knitr`, `evaluate`, `callr` e `jsonlite`. Na primeira abertura, o RDarter confere o que falta e ajuda a instalar os pacotes.
 
-Para usar agora, rode a partir do código com o Node 22 ou mais novo:
+Para rodar a partir do código, use o Node 22 ou mais novo:
 
 ```bash
 git clone https://github.com/DaniloLopes7/Rdarter.git
