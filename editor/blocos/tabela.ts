@@ -15,7 +15,7 @@ const mover = <T,>(lista: readonly T[], de: number, para: number) => {
   return inserirEm(resto, para, lista[de]!);
 };
 /** Coluna sem alinhamento próprio segue o do bloco. */
-const base = (b: Parte): Alinhamento => b.estilo?.alinhamento ?? 'left';
+const base = (b: Parte): Alinhamento => b.estilo?.alinhamento === 'justify' ? 'left' : b.estilo?.alinhamento ?? 'left';
 /** Repete em `alinhamentos` a mudança feita nas colunas. Sem alinhamento definido, continua sem. */
 function colunas<B extends Parte>(b: B, f: <T>(lista: readonly T[], vazio: T) => T[]): B {
   const linhas = completar(b.linhas), n = totalDeColunas(linhas);

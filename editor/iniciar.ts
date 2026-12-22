@@ -4,6 +4,7 @@ import { carregarBiblioteca } from './estado/biblioteca';
 import { carregarConfiguracoes } from './estado/configuracoes';
 import { gravarAgora, usarDocumento } from './estado/documento';
 import { dispensarAviso, usarInterface } from './estado/interface';
+import { vigiarFontes } from './estado/fontes';
 import { importar } from './estado/acoes';
 import { largarAtual, largarRascunho } from './estado/navegacao';
 import { receberPdf } from './estado/pdf';
@@ -23,7 +24,7 @@ export async function iniciar(): Promise<() => void> {
   document.addEventListener('dragover', sobre);
   document.addEventListener('drop', soltar);
   const parar = [
-    ligarAtalhos(), observarExecucao(), p.pdf.aoAvancar(receberPdf), p.ambiente.aoInstalar(receberInstalacao),
+    ligarAtalhos(), observarExecucao(), vigiarFontes(), p.pdf.aoAvancar(receberPdf), p.ambiente.aoInstalar(receberInstalacao),
     p.aoFechar(pronto => void fechar(pronto)),
     () => window.removeEventListener('blur', gravar), () => document.removeEventListener('visibilitychange', aoEsconder),
     () => document.removeEventListener('dragover', sobre), () => document.removeEventListener('drop', soltar),

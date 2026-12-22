@@ -1,4 +1,5 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, type KeyboardEvent } from 'react';
+import { soLivre } from '../../nucleo/blocos';
 import type { Bloco } from '../../nucleo/tipos';
 import { Conteudo } from '../blocos/Conteudo';
 import { classes } from '../comum/classes';
@@ -37,7 +38,7 @@ export const Moldura = memo(function Moldura({ bloco }: { bloco: Bloco }) {
   const medida = `${m.largura}×${m.alturaAutomatica ? '' : m.altura}`, desenhado = useRef({ resultado, medida });
   if (desenhado.current.resultado !== resultado) desenhado.current = { resultado, medida };
   // Reabrir o mesmo projeto zera as medidas e mantém as molduras: sem a sessão aqui, ninguém mediria de novo.
-  const forma = bloco.tipo === 'forma', sessao = usarDocumento(s => s.sessao);
+  const forma = soLivre(bloco.tipo), sessao = usarDocumento(s => s.sessao);
   useLayoutEffect(() => {
     const el = caixa.current?.firstElementChild;
     return el && !forma ? medirSempre(el, bloco.id, m.largura) : undefined;
@@ -49,7 +50,7 @@ export const Moldura = memo(function Moldura({ bloco }: { bloco: Bloco }) {
     <div
       ref={caixa} inert={!editando} onKeyDown={sairDoTexto} data-em-edicao={editando ? '' : undefined}
       className={classes('rd-moldura', !m.alturaAutomatica && 'rd-moldura--fixa', desenhado.current.medida !== medida && 'rd-moldura--esticada')}
-      style={{ left: `${m.x}mm`, top: `${m.y}mm`, width: `${m.largura}mm`, height: m.alturaAutomatica ? undefined : `${m.altura}mm`, zIndex: bloco.camada ?? 0, opacity: forma && bloco.opacidade !== undefined ? bloco.opacidade / 100 : undefined, borderRadius: canto(bloco) }}
+      style={{ left: `${m.x}mm`, top: `${m.y}mm`, width: `${m.largura}mm`, height: m.alturaAutomatica ? undefined : `${m.altura}mm`, zIndex: bloco.camada ?? 0, opacity: bloco.tipo === 'forma' && bloco.opacidade !== undefined ? bloco.opacidade / 100 : undefined, borderRadius: canto(bloco) }}
     >
       <Conteudo bloco={conteudo} ativo={editando} />
     </div>

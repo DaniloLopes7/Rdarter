@@ -1,8 +1,9 @@
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { dimensoes } from '../../nucleo/geometria';
 import { trocarPapel } from '../../nucleo/secoes';
 import type { Pagina, TamanhoDePapel } from '../../nucleo/tipos';
-import { Botao } from '../comum/Botao';
+import { Campo } from '../comum/Campo';
+import { CampoNumerico } from '../comum/CampoNumerico';
 import { Cartao } from '../comum/Cartao';
 import { Deslizante } from '../comum/Deslizante';
 import { Ferramenta } from '../comum/Ferramenta';
@@ -10,9 +11,8 @@ import { Ferramentas } from '../comum/Ferramentas';
 import { LadrilhoDeTema } from '../comum/LadrilhoDeTema';
 import { Separador } from '../comum/Separador';
 import { TituloDeSecao } from '../comum/TituloDeSecao';
-import { desfazer, gravarAgora, mudarDocumento, usarDocumento } from '../estado/documento';
-import { avisar } from '../estado/interface';
-import { pedir, ponte } from '../ponte';
+import { desfazer, mudarDocumento, usarDocumento } from '../estado/documento';
+import { abrirSeletor, avisar } from '../estado/interface';
 
 const PAPEIS: readonly TamanhoDePapel[] = ['A4', 'A5', 'A3', 'Carta', 'Ofício'];
 const RODAPE = [['numero', 'Número', 'numero-da-pagina'], ['titulo', 'Título', 'titulo'], ['data', 'Data', 'data']] as const;
@@ -29,20 +29,11 @@ export function mudarPapel(mudanca: Partial<Pick<Pagina, 'tamanho' | 'orientacao
 const mudarPagina = (mudanca: Partial<Pagina>, etiqueta?: string) => mudarDocumento(p => ({ ...p, pagina: { ...p.pagina, ...mudanca } }), etiqueta);
 
 export function PainelDaPagina({ pagina }: { pagina: Pagina }) {
-  const id = useId(), { largura, altura } = dimensoes(pagina), [exportando, setExportando] = useState(false);
-  async function exportar() {
-    if (exportando) return;
-    setExportando(true);
-    try {
-      if (!await gravarAgora()) return;
-      const { pasta, projeto } = usarDocumento.getState();
-      if (!pasta || !projeto) return;
-      const r = await pedir(ponte().projeto.exportarQmd(pasta, projeto));
-      if (!r.ok) { if (r.codigo !== 'cancelado') avisar(r.mensagem, 'Fechar'); return; }
-      const arquivo = r.valor?.arquivo;
-      if (arquivo) avisar(`“${arquivo.split(/[\\/]/).at(-1)}” exportado`, 'Mostrar na pasta', () => void pedir(ponte().pdf.mostrarNaPasta(arquivo)).then(m => { if (!m.ok) avisar(m.mensagem, 'Fechar'); }));
-    } finally { setExportando(false); }
-  }
+  const id = useId(), { largura, altura } = dimensoes(pagina);
+  const topo = pagina.cabecalho, porTopo = (m: Partial<NonNullable<Pagina['cabecalho']>>, etiqueta?: string) => {
+    const novo = { texto: '', numero: false, ...topo, ...m };
+    mudarPagina({ cabecalho: novo.texto || novo.numero ? novo : undefined }, etiqueta);
+  };
   return <>
     <TituloDeSecao>Tamanho da página</TituloDeSecao>
     <div className="rd-temas">
@@ -68,8 +59,19 @@ export function PainelDaPagina({ pagina }: { pagina: Pagina }) {
       {RODAPE.map(([chave, nome, icone]) => <Ferramenta key={chave} nome={nome} icone={icone} ligada={pagina.rodape[chave]} aoClicar={() => mudarPagina({ rodape: { ...pagina.rodape, [chave]: !pagina.rodape[chave] } })} />)}
     </Ferramentas>
     <Separador />
-    <TituloDeSecao>Exportar</TituloDeSecao>
-    <Botao indisponivel={exportando} onClick={() => void exportar()}>{exportando ? 'Exportando…' : 'Exportar .qmd'}</Botao>
-    <p className="rd-exportar__texto">Para continuar no RStudio ou no Quarto. Vai com as imagens e o estilo.</p>
+    <TituloDeSecao>Cabeçalho</TituloDeSecao>
+    <div className="rd-painel__campos">
+      <Campo nome="Texto" valor={topo?.texto ?? ''} placeholder="Aparece no alto das páginas em fluxo" data-desfazer-do-app="" aoMudar={texto => porTopo({ texto }, 'pagina:cabecalho')} />
+    </div>
+    <Ferramentas className="rd-painel__campos--depois">
+      <Ferramenta nome="Número" rotulo="Número da página no cabeçalho" icone="numero-da-pagina" ligada={!!topo?.numero} aoClicar={() => porTopo({ numero: !topo?.numero })} />
+      <div className="rd-primeira-pagina"><CampoNumerico letra="1ª" nome="Número da primeira página" unidade="" inteiro minimo={1} maximo={9999} valor={pagina.primeiraPagina ?? 1} aoMudar={n => mudarPagina({ primeiraPagina: n > 1 ? n : undefined }, 'pagina:primeira')} /><span>Número da primeira página</span></div>
+    </Ferramentas>
+    <Separador />
+    <TituloDeSecao>Cor das folhas</TituloDeSecao>
+    <Ferramentas>
+      <Ferramenta nome="Fundo" rotulo="Escolher a cor de todas as folhas" cor={pagina.fundo ?? 'var(--superficie)'} aoClicar={e => abrirSeletor('fundo', 'pagina', e.currentTarget, 'cima')} />
+    </Ferramentas>
+    <p className="rd-exportar__texto">Vale para o documento todo. Para uma página só, use o botão de cor na barra dela, em Montar.</p>
   </>;
 }

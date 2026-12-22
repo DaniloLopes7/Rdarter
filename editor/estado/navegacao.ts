@@ -6,7 +6,7 @@ import { avisarCopiasDiferentes } from './copias';
 import { abandonarGravacao, definirReabertura, gravarAgora, porProjetoAberto, usarDocumento } from './documento';
 import { avisar, avisarSozinho, conferirAviso, dispensarAviso, perguntar, selecionar, usarInterface, type Tela } from './interface';
 import { usarMedidas } from './medidas';
-import { comecarPdf, fecharPdf } from './pdf';
+import { abrirPdf, comecarPdf, fecharPdf } from './pdf';
 import { definirAvisoDoTeste, porResultados, testar } from './resultados';
 import { descartarRascunho, usarRascunho } from './rascunho';
 
@@ -139,7 +139,9 @@ function comPermissao(f: () => void) {
   });
 }
 export const testarTudo = () => comPermissao(() => void testar({ comAviso: true }));
-export const gerarPdf = () => comPermissao(() => void comecarPdf());
+export const gerarPdf = () => void abrirPdf();
+/** O .qmd só copia o documento, sem rodar o R: não precisa da permissão. */
+export const gerarArquivo = () => usarInterface.getState().pdf?.destino?.tipo === 'qmd' ? void comecarPdf() : comPermissao(() => void comecarPdf());
 
 definirAvisoDoTeste((erros, desde, vale) => {
   if (erros.length) avisarSozinho(erros.length === 1 ? '1 bloco com erro' : `${erros.length} blocos com erro`, 'Mostrar', () => mostrarBloco(erros[0]!), { desde, vale });

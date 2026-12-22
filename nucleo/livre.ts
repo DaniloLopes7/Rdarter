@@ -1,5 +1,5 @@
 import type { Bloco, Projeto, Secao } from './tipos';
-import { acharBloco } from './blocos';
+import { acharBloco, soLivre } from './blocos';
 import { type Caixa, type Medidas, arredondar, dimensoes, areaLivre, medir } from './geometria';
 export * from './geometria';
 export function alterarSecao(p: Projeto, id: string, f: (s: Secao) => Secao): Projeto {
@@ -133,7 +133,7 @@ export function avisosDeCorte(p: Projeto, alturasNaturais: Record<string, number
       const m = b.moldura!,
         natural = alturasNaturais[b.id] ?? m.altura,
         h = m.alturaAutomatica ? natural : m.altura;
-      const solido = b.tipo === 'forma' || b.tipo === 'imagem';
+      const solido = soLivre(b.tipo) || b.tipo === 'imagem';
       const aviso = { bloco: b.id, secao: s.id, pagina: i + 1 };
       if (!solido && !m.alturaAutomatica && natural > h + 0.4) avisos.push({ ...aviso, tipo: 'nao-cabe' });
       else if (

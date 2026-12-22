@@ -13,6 +13,38 @@ function proteger(janela: BrowserWindow) {
   janela.webContents.on('will-frame-navigate', e => e.preventDefault());
 }
 
+/** Desenha cada página do PDF em PNG, em uma janela oculta e sem rede. */
+export async function desenhar(pdf: Buffer, { dpi, aparar = false }: { dpi: number; aparar?: boolean }, sinal: AbortSignal) {
+  const codigo = await readFile(join(__dirname, 'desenho.js'), 'utf8');
+  sinal.throwIfAborted();
+  const janela = new BrowserWindow({ show: false, webPreferences: { ...isolamento, session: semRede() } });
+  const destruir = () => { if (!janela.isDestroyed()) janela.destroy(); };
+  sinal.addEventListener('abort', destruir, { once: true });
+  try {
+    proteger(janela);
+    await janela.loadURL('data:text/html,<meta charset=utf-8>');
+    const chamar = <T>(texto: string): Promise<T> => janela.webContents.executeJavaScriptInIsolatedWorld(1004, [{ code: texto }]);
+    const paginas = await chamar<number>(codigo + '\n;desenho.abrir(' + JSON.stringify(pdf.toString('base64')) + ')');
+    const lista: { png: Buffer; larguraMm: number; alturaMm: number }[] = [];
+    // Uma por vez: todas juntas passariam de um gigabyte em um documento grande.
+    for (let numero = 1; numero <= paginas; numero++) {
+      sinal.throwIfAborted();
+      const f = await chamar<{ png: string; larguraMm: number; alturaMm: number }>('desenho.desenhar(' + JSON.stringify({ numero, dpi, aparar }) + ')');
+      lista.push({ ...f, png: Buffer.from(f.png, 'base64') });
+    }
+    return lista;
+  } finally {
+    sinal.removeEventListener('abort', destruir);
+    destruir();
+  }
+}
+function semRede() {
+  const isolada = session.fromPartition('desenho');
+  isolada.webRequest.onBeforeRequest({ urls: ['<all_urls>'] }, (pedido, responder) =>
+    responder({ cancel: !/^(data:|blob:)/.test(pedido.url) }));
+  return isolada;
+}
+
 async function filtrar<K extends keyof typeof Filtro>(
   acao: K, dados: Parameters<typeof Filtro[K]>[0], sinal?: AbortSignal,
 ): Promise<ReturnType<typeof Filtro[K]>> {

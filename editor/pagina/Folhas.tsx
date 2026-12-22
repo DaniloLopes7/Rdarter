@@ -2,6 +2,7 @@ import { memo } from 'react';
 import type { Secao } from '../../nucleo/tipos';
 import { Icone } from '../comum/Icone';
 import { adicionarPagina } from '../estado/acoes';
+import { abrirModelos } from '../estado/modelos-de-pagina';
 import { usarDocumento } from '../estado/documento';
 import { PaginaLivre } from '../livre/PaginaLivre';
 import { BarraDaPagina } from './BarraDaPagina';
@@ -26,6 +27,7 @@ export function Folhas() {
     <div className="rd-adicionar-pagina">
       <button type="button" onClick={() => adicionarPagina('fluxo')}><Icone nome="mais" tamanho={17} />Página em fluxo</button>
       <button type="button" onClick={() => adicionarPagina('livre')}><Icone nome="mais" tamanho={17} />Página livre</button>
+      <button type="button" onClick={abrirModelos}><Icone nome="modelo" tamanho={17} />Página de um modelo</button>
     </div>
   </>;
 }

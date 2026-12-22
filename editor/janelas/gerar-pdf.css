@@ -16,3 +16,23 @@
 .rd-app .rd-gerar__acoes .rd-botao { height: var(--altura-botao-grande); }
 .rd-app .rd-gerar__acoes .rd-botao--quadrado { width: var(--altura-botao-grande); padding: 0; }
 .rd-app .rd-gerar__acoes > .rd-botao--principal { padding: 0 22px; }
+
+/* Escolha do nome, do tipo e da pasta */
+.rd-salvar { gap: var(--esp-16); }
+.rd-salvar__nome { display: block; padding: 0; margin-bottom: 7px; font-size: 14px; font-weight: 600; }
+.rd-salvar__entrada { position: relative; display: block; }
+.rd-app .rd-salvar__entrada > .rd-entrada { padding-right: 64px; background: var(--fundo-janela); }
+.rd-salvar__entrada > span { position: absolute; right: 14px; top: 0; line-height: var(--altura-botao-grande); font-weight: 400; color: var(--tinta-suave); }
+.rd-salvar__tipos { margin: 0; padding: 0; border: 0; }
+.rd-salvar__tipos > label { display: flex; gap: var(--esp-10); padding: 7px 12px; border-radius: var(--raio-controle); cursor: pointer; }
+.rd-salvar__tipos > label:has(:checked) { background: var(--fundo-janela); }
+.rd-salvar__tipos > label:has(:focus-visible) { outline: 2px solid var(--selecao); }
+.rd-salvar__tipos input { flex: none; width: 16px; height: 16px; margin: 3px 0 0; accent-color: var(--tinta); }
+.rd-salvar__tipos > label > span { font-size: 13px; line-height: 18px; color: var(--tinta-suave); }
+.rd-salvar__tipos strong { display: block; font-size: 14px; line-height: 21px; font-weight: 500; color: var(--tinta); }
+.rd-salvar__pasta { display: flex; align-items: center; gap: var(--esp-12); }
+.rd-salvar__pasta > span { flex: 1; min-width: 0; }
+.rd-salvar__pasta .rd-salvar__nome { margin: 0; }
+.rd-salvar__pasta > span > span:last-child { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--tinta-suave); }
+.rd-gerar__texto > .rd-salvar__existe { display: flex; gap: var(--esp-10); margin: 0; padding: 9px 14px; border-radius: var(--raio-bloco); background: var(--aviso-fundo); color: var(--aviso); font-size: 14px; line-height: 20px; }
+.rd-salvar__existe > .rd-icone { flex: none; }

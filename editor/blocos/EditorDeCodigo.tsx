@@ -13,7 +13,7 @@ import { tomarEntrada } from './entrada';
 interface Props { id: string; codigo: string; linhasComErro: readonly number[]; tamanho: number; idDoCampo?: string }
 
 const deFora = Annotation.define<boolean>();
-const CORES = { n: Decoration.mark({ class: 'n' }), t: Decoration.mark({ class: 't' }), a: Decoration.mark({ class: 'a' }), c: Decoration.mark({ class: 'c' }) };
+const CORES: Partial<Record<string, Decoration>> = { n: Decoration.mark({ class: 'n' }), t: Decoration.mark({ class: 't' }), a: Decoration.mark({ class: 'a' }), c: Decoration.mark({ class: 'c' }) };
 const LINHA_COM_ERRO = Decoration.line({ class: 'rd-codigo__linha--erro' });
 const NUMERO_COM_ERRO = new (class extends GutterMarker { override elementClass = 'rd-codigo__linha--erro'; })();
 
@@ -24,7 +24,8 @@ function colorir(view: EditorView): DecorationSet {
     const linha = view.state.doc.lineAt(em);
     let i = linha.from;
     for (const { texto, tipo } of colorirR(linha.text)) {
-      if (tipo) b.add(i, i + texto.length, CORES[tipo]);
+      const cor = tipo && CORES[tipo];
+      if (cor) b.add(i, i + texto.length, cor);
       i += texto.length;
     }
     em = linha.to + 1;

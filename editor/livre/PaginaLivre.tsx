@@ -46,7 +46,7 @@ export const PaginaLivre = memo(function PaginaLivre({ secao, indice, total }: {
       onPointerDown={e => { if (!(e.target as Element).closest('[data-em-edicao]')) laco(e, secao.id); }}
       onContextMenu={e => { if ((e.target as Element).closest('[data-em-edicao]')) return; e.preventDefault(); selecionar([], secao.id); abrirMenuNaFolha(e, secao.id); }}
     >
-      <div className="rd-livre__papel">
+      <div className="rd-livre__papel" style={{ background: secao.fundo ?? pagina.fundo }}>
         {grade && <div className="rd-livre__grade" style={{ backgroundSize: `${5 / papel.largura * 100}% ${5 / papel.altura * 100}%` }} />}
         <div className="rd-livre__real" style={{ width: `${papel.largura}mm`, height: `${papel.altura}mm`, transform: `scale(${pxPorMm / PX_POR_MM})` }}>
           <div className="rd-livre__area" style={{ height: `${util}mm` }}>{secao.blocos.map(b => <Moldura key={b.id} bloco={b} />)}</div>

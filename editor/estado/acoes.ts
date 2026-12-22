@@ -1,4 +1,4 @@
-import { acharBloco, novoBloco, novoId, textoDoHtml } from '../../nucleo/blocos';
+import { acharBloco, novoBloco, novoId, soLivre, textoDoHtml } from '../../nucleo/blocos';
 import { camposDoCodigo, elementoPreenchido, nomeDeVariavel } from '../../nucleo/codigo-com-campos';
 import { blocoParaElemento, rotuloDoCampo } from '../../nucleo/elemento';
 import { arredondar, dimensoes, lugarParaNovo, tamanhoInicial } from '../../nucleo/livre';
@@ -8,6 +8,7 @@ import { medirPaginaEmFluxo } from '../livre/medir';
 import { acharElemento, excluirElemento, importarElementos, lerArquivos, salvarElemento, usarBiblioteca } from './biblioteca';
 import { usarConfiguracoes } from './configuracoes';
 import { desfazer, idsUsados, mudarDocumento, usarDocumento } from './documento';
+import { avisarFalhaDasFolhas, desenhar, sortearSemente } from './folhas';
 import { avisar, perguntar, selecionar, usarInterface, type EstadoDaInterface } from './interface';
 import { medidasDosLivres } from './medidas';
 import { irPara, rolarAte } from './navegacao';
@@ -35,7 +36,7 @@ export function inserir(criar: CriarBloco, destino?: Destino): string | null {
   const id = idNovo(p);
   let bloco = criar(id);
   if (secao.modo === 'fluxo') {
-    if (bloco.tipo === 'forma') { avisar('Formas só existem em páginas livres', 'Criar página livre', () => adicionarPagina('livre')); return null; }
+    if (soLivre(bloco.tipo)) { avisar(bloco.tipo === 'forma' ? 'Formas só existem em páginas livres' : 'Folhas só existem em páginas livres', 'Criar página livre', () => adicionarPagina('livre')); return null; }
   } else {
     const inicial = tamanhoInicial(bloco), folha = dimensoes(p.pagina);
     const prender = (centro: number, tamanho: number, total: number) => arredondar(Math.max(0, Math.min(total - tamanho, centro - tamanho / 2)));
@@ -54,14 +55,26 @@ export function inserir(criar: CriarBloco, destino?: Destino): string | null {
   return id;
 }
 
-export type ItemDaPaleta = 'titulo' | 'texto' | 'codigo' | 'tabela' | 'imagem' | 'forma' | 'quebra';
+export type ItemDaPaleta = 'titulo' | 'texto' | 'codigo' | 'tabela' | 'imagem' | 'forma' | 'folhas' | 'quebra';
 export const criadorDe = (tipo: Exclude<ItemDaPaleta, 'quebra'>): CriarBloco => id => {
   const b = novoBloco(tipo, id);
   return b.tipo === 'codigo' ? { ...b, tempoLimite: usarConfiguracoes.getState().execucao.tempoLimitePadrao } : b;
 };
 export function inserirDaPaleta(tipo: ItemDaPaleta, destino?: Destino) {
   if (tipo === 'quebra') quebrar(destino);
+  else if (tipo === 'folhas') void inserirFolhas(destino);
   else inserir(criadorDe(tipo), destino);
+}
+
+/** O desenho fica pronto antes de o bloco entrar: assim ele é um passo só do desfazer. */
+async function inserirFolhas(destino?: Destino) {
+  const p = projetoAtual(), secao = p && (destino ? p.secoes.find(s => s.id === destino.secao) : secaoAlvo(p)), novo = novoBloco('folhas', '');
+  if (!secao || novo.tipo !== 'folhas') return;
+  if (secao.modo === 'fluxo') { inserir(id => ({ ...novo, id }), destino); return; }
+  const semente = sortearSemente(), { sessao } = usarDocumento.getState();
+  const desenho = await desenhar({ ...novo, semente, moldura: { ...tamanhoInicial(novo) } }).catch(() => null);
+  if (!desenho) return avisarFalhaDasFolhas();
+  if (usarDocumento.getState().sessao === sessao) inserir(id => ({ ...novo, id, semente, desenho }), destino ?? { secao: secao.id, indice: secao.blocos.length });
 }
 
 /** A quebra termina a página ali e abre outra, em fluxo. */
@@ -210,7 +223,7 @@ export async function salvarElementoEmEdicao(inserirDepois = false) {
 }
 
 /** Uma imagem fica de fora: o elemento guardaria só o caminho dela, que não existe em outro projeto. Importar assets embute o arquivo. */
-export const podeVirarElemento = (b: Bloco) => b.tipo !== 'forma' && b.tipo !== 'imagem';
+export const podeVirarElemento = (b: Bloco) => !soLivre(b.tipo) && b.tipo !== 'imagem';
 /** Bloco comum vai direto para a biblioteca; elemento abre como cópia na tela de criação. */
 export async function salvarBlocoComoElemento(id: string) {
   const p = projetoAtual(), bloco = p && acharBloco(p, id)?.bloco;

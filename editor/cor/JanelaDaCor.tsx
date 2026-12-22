@@ -31,6 +31,7 @@ export function JanelaDaCor({ seletor, origem }: { seletor: SeletorAberto; orige
       <div className="rd-seletor__corpo">
         <div className="rd-seletor__topo">
           <h2>{origem.titulo}</h2>
+          <button type="button" className="rd-ligacao" aria-disabled={!origem.redefinir || undefined} title="Voltar à cor de antes da personalização" onClick={() => origem.redefinir?.()}>Redefinir</button>
           {temContaGotas() && <BotaoDeIcone icone="conta-gotas" tamanhoDoIcone={19} nome="Capturar uma cor da tela" onClick={() => void capturarCor().then(h => { if (h && caixa.current) escolher(h); })} />}
           <BotaoDeIcone icone="fechar" nome="Fechar" onClick={fecharSeletor} />
         </div>

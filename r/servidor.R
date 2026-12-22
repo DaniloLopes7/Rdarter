@@ -24,7 +24,7 @@ abrir_sessao <- function() {
     f <- new.env(parent = baseenv())
     for (a in arquivos) source(a, local = f, encoding = "UTF-8")
     f$fotos <- list()
-    f$testar <- function(id, codigo, restaurar, pasta, medida, executar) {
+    f$testar <- function(id, codigo, restaurar, pasta, medida, executar, colunas) {
       # O ambiente global é um só, como no PDF: a função criada em um bloco enxerga o que vem depois.
       if (!is.null(restaurar)) {
         foto <- fotos[[restaurar]]
@@ -32,7 +32,7 @@ abrir_sessao <- function() {
         rm(list = ls(globalenv(), all.names = TRUE), envir = globalenv())
         list2env(foto, envir = globalenv())
       }
-      r <- if (executar) rodar_bloco(codigo, globalenv(), pasta, id, medida) else
+      r <- if (executar) rodar_bloco(codigo, globalenv(), pasta, id, medida, colunas) else
         list(status = "ok", saida = list(), avisos = list(), erros = list(), graficos = list())
       fotos[[id]] <<- tryCatch(as.list(globalenv(), all.names = TRUE), error = function(e) NULL)
       r
@@ -81,7 +81,7 @@ while (length(linha <- readLines(entrada, n = 1L, warn = FALSE)) == 1L) {
   perdida <- FALSE
   for (b in p$blocos) {
     sessao$call(function(...) as.environment("rdarter")$.rdarter$testar(...),
-      list(b$id, b$r, restaurar, p$pasta, as.numeric(b$medida), !identical(b$executar, FALSE)))
+      list(b$id, b$r, restaurar, p$pasta, as.numeric(b$medida), !identical(b$executar, FALSE), b$colunas))
     restaurar <- NULL
     r <- esperar(b$tempoLimite)
     perdida <- is.null(r) || !sessao$is_alive()

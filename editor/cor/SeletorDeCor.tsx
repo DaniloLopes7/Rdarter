@@ -9,6 +9,6 @@ export default function SeletorDeCor({ seletor }: { seletor: SeletorAberto }) {
   if (!origem) return null;
   return <>
     <div className="rd-fundo-de-menu" aria-hidden="true" onClick={fecharSeletor} />
-    <JanelaDaCor key={`${seletor.onde}:${seletor.alvo}`} seletor={seletor} origem={origem} />
+    <JanelaDaCor key={`${seletor.onde}:${seletor.alvo}:${seletor.secao ?? ''}`} seletor={seletor} origem={origem} />
   </>;
 }

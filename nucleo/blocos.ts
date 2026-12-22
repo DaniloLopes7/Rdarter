@@ -17,6 +17,8 @@ export const PAGINA_PADRAO: Pagina = {
   margemLateral: 18,
   rodape: { numero: true, titulo: true, data: false },
 };
+/** Desenhos que ficam atrás ou em volta do conteúdo: só fazem sentido com posição na folha. */
+export const soLivre = (tipo: unknown) => tipo === 'forma' || tipo === 'folhas';
 export const todosOsBlocos = (p: Projeto) => p.secoes.flatMap((s) => s.blocos);
 export function novoId(p: Projeto, usados: Iterable<string> = []) {
   // O nome de um grupo sai daqui também, e reaproveitá-lo juntaria blocos que nada têm em comum.
@@ -52,6 +54,8 @@ export function novoBloco(tipo: Exclude<Bloco['tipo'], 'elemento'> | 'titulo', i
       return { tipo, id, arquivo: '' };
     case 'forma':
       return { tipo, id, forma: 'retangulo', estilo: { tema: 'azul' }, cantos: 10, opacidade: 100 };
+    case 'folhas':
+      return { tipo, id, composicao: 'capitulo', semente: 1, topo: 0.1 };
     case 'tabela':
       return {
         tipo,
@@ -72,7 +76,7 @@ export function aplicarEstilo(b: Bloco, mudanca: Partial<Estilo>): Bloco {
   }
   const caixa = (e?: Estilo) =>
     Boolean(e?.borda || (e?.fundo && e.fundo !== 'transparent') || (e?.tema && e.tema !== 'branco'));
-  if (b.tipo !== 'forma' && mudanca.recuo === undefined) {
+  if (!soLivre(b.tipo) && mudanca.recuo === undefined) {
     if (caixa(estilo) && !estilo.recuo && (mudanca.tema || mudanca.borda || mudanca.fundo)) estilo.recuo = 16;
     else if (!caixa(estilo) && (mudanca.tema === 'branco' || (caixa(b.estilo) && estilo.recuo === 16)))
       estilo.recuo = 0;
@@ -101,6 +105,8 @@ export function rotuloDoBloco(b: Bloco, elementos: Elemento[]): string {
       return 'Tabela';
     case 'imagem':
       return 'Imagem';
+    case 'folhas':
+      return 'Folhas';
     case 'forma':
       return { retangulo: 'Retângulo', oval: 'Oval', linha: 'Linha' }[b.forma];
     case 'elemento': {

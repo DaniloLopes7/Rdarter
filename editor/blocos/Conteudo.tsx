@@ -2,7 +2,9 @@ import { memo, useMemo, type MouseEvent, type Ref } from 'react';
 import type { Bloco } from '../../nucleo/tipos';
 import { classes } from '../comum/classes';
 import './blocos.css';
+import { CartaoDeCodigo } from './CartaoDeCodigo';
 import { Codigo } from './Codigo';
+import { DesenhoDeFolhas } from './DesenhoDeFolhas';
 import { Elemento } from './Elemento';
 import { Forma } from './Forma';
 import { Imagem } from './Imagem';
@@ -26,6 +28,8 @@ interface Props {
 export const Conteudo = memo(function Conteudo({ bloco, ativo = false, ref }: Props) {
   const estilo = useMemo(() => estiloDaCaixa(bloco), [bloco]), livre = !!bloco.moldura;
   if (bloco.tipo === 'forma') return <Forma bloco={bloco} />;
+  if (bloco.tipo === 'folhas') return <DesenhoDeFolhas bloco={bloco} />;
+  if (bloco.tipo === 'codigo' && bloco.aparencia && !ativo) return <div ref={ref} id={`conteudo-${bloco.id}`} className={classes('rd-caixa', livre && 'rd-caixa--livre')} style={bloco.escala && bloco.escala < 1 ? { zoom: bloco.escala } : undefined}><CartaoDeCodigo bloco={bloco} /></div>;
   const noRecuo = ({ target, currentTarget: caixa, clientX, clientY }: MouseEvent) => {
     const dentro = caixa.firstElementChild;
     if (target !== caixa || !dentro || (bloco.tipo !== 'texto' && bloco.tipo !== 'codigo')) return;

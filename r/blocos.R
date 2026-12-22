@@ -26,12 +26,17 @@ sem_desenho_parcial <- function(res) {
 }
 
 # Roda o código e devolve, na ordem em que o editor mostra: saída, avisos, erros e gráficos.
+# linhas: onde termina, no código, a expressão que gerou cada item de saida.
 # saida: um item por linha impressa. O que o cat() deixa sem quebra se junta ao que vem depois, como no console.
 executar_codigo <- function(codigo, ambiente, parar = FALSE, ...) {
-  saida <- list(); avisos <- list(); erros <- list(); graficos <- list()
+  saida <- list(); linhas <- integer(); avisos <- list(); erros <- list(); graficos <- list()
   aberta <- ""
   linha <- 1L          # linha em que começa a expressão atual
   proxima <- 1L        # linha em que começa a próxima
+  guardar <- function(x) {
+    saida[[length(saida) + 1L]] <<- x
+    linhas <<- c(linhas, max(1L, proxima - 1L))
+  }
   res <- evaluate::evaluate(codigo, envir = ambiente, new_device = FALSE, stop_on_error = if (parar) 1L else 0L, ...)
   for (x in sem_desenho_parcial(res)) {
     if (inherits(x, "source")) {
@@ -50,20 +55,28 @@ executar_codigo <- function(codigo, ambiente, parar = FALSE, ...) {
     } else if (inherits(x, "message") || identical(class(x), "character")) {
       texto <- paste0(aberta, texto_valido(paste(if (is.character(x)) x else conditionMessage(x), collapse = "")))
       aberta <- if (endsWith(texto, "\n")) "" else texto
-      if (aberta == "") saida[[length(saida) + 1L]] <- sub("\n$", "", texto)
+      if (aberta == "") guardar(sub("\n$", "", texto))
     } else if (!is.null(x)) {
-      if (nzchar(aberta)) saida[[length(saida) + 1L]] <- aberta
+      if (nzchar(aberta)) guardar(aberta)
       aberta <- ""
-      saida[[length(saida) + 1L]] <- x   # tabela do kable e afins, que só existem no PDF
+      guardar(x)   # tabela do kable e afins, que só existem no PDF
     }
   }
-  if (nzchar(aberta)) saida[[length(saida) + 1L]] <- aberta
-  list(saida = saida, avisos = avisos, erros = erros, graficos = graficos)
+  if (nzchar(aberta)) guardar(aberta)
+  list(saida = saida, linhas = linhas, avisos = avisos, erros = erros, graficos = graficos)
+}
+
+# O cartão pede ao R só as colunas que cabem nele. Uma largura escolhida no código da pessoa vale mais.
+com_colunas <- function(colunas, codigo) {
+  if (is.null(colunas)) return(codigo)
+  antes <- options(width = colunas)
+  on.exit(if (identical(as.numeric(getOption("width")), as.numeric(colunas))) options(antes))
+  codigo
 }
 
 # Executa um bloco e devolve o que o editor precisa mostrar.
 # medida: largura e altura do gráfico em polegadas, as mesmas usadas no PDF.
-rodar_bloco <- function(codigo, ambiente, pasta, id, medida) {
+rodar_bloco <- function(codigo, ambiente, pasta, id, medida, colunas = NULL) {
   letra <- letra_do_grafico(medida[1], medida[2])
   abrir <- function(arquivo) grDevices::png(arquivo, width = medida[1], height = medida[2], units = "in", res = 200, pointsize = letra)
   # O bloco pode chamar setwd(). O knitr volta à pasta do projeto depois de cada chunk, e aqui também.
@@ -78,7 +91,7 @@ rodar_bloco <- function(codigo, ambiente, pasta, id, medida) {
   }, add = TRUE)
   grDevices::dev.control(displaylist = "enable")
   margens_do_grafico()
-  r <- executar_codigo(codigo, ambiente)
+  r <- com_colunas(colunas, executar_codigo(codigo, ambiente))
   setwd(raiz)
   arquivos <- character()
   for (g in r$graficos) {
@@ -91,6 +104,6 @@ rodar_bloco <- function(codigo, ambiente, pasta, id, medida) {
     arquivos <- c(arquivos, arquivo)
   }
   # as.list evita que uma lista de um item vire texto solto no JSON
-  list(status = if (length(r$erros)) "erro" else "ok", saida = as.list(as.character(r$saida)),
+  list(status = if (length(r$erros)) "erro" else "ok", saida = as.list(as.character(r$saida)), linhas = as.list(r$linhas),
        avisos = r$avisos, erros = r$erros, graficos = as.list(arquivos))
 }

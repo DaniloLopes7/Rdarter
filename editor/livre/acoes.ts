@@ -1,4 +1,4 @@
-import { acharBloco, novoId, todosOsBlocos } from '../../nucleo/blocos';
+import { acharBloco, novoId, soLivre, todosOsBlocos } from '../../nucleo/blocos';
 import { agrupar, areaLivre, arredondar, desagrupar, mudarCamada, trazerParaDentro as trazer, type Caixa } from '../../nucleo/livre';
 import { inserirBloco, levarParaFluxo, trocarBloco } from '../../nucleo/secoes';
 import type { Bloco, Moldura, Projeto, Secao } from '../../nucleo/tipos';
@@ -102,7 +102,7 @@ export function colar(): boolean {
   const p = projetoAtual();
   if (!p || !guardado || !temGuardado()) return false;
   const destino = secaoAlvo(p), { blocos } = guardado, livre = destino.modo === 'livre';
-  const lista = livre ? blocos : blocos.filter(b => b.tipo !== 'forma');
+  const lista = livre ? blocos : blocos.filter(b => !soLivre(b.tipo));
   if (!lista.length) { avisar('Formas só existem em páginas livres', 'Criar página livre', () => adicionarPagina('livre')); return true; }
   // Na mesma página, cada colagem fica 5 mm adiante da anterior.
   const mesma = destino.blocos.some(b => blocos.some(q => q.id === b.id)) || guardado.colagens > 0;
@@ -130,7 +130,7 @@ export function editarBloco(b: Bloco) {
   if (b.travado) return avisarTravado([b.id]);
   selecionar([b.id]);
   if (b.tipo === 'texto' || b.tipo === 'tabela') editar(b.id);
-  else if (b.tipo !== 'forma') focarQuandoExistir(() => {
+  else if (!soLivre(b.tipo)) focarQuandoExistir(() => {
     const painel = document.querySelector('.rd-corpo--painel');
     return painel?.querySelector<HTMLElement>('#editar-aqui, [data-editar-aqui]') ?? painel?.querySelector<HTMLElement>(b.tipo === 'codigo' ? '.cm-content' : b.tipo === 'imagem' ? 'input[type=file]' : '.rd-campo input');
   });

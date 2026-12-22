@@ -1,6 +1,7 @@
 import { readFile, realpath } from 'node:fs/promises';
 import { extname,join,relative } from 'node:path';
 import { caminhoSeguro,dentro } from './disco';
+import { formatoDaFonte } from './fonte';
 
 /** Registre antes do evento ready. Sem `standard`, os endereços relativos à base do projeto não resolvem. */
 export const ESQUEMA={scheme:'rdarter',privileges:{standard:true,secure:true,supportFetchAPI:true,codeCache:true}};
@@ -57,6 +58,11 @@ export async function servirImagem(endereco:string,autorizadas:ReadonlySet<strin
     const destino=await realpath(join(pasta,...partes));
     if(!dentro(pasta,destino))throw Error();
     const arquivo=await caminhoSeguro(pasta,relative(pasta,destino));
+    if(/\.(ttf|otf|woff2?)$/i.test(arquivo)){
+      const dados=await readFile(arquivo);
+      // Fonte de outra origem só carrega com esta permissão, e o editor tem origem própria.
+      return new Response(new Uint8Array(dados),{headers:{'Content-Type':'font/'+formatoDaFonte(dados),'X-Content-Type-Options':'nosniff','Access-Control-Allow-Origin':'*','Cache-Control':'no-store'}});
+    }
     if(!/\.(png|jpe?g|gif|webp|svg)$/i.test(arquivo))throw Error();
     const dados=await readFile(arquivo);
     return new Response(dados,{headers:{

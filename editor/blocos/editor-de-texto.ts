@@ -9,11 +9,11 @@ import { doEditor, paraEditor } from './html-do-texto';
 /** Formatos que também existem no estilo do bloco inteiro. */
 export type FormatoDeEstilo = 'negrito' | 'italico' | 'sublinhado' | 'riscado';
 /** Formatos que só existem dentro do texto. */
-export type FormatoDeTrecho = 'lista' | 'numerada' | 'link' | 'subscrito' | 'sobrescrito';
+export type FormatoDeTrecho = 'lista' | 'numerada' | 'link' | 'subscrito' | 'sobrescrito' | 'codigo';
 export type Formato = FormatoDeEstilo | FormatoDeTrecho;
 
 const NOMES: Record<Formato, string> = {
-  negrito: 'bold', italico: 'italic', sublinhado: 'underline', riscado: 'strike', lista: 'bulletList', numerada: 'orderedList', link: 'link', subscrito: 'subscript', sobrescrito: 'superscript',
+  negrito: 'bold', italico: 'italic', sublinhado: 'underline', riscado: 'strike', lista: 'bulletList', numerada: 'orderedList', link: 'link', subscrito: 'subscript', sobrescrito: 'superscript', codigo: 'code',
 };
 const FORMATOS = Object.keys(NOMES) as Formato[];
 
@@ -85,6 +85,7 @@ const noTrechoOuEmTudo = (acao: (c: ReturnType<Editor['chain']>) => ReturnType<E
 const COMANDOS: Record<Exclude<FormatoDeTrecho, 'link'>, Comando> = {
   lista: noTrechoOuEmTudo(c => c.toggleBulletList()), numerada: noTrechoOuEmTudo(c => c.toggleOrderedList()),
   subscrito: noTrechoOuEmTudo(c => c.unsetMark('superscript').toggleMark('subscript')), sobrescrito: noTrechoOuEmTudo(c => c.unsetMark('subscript').toggleMark('superscript')),
+  codigo: noTrechoOuEmTudo(c => c.toggleMark('code')),
 };
 
 /** Na página livre o bloco pode estar só selecionado, sem editor na tela: um editor sem DOM faz o mesmo trabalho. */

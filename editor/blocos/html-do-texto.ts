@@ -1,7 +1,7 @@
 import purificar from 'dompurify';
 
 const REGRAS = {
-  ALLOWED_TAGS: ['p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'strike', 'del', 'a', 'ul', 'ol', 'li', 'sub', 'sup'],
+  ALLOWED_TAGS: ['p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'strike', 'del', 'a', 'ul', 'ol', 'li', 'sub', 'sup', 'code'],
   ALLOWED_ATTR: ['href', 'start'], ALLOW_DATA_ATTR: false, ALLOW_ARIA_ATTR: false, ALLOWED_URI_REGEXP: /^(?:https?:|mailto:)/i,
 };
 /** Tira do HTML do projeto tudo o que a seção 5.5 não aceita. Passe por aqui antes de pôr no DOM. */

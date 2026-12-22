@@ -115,3 +115,16 @@ describe.skipIf(!r)('sessão do R', () => {
     await expect.poll(() => vivos('sleep 98762').length + naPasta(s.pasta), { timeout: 2000 }).toBe('0');
   }, 30000);
 });
+
+it.skipIf(!r)('no cartão, cada saída diz a linha de onde veio e cabe na largura dele', async () => {
+  const s = await abrirSessao();
+  try {
+    const p = documento(bloco('a', 'x <- 2\nx + 1\n30:1', { aparencia: 'cartao', estilo: { tamanhoCodigo: 10.5 } }), bloco('b', 'getOption("width")'), bloco('c', 'options(width = 60)', { aparencia: 'cartao' }), bloco('d', 'getOption("width")'));
+    const { resultados } = await s.testar(p), a = resultados['a']!;
+    expect(a.linhas).toEqual([2, 3]);
+    expect(Math.max(...a.saida.join('\n').split('\n').map(l => l.length))).toBeLessThanOrEqual(80);
+    expect(a.saida[1]!.split('\n')[1]).toMatch(/^\[26\]/);
+    // Fora do cartão a largura é a de sempre, a não ser que a pessoa escolha outra.
+    expect([resultados['b']!.saida, resultados['d']!.saida]).toEqual([['[1] 75'], ['[1] 60']]);
+  } finally { s.sessao.encerrar(); }
+}, 30000);

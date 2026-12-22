@@ -10,6 +10,8 @@ export async function construirProcessos() {
       format:'cjs', outExtension:{'.js':'.cjs'} }),
     build({ entryPoints:['app/filtro.ts'], bundle:true, platform:'browser', format:'iife',
       globalName:'filtro', outfile:'dist/app/filtro.js', define:{'process.env.NODE_ENV':'"production"'} }),
+    build({ entryPoints:['app/desenho.ts'], bundle:true, platform:'browser', format:'iife', minify:true, target:'chrome131',
+      globalName:'desenho', outfile:'dist/app/desenho.js', define:{'import.meta.url':'""'} }),
     build({ ...comum, entryPoints:['cli/rdarter.ts'], format:'esm', outfile:'dist/cli/rdarter.mjs',
       banner:{js:"#!/usr/bin/env node\nimport { createRequire as criarRequire } from 'node:module';const require=criarRequire(import.meta.url);"} })
       .then(()=>chmod('dist/cli/rdarter.mjs',0o755)),

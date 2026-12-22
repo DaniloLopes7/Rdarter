@@ -27,6 +27,7 @@ export function tamanhoInicial(b: Bloco): Moldura {
     elemento: 80,
     imagem: 80,
     forma: 60,
+    folhas: 120,
   }[b.tipo];
   const altura =
     b.tipo === 'forma'
@@ -35,10 +36,12 @@ export function tamanhoInicial(b: Bloco): Moldura {
         : 40
       : b.tipo === 'imagem'
         ? 60
+        : b.tipo === 'folhas'
+        ? 120
         : b.tipo === 'texto'
           ? 12
           : 30;
-  return { x: 0, y: 0, largura, altura, alturaAutomatica: b.tipo !== 'forma' && b.tipo !== 'imagem' };
+  return { x: 0, y: 0, largura, altura, alturaAutomatica: b.tipo !== 'forma' && b.tipo !== 'folhas' && b.tipo !== 'imagem' };
 }
 export const medir = (b: Bloco, medidas: Medidas): Caixa =>
   Object.hasOwn(medidas, b.id) ? medidas[b.id]! : (b.moldura ?? tamanhoInicial(b));

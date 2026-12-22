@@ -33,7 +33,7 @@ const anotarIds = (p: Projeto) => { for (const s of p.secoes) usados.add(s.id); 
 /** Todo id que já existiu nesta sessão. O nome do chunk nunca é reaproveitado, nem depois de excluir. */
 export const idsUsados = (): ReadonlySet<string> => usados;
 
-const mesmo = (a: Projeto, b: Projeto) => a === b || (a.secoes === b.secoes && a.pagina === b.pagina && a.titulo === b.titulo);
+const mesmo = (a: Projeto, b: Projeto) => a === b || (a.secoes === b.secoes && a.pagina === b.pagina && a.titulo === b.titulo && a.fontes === b.fontes);
 
 /** Bloco que saiu do documento sai também da seleção. */
 function podarSelecao(p: Projeto) {

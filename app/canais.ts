@@ -7,10 +7,11 @@ export type Servicos = { [G in Grupo]: Omit<PonteRDarter[G], `ao${string}`> };
 export const canais = [
   'projeto:listar', 'projeto:abrir', 'projeto:escolherArquivo', 'projeto:abrirArquivo',
   'projeto:criar', 'projeto:salvar', 'projeto:duplicar', 'projeto:excluir',
-  'projeto:importarImagem', 'projeto:exportarQmd',
+  'projeto:importarImagem', 'projeto:importarFonte',
+  'modelo:listar', 'modelo:salvar', 'modelo:usar', 'modelo:excluir',
   'elemento:listar', 'elemento:salvar', 'elemento:excluir', 'elemento:importar', 'elemento:abrirPasta',
   'r:situacao', 'r:testar', 'r:cancelar',
-  'pdf:gerar', 'pdf:previa', 'pdf:cancelar', 'pdf:abrir', 'pdf:mostrarNaPasta',
+  'pdf:gerar', 'pdf:destino', 'pdf:escolherPasta', 'pdf:previa', 'pdf:cancelar', 'pdf:abrir', 'pdf:mostrarNaPasta',
   'ambiente:verificar', 'ambiente:instalar', 'ambiente:escolherR',
   'configuracoes:ler', 'configuracoes:salvar', 'configuracoes:escolherPasta', 'janela:pronto',
 ] as const satisfies readonly Canal[];

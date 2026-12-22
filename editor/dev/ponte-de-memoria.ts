@@ -2,7 +2,7 @@ import type { Ambiente, EventoDeInstalacao, EventoDeResultado, EventoDoPdf, Para
 import { todosOsBlocos } from '../../nucleo/blocos';
 import { nomeDoElemento, separarHtml, camposDoHtml } from '../../nucleo/elemento';
 import { ELEMENTOS_DO_APP } from '../../nucleo/modelos';
-import type { Configuracoes, Elemento, Projeto } from '../../nucleo/tipos';
+import type { Configuracoes, Elemento, FonteDoProjeto, ModeloDePagina, Projeto } from '../../nucleo/tipos';
 import { projetosDeExemplo } from './exemplos';
 import { rodarR } from './r-simulado';
 
@@ -24,6 +24,10 @@ export interface PonteDeMemoria extends PonteRDarter {
     semPacotes(sim: boolean): void;
     /** Faz a Prévia e o Gerar PDF falharem com um problema que não é do R. */
     falharNoPdf(mensagem: string | null): void;
+    /** A próxima importação de fonte sem arquivo devolve esta. */
+    escolherFonte(f: FonteDoProjeto | null): void;
+    /** Nome de um arquivo que já está na pasta de destino. */
+    jaExiste(nome: string | null): void;
     /** Quantos PDFs de prévia foram pedidos. */
     previasPedidas(): number;
   };
@@ -36,7 +40,7 @@ export interface OpcoesDaPonte {
 }
 
 const ok = <T,>(valor: T): Resposta<T> => ({ ok: true, valor });
-const falha = (mensagem: string, codigo?: 'conflito' | 'nao-e-projeto' | 'cancelado'): Resposta<never> => ({ ok: false, mensagem, ...(codigo && { codigo }) });
+const falha = (mensagem: string, codigo?: 'conflito' | 'nao-e-projeto' | 'cancelado' | 'existe'): Resposta<never> => ({ ok: false, mensagem, ...(codigo && { codigo }) });
 const copiar = <T,>(x: T): T => structuredClone(x);
 const esperar = (ms: number) => new Promise<void>(f => setTimeout(f, ms));
 
@@ -50,6 +54,7 @@ export function criarPonteDeMemoria({ demora = 40, etapaDoPdf = 700 }: OpcoesDaP
   let proximaMarca = 1, erroAoSalvar: string | null = null, temR = true, instalado = true, arquivoEscolhido: string | null = null, falhaAoInstalar: { mensagem: string; comando?: string; detalhes?: string } | null = null, erroNoPdf: string | null = null, previas = 0;
   const marca = () => `m${proximaMarca++}`;
   const discos = new Map<string, Guardado>(projetosDeExemplo().map(({ pasta, editadoEm, projeto }) => [pasta, { projeto: copiar(projeto), editadoEm, marca: marca(), desconhecido: false }]));
+  let modelos: ModeloDePagina[] = [], fonteEscolhida: FonteDoProjeto | null = null, ocupado: string | null = null;
   let elementos: Elemento[] = copiar(ELEMENTOS_DO_APP);
   let configuracoes: Configuracoes = {
     versao: 2, r: { caminho: null, idioma: 'pt_BR' }, execucao: { testarEnquantoEscrevo: true, esperaSegundos: 1.5, tempoLimitePadrao: 10 },
@@ -106,7 +111,13 @@ export function criarPonteDeMemoria({ demora = 40, etapaDoPdf = 700 }: OpcoesDaP
       },
       excluir: async pasta => { discos.delete(pasta); return ok(null); },
       importarImagem: async (_pasta, arquivo) => ok(arquivo ? { arquivo: `imagens/${arquivo.nome}` } : null),
-      exportarQmd: async pasta => ok({ arquivo: `${pasta}.qmd` }),
+      importarFonte: async (_pasta, arquivo) => ok(arquivo ? { nome: arquivo.nome.replace(/\.\w+$/, ''), arquivo: `fontes/${arquivo.nome}`, peso: 400, italico: false } : fonteEscolhida),
+    },
+    modelo: {
+      listar: async () => ok(copiar(modelos)),
+      salvar: async (_pasta, m) => { modelos = [...modelos.filter(x => x.nome !== m.nome), copiar(m)]; return ok(copiar(m)); },
+      usar: async (_pasta, nome) => { const m = modelos.find(x => x.nome === nome); return m ? ok(copiar(m)) : falha('Este modelo não está mais na pasta.'); },
+      excluir: async nome => { modelos = modelos.filter(m => m.nome !== nome); return ok(null); },
     },
     elemento: {
       listar: async () => ok(copiar(elementos)),
@@ -145,8 +156,12 @@ export function criarPonteDeMemoria({ demora = 40, etapaDoPdf = 700 }: OpcoesDaP
       aoMudarSituacao: situacoes.ouvir, aoReceberResultado: resultados.ouvir,
     },
     pdf: {
-      gerar: async (pedido, _pasta, projeto) => {
-        if (!temR) return falha('O R não foi encontrado neste computador. Instale em Configurações.');
+      destino: async (_pasta, projeto) => ok({ pasta: '/home/ana/Documentos/RDarter', pastaCurta: 'Documentos/RDarter', nome: projeto.titulo || 'Sem título' }),
+      escolherPasta: async () => ok({ pasta: '/home/ana/Área de Trabalho', pastaCurta: 'Área de Trabalho' }),
+      gerar: async (pedido, _pasta, projeto, destino) => {
+        const { tipo = 'pdf', nome: escolhido = projeto.titulo || 'Sem título', pasta: lugar = '/home/ana/Documentos/RDarter' } = destino ?? {};
+        if (ocupado === `${escolhido}.${tipo}` && !destino?.substituir) return falha(`Já existe um arquivo chamado “${ocupado}” nesta pasta.`, 'existe');
+        if (!temR && tipo !== 'qmd') return falha('O R não foi encontrado neste computador. Instale em Configurações.');
         const meu = ++geracao;
         void (async () => {
           const ruim = Object.entries(rodarR(projeto)).find(([, r]) => r.status !== 'ok');
@@ -157,8 +172,8 @@ export function criarPonteDeMemoria({ demora = 40, etapaDoPdf = 700 }: OpcoesDaP
             if (etapa === 3 && erroNoPdf) return pdfs.emitir({ tipo: 'erro', pedido, etapa, mensagem: erroNoPdf, detalhes: 'pandoc: exit code 64' });
             if (etapa === 2 && ruim) return pdfs.emitir({ tipo: 'erro', pedido, etapa, bloco: ruim[0], mensagem: `${ruim[1].erros[0]?.mensagem} (linha ${ruim[1].erros[0]?.linha})` });
           }
-          const nome = `${projeto.titulo || 'Sem título'}.pdf`;
-          pdfs.emitir({ tipo: 'pronto', pedido, arquivo: `/home/ana/Documentos/RDarter/${nome}`, nome, paginas: projeto.secoes.length, pastaCurta: 'Documentos/RDarter' });
+          const nome = `${escolhido}.${tipo}`;
+          pdfs.emitir({ tipo: 'pronto', pedido, arquivo: `${lugar}/${nome}`, nome, paginas: projeto.secoes.length, pastaCurta: lugar.replace('/home/ana/', ''), ...(tipo === 'png' && { arquivos: projeto.secoes.length }) });
         })();
         return ok(null);
       },
@@ -211,6 +226,8 @@ export function criarPonteDeMemoria({ demora = 40, etapaDoPdf = 700 }: OpcoesDaP
       falharAoInstalar(f) { falhaAoInstalar = f; },
       semPacotes(sim) { instalado = !sim; },
       falharNoPdf(mensagem) { erroNoPdf = mensagem; },
+      escolherFonte(f) { fonteEscolhida = f; },
+      jaExiste(nome) { ocupado = nome; },
       previasPedidas: () => previas,
     },
   };

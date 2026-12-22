@@ -1,4 +1,6 @@
-import type { Projeto, Elemento, Bloco, Estilo, Pagina, Secao } from './tipos';
+import type { Projeto, Elemento, Bloco, Estilo, FonteDoProjeto, ModeloDePagina, Pagina, Secao } from './tipos';
+import { soLivre } from './blocos';
+import { nomeDeFonteValido } from './fontes';
 import { acomodar } from './secoes';
 type Dados = Record<string, unknown>;
 export const objeto = (x: unknown): x is Dados => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -11,17 +13,21 @@ const umDe = (v: unknown, ...opcoes: unknown[]) => opcoes.includes(v);
 const alinhado = (v: unknown) => umDe(v, 'left', 'right', 'center');
 const opcional = (v: unknown, teste: (x: unknown) => boolean) => v === undefined || teste(v);
 const cor = (v: unknown) => texto(v) && !/[;{}<>\\"]|url\s*\(|\/\*|[\r\n]/i.test(v);
+/** Caminho relativo, sem sair da pasta do projeto. */
+const caminho = (v: unknown): v is string => texto(v) && !/^[/\\]|[:\0]|(^|[/\\])\.\.([/\\]|$)/.test(v);
 function estilo(e: unknown): e is Estilo {
   return (
     objeto(e) &&
     opcional(e.tema, (v) => umDe(v, 'branco', 'azul', 'verde', 'amarelo')) &&
-    opcional(e.fonte, (v) => umDe(v, 'Times New Roman', 'Inter', 'JetBrains Mono')) &&
+    opcional(e.fonte, nomeDeFonteValido) &&
     opcional(e.fundo, cor) &&
     opcional(e.cor, cor) &&
-    opcional(e.tamanho, (v) => entre(v, 11, 48)) &&
-    opcional(e.tamanhoCodigo, (v) => entre(v, 10, 24)) &&
-    opcional(e.entrelinha, (v) => entre(v, 1, 2.4)) &&
-    opcional(e.alinhamento, alinhado) &&
+    opcional(e.tamanho, (v) => entre(v, 6, 160)) &&
+    opcional(e.tamanhoCodigo, (v) => entre(v, 8, 24)) &&
+    opcional(e.peso, (v) => entre(v, 100, 900)) &&
+    opcional(e.espacamento, (v) => entre(v, -0.1, 1)) &&
+    opcional(e.entrelinha, (v) => entre(v, 0.8, 2.4)) &&
+    opcional(e.alinhamento, (v) => v === 'justify' || alinhado(v)) &&
     opcional(e.recuo, (v) => entre(v, 0, 40)) &&
     opcional(e.borda, (v) => simNao(v) || entre(v, 0, 40)) &&
     ['negrito', 'italico', 'riscado', 'sublinhado'].every((k) => opcional(e[k], simNao))
@@ -35,7 +41,13 @@ function pagina(p: unknown): p is Pagina {
     entre(p.margemLateral, 5, 50) &&
     entre(p.margemVertical, 5, 50) &&
     objeto(p.rodape) &&
-    [p.rodape.numero, p.rodape.titulo, p.rodape.data].every(simNao)
+    [p.rodape.numero, p.rodape.titulo, p.rodape.data].every(simNao) &&
+    opcional(p.fundo, cor) &&
+    opcional(p.primeiraPagina, (v) => Number.isInteger(v) && entre(v, 1, 9999)) &&
+    opcional(
+      p.cabecalho,
+      (c) => objeto(c) && texto(c.texto) && simNao(c.numero) && opcional(c.fonte, nomeDeFonteValido) && opcional(c.cor, cor),
+    )
   );
 }
 function dadosDoBloco(b: Dados) {
@@ -46,7 +58,9 @@ function dadosDoBloco(b: Dados) {
       return (
         texto(b.r) &&
         [b.mostrarCodigo, b.mostrarResultado, b.executar].every((v) => opcional(v, simNao)) &&
-        opcional(b.tempoLimite, (v) => umDe(v, 10, 30, 60))
+        opcional(b.tempoLimite, (v) => umDe(v, 10, 30, 60)) &&
+        opcional(b.aparencia, (v) => v === 'cartao') &&
+        opcional(b.titulo, texto)
       );
     case 'tabela':
       return (
@@ -56,8 +70,7 @@ function dadosDoBloco(b: Dados) {
       );
     case 'imagem':
       return (
-        texto(b.arquivo) &&
-        !/^[/\\]|[:\0]|(^|[/\\])\.\.([/\\]|$)/.test(b.arquivo) &&
+        caminho(b.arquivo) &&
         opcional(b.descricao, texto) &&
         opcional(b.legenda, texto) &&
         opcional(b.larguraPorcento, (v) => entre(v, 10, 100)) &&
@@ -74,6 +87,22 @@ function dadosDoBloco(b: Dados) {
         umDe(b.forma, 'retangulo', 'oval', 'linha') &&
         opcional(b.cantos, (v) => entre(v, 0, 60)) &&
         opcional(b.opacidade, (v) => entre(v, 10, 100))
+      );
+    case 'folhas':
+      return (
+        umDe(b.composicao, 'capa', 'capitulo') &&
+        Number.isInteger(b.semente) &&
+        entre(b.semente, 0, 2 ** 31 - 1) &&
+        entre(b.topo, 0, 0.9) &&
+        opcional(
+          b.desenho,
+          (d) =>
+            objeto(d) &&
+            [d.largura, d.altura].every((n) => entre(n, 1, 1200)) &&
+            texto(d.pontos) &&
+            /^[A-Za-z\d+/]*={0,2}$/.test(d.pontos) &&
+            d.pontos.length === 4 * Math.ceil(Math.ceil((Math.ceil(d.largura as number) * Math.ceil(d.altura as number)) / 8) / 3),
+        )
       );
     default:
       return false;
@@ -99,7 +128,7 @@ function bloco(b: unknown, livre: boolean): b is Bloco {
         entre(m.largura, min) &&
         entre(m.altura, min) &&
         simNao(m.alturaAutomatica) &&
-        (!umDe(b.tipo, 'imagem', 'forma') || !m.alturaAutomatica),
+        (!umDe(b.tipo, 'imagem', 'forma', 'folhas') || !m.alturaAutomatica),
     ) &&
     opcional(b.escala, (v) => entre(v, 0.5, 1)) &&
     opcional(b.camada, Number.isInteger) &&
@@ -107,6 +136,18 @@ function bloco(b: unknown, livre: boolean): b is Bloco {
     opcional(b.grupo, texto)
   );
 }
+function fonteDoProjeto(f: unknown): f is FonteDoProjeto {
+  return (
+    objeto(f) &&
+    nomeDeFonteValido(f.nome) &&
+    caminho(f.arquivo) &&
+    /\.(ttf|otf|woff2?)$/i.test(f.arquivo) &&
+    entre(f.peso, 1, 1000) &&
+    opcional(f.pesoMaximo, (v) => entre(v, 1, 1000)) &&
+    simNao(f.italico)
+  );
+}
+const listaDeFontes = (v: unknown): v is FonteDoProjeto[] => Array.isArray(v) && v.every(fonteDoProjeto);
 type Falha = { ok: false; mensagem: string; bloco?: string };
 export function validarProjeto(x: unknown): { ok: true; projeto: Projeto; avisos: string[] } | Falha {
   if (
@@ -118,6 +159,7 @@ export function validarProjeto(x: unknown): { ok: true; projeto: Projeto; avisos
     !x.secoes.length
   )
     return { ok: false, mensagem: 'O arquivo não é um projeto RDarter válido.' };
+  if (!opcional(x.fontes, listaDeFontes)) return { ok: false, mensagem: 'Confira as fontes importadas do projeto.' };
   if (!pagina(x.pagina)) return { ok: false, mensagem: 'Confira o papel, as margens e o rodapé do projeto.' };
   const secoes: Secao[] = [],
     avisos: string[] = [],
@@ -130,15 +172,17 @@ export function validarProjeto(x: unknown): { ok: true; projeto: Projeto; avisos
       secoes.some((q) => q.id === s.id) ||
       (s.modo !== 'fluxo' && s.modo !== 'livre') ||
       !opcional(s.rodape, simNao) ||
+      !opcional(s.fundo, cor) ||
       !Array.isArray(s.blocos)
     )
       return { ok: false, mensagem: 'Uma seção é inválida ou tem identificação repetida.' };
     const secao: Secao = { id: s.id, modo: s.modo, blocos: [] };
     if (s.modo === 'livre' && simNao(s.rodape)) secao.rodape = Boolean(s.rodape);
+    if (texto(s.fundo)) secao.fundo = s.fundo;
     const lista: Bloco[] = [];
     for (const b of s.blocos) {
-      if (objeto(b) && b.tipo === 'forma' && s.modo === 'fluxo') {
-        avisos.push('Uma forma foi descartada porque a página está em fluxo.');
+      if (objeto(b) && soLivre(b.tipo) && s.modo === 'fluxo') {
+        avisos.push((b.tipo === 'forma' ? 'Uma forma foi descartada' : 'Um desenho de folhas foi descartado') + ' porque a página está em fluxo.');
         continue;
       }
       if (!bloco(b, s.modo === 'livre')) {
@@ -165,7 +209,7 @@ export function validarProjeto(x: unknown): { ok: true; projeto: Projeto; avisos
   return {
     ok: true,
     avisos,
-    projeto: { formato: x.formato, versao: x.versao, titulo: x.titulo, pagina: x.pagina, secoes },
+    projeto: { formato: x.formato, versao: x.versao, titulo: x.titulo, pagina: x.pagina, ...(listaDeFontes(x.fontes) && x.fontes.length && { fontes: x.fontes }), secoes },
   };
 }
 export function validarElemento(
@@ -203,4 +247,28 @@ export function validarElemento(
       };
   }
   return { ok: false, mensagem: 'O arquivo não é um elemento RDarter válido.' };
+}
+
+const NOME_DE_MODELO = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+export const nomeDeModeloValido = (v: unknown): v is string => texto(v) && NOME_DE_MODELO.test(v);
+export function validarModeloDePagina(x: unknown): { ok: true; modelo: ModeloDePagina } | { ok: false; mensagem: string } {
+  const falha = { ok: false as const, mensagem: 'O arquivo não é um modelo de página RDarter válido.' };
+  if (!objeto(x) || x.formato !== 'rdarter/modelo-de-pagina' || x.versao !== 1 || !nomeDeModeloValido(x.nome) || !texto(x.rotulo) || !objeto(x.papel))
+    return falha;
+  // A página passa pelas mesmas regras de um documento de uma folha só.
+  const { tamanho, orientacao } = x.papel;
+  const r = validarProjeto({
+    formato: 'rdarter/projeto', versao: 2, titulo: x.rotulo, fontes: x.fontes, secoes: [x.secao],
+    pagina: { tamanho, orientacao, margemVertical: 20, margemLateral: 18, rodape: { numero: false, titulo: false, data: false } },
+  });
+  if (!r.ok || !opcional(x.arquivos, (a) => textos(a) && Object.keys(a as Dados).every(caminho))) return falha;
+  const { projeto } = r;
+  return {
+    ok: true,
+    modelo: {
+      formato: x.formato, versao: x.versao, nome: x.nome, rotulo: x.rotulo,
+      papel: { tamanho: projeto.pagina.tamanho, orientacao: projeto.pagina.orientacao }, secao: projeto.secoes[0]!,
+      ...(projeto.fontes && { fontes: projeto.fontes }), ...(objeto(x.arquivos) && { arquivos: x.arquivos as Record<string, string> }),
+    },
+  };
 }

@@ -9,8 +9,8 @@ files:
   - "!dist/{cli,testes}/**"
   - package.json
   - "!node_modules/**"
-  - node_modules/@fontsource/{inter,jetbrains-mono,tinos}/{package.json,LICENSE}
-  - node_modules/@fontsource/{inter,jetbrains-mono,tinos}/files/*-latin-{400,700}-{normal,italic}.woff2
+  - node_modules/@fontsource/*/{package.json,LICENSE}
+  - node_modules/@fontsource/*/files/*-latin-{300,400,500,600,700}-{normal,italic}.woff2
 # O Rscript é outro programa e não lê dentro do asar.
 asar: true
 asarUnpack: [dist/r/**]

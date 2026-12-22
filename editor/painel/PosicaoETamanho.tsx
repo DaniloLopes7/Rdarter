@@ -1,3 +1,4 @@
+import { soLivre } from '../../nucleo/blocos';
 import { alinhar, arredondar, distribuir } from '../../nucleo/livre';
 import type { Bloco } from '../../nucleo/tipos';
 import { CampoNumerico } from '../comum/CampoNumerico';
@@ -46,7 +47,7 @@ export function PosicaoETamanho({ secao, blocos }: { secao: string; blocos: read
           {ALINHAR.map(([como, nome]) => botao(partes > 1 ? nome : `${nome} na página`, `bloco-${como}`, travado, () => mudarDocumento(p => alinhar(p, secao, ids, como, medidasDosLivres(p)))))}
           {DISTRIBUIR.map(([eixo, nome, icone]) => botao(nome, icone, partes < 3, () => mudarDocumento(p => distribuir(p, secao, ids, eixo, medidasDosLivres(p)))))}
         </div>
-        {um && um.tipo !== 'forma' && um.tipo !== 'imagem' && (
+        {um && !soLivre(um.tipo) && um.tipo !== 'imagem' && (
           <div className="rd-posicao__linha">
             <span id="altura-automatica">Altura automática</span>
             <Chave tamanho="media" rotuladaPor="altura-automatica" ligada={um.moldura!.alturaAutomatica} aoMudar={sim => { if (!travado) mudarDocumento(p => mudarMoldura(p, um.id, sim ? { alturaAutomatica: true } : { alturaAutomatica: false, altura: arredondar(U.altura) })); }} />

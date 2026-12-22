@@ -63,7 +63,8 @@ Relatório executivo, artigo científico, painel de indicadores, proposta comerc
 | Recurso | O que faz |
 |:--|:--|
 | **Abre o que você já tem** | Importa arquivos `.R`, `.Rmd` e `.qmd` sem alterar o original. |
-| **Não prende o seu trabalho** | Exporta `.qmd` para você continuar no RStudio ou no Quarto. |
+| **Não prende o seu trabalho** | Salva em PDF, Word, página da web, imagens ou `.qmd`, para você continuar no RStudio ou no Quarto. |
+| **Letras e capas** | 29 fontes, importação da sua e capas com folhas sorteadas. |
 | **Peças reutilizáveis** | Crie elementos com HTML e CSS e use-os em qualquer documento. |
 | **Vários papéis** | A4, A5, A3, Carta e Ofício, em retrato ou paisagem. |
 | **Teclado completo** | Desfazer, duplicar, alinhar e mover com precisão de 0,1 mm. |

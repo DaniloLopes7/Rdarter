@@ -5,8 +5,8 @@ import { canais, eventos, type Canal, type Servicos } from './canais';
 import { criarControle } from './controle';
 import { foraDoPacote } from './disco';
 import { criarFechamento } from './fechamento';
-import { criarPdf } from './gerar-pdf';
-import { imprimir, limpar, separar, servirImpressao } from './impressao';
+import { arquivoDaFonte, criarPdf } from './gerar-pdf';
+import { desenhar, imprimir, limpar, separar, servirImpressao } from './impressao';
 import { criarMenu } from './menu';
 import { criarDisco, pastaCurta, type Escolha } from './projetos';
 import { ENDERECO_DO_EDITOR, servirEditor } from './protocolo';
@@ -20,7 +20,8 @@ const ESCOLHAS: Record<Escolha | 'r', OpenDialogOptions> = {
   elementos: { title: 'Importar elementos', properties: ['openFile', 'multiSelections'], filters: [{ name: 'HTML, CSS, JSON e imagens', extensions: ['html', 'htm', 'css', 'json', ...IMAGENS] }] },
   imagem: { title: 'Escolher imagem', properties: ['openFile'], filters: [{ name: 'Imagens', extensions: IMAGENS }] },
   pasta: { title: 'Escolher pasta', properties: ['openDirectory', 'createDirectory'] },
-  exportar: { title: 'Onde salvar o .qmd', buttonLabel: 'Exportar aqui', properties: ['openDirectory', 'createDirectory'] },
+  fonte: { title: 'Importar fonte', properties: ['openFile'], filters: [{ name: 'Fontes', extensions: ['ttf', 'otf', 'woff', 'woff2'] }] },
+  salvar: { title: 'Onde salvar', buttonLabel: 'Salvar aqui', properties: ['openDirectory', 'createDirectory'] },
   r: { title: 'Mostre onde está o Rscript', properties: ['openFile'], ...(process.platform === 'win32' && { filters: [{ name: 'Rscript', extensions: ['exe'] }] }) },
 };
 
@@ -32,13 +33,15 @@ export async function abrirApp() {
   let janela: BrowserWindow | null = null;
 
   const enviar = (canal: string, valor?: unknown) => { if (janela && !janela.isDestroyed()) janela.webContents.send(canal, valor); };
-  async function escolher(qual: Escolha | 'r') {
+  async function escolher(qual: Escolha | 'r', em?: string) {
     if (!janela) return [];
-    const r = await dialog.showOpenDialog(janela, ESCOLHAS[qual]);
+    const r = await dialog.showOpenDialog(janela, { ...ESCOLHAS[qual], ...(em && { defaultPath: em }) });
     return r.canceled ? [] : r.filePaths;
   }
 
+  const curta = (pasta: string) => pastaCurta(pasta, app.getPath('home'));
   const disco = await criarDisco({
+    pastaCurta: curta, arquivoDaFonte: (f, peso, italico) => arquivoDaFonte(raiz, f, peso, italico),
     dados: app.getPath('userData'), documentos: app.getPath('documents'), estilo: join(raiz, 'estilos/documento.css'),
     lixeira: caminho => shell.trashItem(caminho), escolher, limpar, separar,
     abrirPasta: async caminho => { const erro = await shell.openPath(caminho); if (erro) throw Error(erro); },
@@ -51,14 +54,14 @@ export async function abrirApp() {
     emitir: e => enviar(eventos.resultado, e), situacao: s => enviar(eventos.situacao, s), instalar: e => enviar(eventos.instalacao, e),
   });
   const { cancelarTudo, executar: _executar, ...pdf } = criarPdf({
-    raiz, limpar, imprimir, autorizar: disco.exigir, emitir: e => enviar(eventos.pdf, e),
+    raiz, limpar, imprimir, desenhar, resolverDestino: disco.resolverDestino, sugerirDestino: disco.sugerirDestino, escolherPasta: disco.escolherPasta, exportarQmd: disco.exportarQmd, autorizar: disco.exigir, emitir: e => enviar(eventos.pdf, e),
     programas: () => programas(disco.obter().r.caminho), elementos: disco.listarElementos,
     tempoLimite: async () => disco.obter().execucao.tempoLimitePadrao, destinoPdf: disco.destinoPdf, registrarPdf: disco.registrarPdf,
     abrir: arquivo => shell.openPath(arquivo), mostrar: arquivo => shell.showItemInFolder(arquivo),
-    conhecido: disco.exportado, pastaCurta: pasta => pastaCurta(pasta, app.getPath('home')),
+    conhecido: disco.exportado, pastaCurta: curta,
   });
   const servicos: Servicos = {
-    elemento: disco.elemento, configuracoes: disco.configuracoes, r: controle.r, ambiente: controle.ambiente, pdf,
+    elemento: disco.elemento, modelo: disco.modelo, configuracoes: disco.configuracoes, r: controle.r, ambiente: controle.ambiente, pdf,
     projeto: { ...disco.projeto, excluir: async pasta => { await controle.largar(pasta); return disco.projeto.excluir(pasta); } },
   };
 

@@ -6,7 +6,7 @@ import { duplicarBlocos, excluirBlocos, excluirDaBiblioteca, inserir, inserirDaP
 import { carregarBiblioteca, usarBiblioteca } from '../../editor/estado/biblioteca';
 import { desfazer } from '../../editor/estado/documento';
 import { avisar, clicarNoAviso, responder, selecionar, usarInterface } from '../../editor/estado/interface';
-import { abrirProjeto, gerarPdf, irPara } from '../../editor/estado/navegacao';
+import { abrirProjeto, gerarArquivo, gerarPdf, irPara } from '../../editor/estado/navegacao';
 import { receberPdf } from '../../editor/estado/pdf';
 import { desfazerRascunho, mudarRascunho, usarRascunho } from '../../editor/estado/rascunho';
 import { acharBloco, todosOsBlocos } from '../../nucleo/blocos';
@@ -144,6 +144,9 @@ describe('PDF e projeto desconhecido', () => {
   it('mostra o bloco que impediu o PDF', async () => {
     ponte.pdf.aoAvancar(receberPdf);
     gerarPdf();
+    await passar(20);
+    expect(ui().pdf).toMatchObject({ situacao: 'escolher', destino: { nome: 'Relatório de vendas', tipo: 'pdf' } });
+    gerarArquivo();
     await passar(100);
     expect(ui().pdf).toMatchObject({ situacao: 'erro', etapa: 2, bloco: 'b8' });
   });
