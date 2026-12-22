@@ -80,7 +80,7 @@ Relatório executivo, artigo científico, painel de indicadores, proposta comerc
 | Outras distribuições Linux | [`.AppImage`](https://github.com/DaniloLopes7/Rdarter/releases/download/v0.1.0/RDarter-0.1.0-linux-x86_64.AppImage), se o sistema permitir o isolamento de segurança do app |
 
 > [!IMPORTANT]
-> A 0.1 é uma versão beta. O instalador do Windows ainda não foi testado em um computador com Windows. Ele também não tem assinatura digital, então o sistema pode mostrar um aviso. Encontrou um problema? [Conte para nós](https://github.com/DaniloLopes7/Rdarter/issues).
+> A 0.1 é uma versão beta, testada no Ubuntu e no Windows. O instalador do Windows não tem assinatura digital, então o sistema pode mostrar um aviso ao abrir. Encontrou um problema? [Conte para nós](https://github.com/DaniloLopes7/Rdarter/issues).
 
 Você também precisa do [R](https://cran.r-project.org) com os pacotes `knitr`, `evaluate`, `callr` e `jsonlite`. Na primeira abertura, o RDarter confere o que falta e ajuda a instalar os pacotes.
 
