@@ -86,5 +86,7 @@ export async function criarConfiguracoes(dados: string, documentos: string, esco
     configuracoes, obter: () => atual,
     definirR: async (caminho: string) => { await atualizar(a => ({ ...a, r: { ...a.r, caminho } })); },
     recente: async (pasta: string) => { await atualizar(a => ({ ...a, recentes: [pasta, ...a.recentes.filter(p => p !== pasta)].slice(0, 30) })); },
+    /** Espera as gravações pedidas até agora. */
+    terminar: async () => { await fila; },
   };
 }

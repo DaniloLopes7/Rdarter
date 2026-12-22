@@ -14,12 +14,12 @@ No Ubuntu:
 ```bash
 sudo apt install r-base-core r-cran-knitr r-cran-evaluate r-cran-callr r-cran-jsonlite pandoc
 npm install
-npx install-electron
 ```
 
-O Ubuntu 24.04 e os mais novos impedem o Electron de `node_modules` de abrir com o isolamento de segurança (sandbox). Depois de cada `npm install`, libere o arquivo dele. Não use `--no-sandbox`.
+O Ubuntu 24.04 e os mais novos impedem o Electron de `node_modules` de abrir com o isolamento de segurança (sandbox). O `npm install` não baixa mais o programa do Electron, então baixe-o antes de liberar o arquivo `chrome-sandbox`. Repita os três comandos sempre que o Electron for reinstalado ou atualizado. Não use `--no-sandbox`.
 
 ```bash
+node node_modules/electron/install.js
 sudo chown root:root node_modules/electron/dist/chrome-sandbox
 sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
 ```

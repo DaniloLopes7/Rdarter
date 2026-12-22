@@ -59,7 +59,7 @@ function assinaturas(p: Projeto, limitePadrao: number) {
 }
 
 export async function criarDisco(d: Dependencias) {
-  const { configuracoes, obter, recente, definirR } = await criarConfiguracoes(d.dados, d.documentos, () => d.escolher('pasta'));
+  const { configuracoes, obter, recente, definirR, terminar: terminarConfiguracoes } = await criarConfiguracoes(d.dados, d.documentos, () => d.escolher('pasta'));
   const { elemento, listar: listarElementos } = criarElementos(d, obter);
   /** Pastas de onde a janela pode mostrar imagens. */
   const visiveis = new Set<string>();
@@ -477,6 +477,8 @@ export async function criarDisco(d: Dependencias) {
       for (const c of copias) c.parar.abort();
       await Promise.allSettled([...copias].map(c => c.fim));
       await fila;
+      // Por último: abrir ou criar um projeto também muda a lista de recentes.
+      await terminarConfiguracoes();
     },
   };
 }

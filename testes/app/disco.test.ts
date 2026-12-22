@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, readdir, stat, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -42,6 +43,14 @@ it('mudanças juntas na configuração não se perdem', async () => {
   const d = await iniciar();
   await Promise.all([d.definirR('/r/Rscript'), d.projeto.criar(projeto()), d.projeto.criar(projeto())]);
   expect(d.obter()).toMatchObject({ r: { caminho: '/r/Rscript' }, recentes: [expect.any(String), expect.any(String)] });
+});
+it('fechar logo depois de mudar a configuração espera a gravação', async () => {
+  const d = await iniciar(), c = d.obter();
+  void d.configuracoes.salvar({ ...c, execucao: { ...c.execucao, esperaSegundos: 5 } });
+  void d.configuracoes.salvar({ ...c, execucao: { ...c.execucao, esperaSegundos: 3, tempoLimitePadrao: 60 } });
+  await d.terminar();
+  // Leitura direta: o app encerra neste ponto, sem dar mais tempo ao disco.
+  expect(JSON.parse(readFileSync(join(d.dados, 'configuracoes.json'), 'utf8')).execucao).toMatchObject({ esperaSegundos: 3, tempoLimitePadrao: 60 });
 });
 it('recusa elemento com CSS inválido e mantém o anterior', async () => {
   const { elemento, obter } = await iniciar(), e = valor(await elemento.listar()).find(x => x.tipo === 'html')!;
