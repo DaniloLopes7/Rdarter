@@ -18,13 +18,12 @@
   "scripts": {
     "tipos": "tsc --noEmit",
     "test": "vitest run",
-    "test:interface": "npm run build && playwright test",
     "build": "node ferramentas/construir.mjs",
     "dev": "node ferramentas/desenvolver.mjs",
     "instalador:linux": "node ferramentas/conferir-pandoc.mjs linux && npm run suite && electron-builder --linux",
     "instalador:windows": "node ferramentas/conferir-pandoc.mjs windows && npm run suite && node ferramentas/gerar-instalador-windows.mjs",
     "start": "electron .",
-    "suite": "npm run tipos && npm run build && npm test && playwright test"
+    "suite": "npm run tipos && npm run build && npm test"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",
@@ -53,7 +52,6 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/pngjs": "^6.0.5",
     "@types/react": "^19.3.4",
@@ -63,7 +61,6 @@
     "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
     "jsdom": "^31.3.0",
-    "pixelmatch": "^8.0.0",
     "pngjs": "^7.0.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",

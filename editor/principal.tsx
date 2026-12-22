@@ -17,10 +17,8 @@ async function comecar() {
   if (import.meta.env.MODE !== 'production' && !window.rdarter) {
     const { criarPonteDeMemoria } = await import('./dev/ponte-de-memoria');
     usarPonte(criarPonteDeMemoria());
-    const { abrirTelaPedida } = await import('./dev/telas');
-    await iniciar();
-    await abrirTelaPedida(new URLSearchParams(location.search).get('tela'));
-  } else await iniciar();
+  }
+  await iniciar();
   clearTimeout(espera);
   raiz.removeAttribute('style');
   createRoot(raiz).render(<App />);

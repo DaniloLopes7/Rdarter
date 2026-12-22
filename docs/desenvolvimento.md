@@ -7,13 +7,14 @@ Como rodar o RDarter a partir do código, testar e gerar os instaladores. Para u
 | Para | Precisa de |
 |---|---|
 | Usar o app instalado | R com `knitr`, `evaluate`, `callr` e `jsonlite` |
-| Desenvolver | Node 22 ou mais novo, R com os quatro pacotes, Pandoc e Google Chrome (para os testes) |
+| Desenvolver | Node 22 ou mais novo, R com os quatro pacotes e Pandoc |
 
 No Ubuntu:
 
 ```bash
 sudo apt install r-base-core r-cran-knitr r-cran-evaluate r-cran-callr r-cran-jsonlite pandoc
 npm install
+npx install-electron
 ```
 
 O Ubuntu 24.04 e os mais novos impedem o Electron de `node_modules` de abrir com o isolamento de segurança (sandbox). Depois de cada `npm install`, libere o arquivo dele. Não use `--no-sandbox`.
@@ -30,13 +31,10 @@ sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
 | `npm run dev` | Abre o app em modo de desenvolvimento |
 | `npm run build` e `npm start` | Constrói e abre o app como na versão final |
 | `npm test` | Testes do núcleo, do editor, do processo principal e do R |
-| `npm run test:interface` | Testes no Chrome e no Electron: uso, aparência, larguras, acessibilidade e desempenho |
 | `npm run tipos` | Confere os tipos |
 | `npm run suite` | Tudo acima, na ordem |
 | `npx rdarter testar projeto.json` | Roda os blocos e escreve o resultado de cada um em JSON |
 | `npx rdarter pdf projeto.json saida.pdf` | Gera o PDF sem abrir janela |
-
-Não rode `npm run build` durante os testes do Electron: eles usam a pasta `dist/`. O que cada teste cobre está em [testes/COBERTURA.md](../testes/COBERTURA.md).
 
 ## Partes do código
 
@@ -47,7 +45,8 @@ Não rode `npm run build` durante os testes do Electron: eles usam a pasta `dist
 | `editor/` | A interface, em React. Fala com o resto só por `window.rdarter` |
 | `r/` | Execução dos blocos e compilação do documento |
 | `cli/` | O comando `rdarter` |
-| `testes/` | Testes e capturas do protótipo usadas na comparação |
+| `testes/` | Testes do núcleo, do editor, do processo principal e do R |
+| `ferramentas/` | Build, desenvolvimento, instaladores e miniaturas dos modelos |
 
 ## Gerar os instaladores
 

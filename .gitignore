@@ -1,9 +1,5 @@
 node_modules
 dist/
 instaladores/
-test-results/
-playwright-report/
-.worktrees/
 recursos/pandoc/
 *.log
-testes/**/.cache/
