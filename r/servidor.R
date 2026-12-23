@@ -24,15 +24,16 @@ abrir_sessao <- function() {
     f <- new.env(parent = baseenv())
     for (a in arquivos) source(a, local = f, encoding = "UTF-8")
     f$fotos <- list()
-    f$testar <- function(id, codigo, restaurar, pasta, medida, executar, colunas) {
+    f$testar <- function(id, codigo, restaurar, pasta, medida, executar, colunas, item) {
       # O ambiente global é um só, como no PDF: a função criada em um bloco enxerga o que vem depois.
       if (!is.null(restaurar)) {
-        foto <- fotos[[restaurar]]
+        # Vazio: antes do primeiro bloco não existe nada.
+        foto <- if (nzchar(restaurar)) fotos[[restaurar]] else list()
         if (is.null(foto)) return(list(semFoto = TRUE))
         rm(list = ls(globalenv(), all.names = TRUE), envir = globalenv())
         list2env(foto, envir = globalenv())
       }
-      r <- if (executar) rodar_bloco(codigo, globalenv(), pasta, id, medida, colunas) else
+      r <- if (item) rodar_item(codigo, globalenv(), pasta, id, medida) else if (executar) rodar_bloco(codigo, globalenv(), pasta, id, medida, colunas) else
         list(status = "ok", saida = list(), avisos = list(), erros = list(), graficos = list())
       fotos[[id]] <<- tryCatch(as.list(globalenv(), all.names = TRUE), error = function(e) NULL)
       r
@@ -41,7 +42,7 @@ abrir_sessao <- function() {
     assign(".rdarter", f, envir = attach(NULL, name = "rdarter"))
     f$preparar_r()
     NULL
-  }, list(file.path(aqui, c("grafico.R", "blocos.R")), getwd()))
+  }, list(file.path(aqui, c("grafico.R", "blocos.R", "ajudantes.R", "itens.R")), getwd()))
   s
 }
 encerrar_sessao <- function() invisible(sessao$kill_tree())
@@ -80,8 +81,10 @@ while (length(linha <- readLines(entrada, n = 1L, warn = FALSE)) == 1L) {
   usada <- TRUE
   perdida <- FALSE
   for (b in p$blocos) {
+    # Um item que roda sozinho continua da fotografia do bloco anterior a ele.
+    if (!is.null(b$depoisDe)) restaurar <- b$depoisDe
     sessao$call(function(...) as.environment("rdarter")$.rdarter$testar(...),
-      list(b$id, b$r, restaurar, p$pasta, as.numeric(b$medida), !identical(b$executar, FALSE), b$colunas))
+      list(b$id, b$r, restaurar, p$pasta, as.numeric(b$medida), !identical(b$executar, FALSE), b$colunas, isTRUE(b$item)))
     restaurar <- NULL
     r <- esperar(b$tempoLimite)
     perdida <- is.null(r) || !sessao$is_alive()

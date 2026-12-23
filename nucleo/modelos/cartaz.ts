@@ -34,8 +34,8 @@ export const cartaz = modelo('cartaz', 'Cartaz de evento', 'Cartaz, programa e m
     forma(azul, 18, 85, 174, 1),
     forma(azul, 18, 99, 130, 130, true),
     forma(azul, 153, 99, 39, 39, true),
-    forma(azul, 153, 143, 39, 39),
-    forma(azul, 153, 187, 39, 42),
+    forma(azul, 153, 144.5, 39, 39),
+    forma(azul, 153, 190, 39, 39),
     grafico(
       `par(bg="#10225d", mar=rep(0,4))
 plot.new()
@@ -50,9 +50,9 @@ for(i in 1:36){
       100,
       70,
     ),
-    linha('18', 38, rosa, 112, 153, 39, { alinhamento: 'center', negrito: true }),
-    linha('JUL', 24, rosa, 158, 153, 39, { alinhamento: 'center', negrito: true }),
-    linha('19h', 24, rosa, 204, 153, 39, { alinhamento: 'center' }),
+    linha('18', 40, rosa, 111, 153, 39, { alinhamento: 'center', negrito: true }),
+    linha('jul', 40, rosa, 156, 153, 39, { alinhamento: 'center', negrito: true }),
+    linha('19h', 40, rosa, 202, 153, 39, { alinhamento: 'center', negrito: true }),
     linha('Galpão da Lua    /    Entrada livre', 28, azul, 247, 18, 174, { negrito: true }),
     linha('Oficina de síntese às 19h e concerto às 21h. Leve fones.', 17, azul, 266),
   ], [
@@ -94,4 +94,5 @@ for(i in 1:36){
     ]),
     linha('Mapa ilustrativo de um lugar fictício.', 16, azul, 276),
   ]),
+  'Poppins',
 );

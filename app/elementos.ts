@@ -2,11 +2,12 @@ import { readFile, readdir, realpath, writeFile } from 'node:fs/promises';
 import { extname,basename } from 'node:path';
 import { camposDoHtml, limparCss, nomeDoElemento, problemaDoCss } from '../nucleo/elemento';
 import { ELEMENTOS_DO_APP } from '../nucleo/prontos';
+import { arquivoDoItem, itemDoArquivo } from '../nucleo/item';
 import { objeto, validarElemento } from '../nucleo/validar';
 import type { Configuracoes, Elemento } from '../nucleo/tipos';
 import type { ArquivoSolto, PonteRDarter, ResultadoDeImportacao } from '../nucleo/contrato';
 import type { Dependencias } from './projetos';
-import { caminhoSeguro, erroDe, Falha, gravar, responder } from './disco';
+import { caminhoSeguro, erroDe, Falha, gravar, nomeSeguro, responder } from './disco';
 import { tipoImagem } from './protocolo';
 
 export async function lerSolto(arquivo:string):Promise<ArquivoSolto>{
@@ -51,7 +52,7 @@ export function criarElementos(d:Dependencias,obter:()=>Configuracoes){
     const r=validarElemento(dado);
     if(!r.ok)throw new Falha(r.mensagem);
     const e=structuredClone(r.elemento);
-    const conteudo=e.tipo==='html'?e:e.bloco.tipo==='texto'?e.bloco:e.bloco.tipo==='elemento'?e.bloco.copia:null;
+    const conteudo=e.tipo==='html'?e:e.tipo==='funcao'?null:e.bloco.tipo==='texto'?e.bloco:e.bloco.tipo==='elemento'?e.bloco.copia:null;
     if(conteudo){
       if('css' in conteudo){
         // limparCss devolve vazio quando não consegue ler: gravar assim apagaria o estilo da pessoa.
@@ -90,7 +91,14 @@ export function criarElementos(d:Dependencias,obter:()=>Configuracoes){
     for(const f of lote){
       try{
         if(/\.css$/i.test(f.nome))continue;
-        if(htmls.includes(f)){
+        if(/\.r$/i.test(f.nome)){
+          const item=itemDoArquivo(texto(f),usados);
+          if(!item)throw Error('Não encontrei uma função neste arquivo.');
+          // Só roda depois que a pessoa vir o código.
+          const e=await salvar({...item,conferir:true},true);
+          usados.push(e.nome);
+          resposta.importados.push(e);
+        }else if(htmls.includes(f)){
           const separado=await d.separar(texto(f));
           await adicionar(f,{rotulo:separado.titulo??base(f),html:separado.html,css:[separado.css,...folhas.get(f)??[]].join('\n')});
         }else if(/\.json$/i.test(f.nome)){
@@ -115,6 +123,14 @@ export function criarElementos(d:Dependencias,obter:()=>Configuracoes){
       try{await d.lixeira(arquivo)}
       catch(e){throw new Falha('Não consegui mandar o elemento para a lixeira.',undefined,String(e))}
       return null;
+    }),
+    exportar:nome=>responder(async()=>{
+      const r=validarElemento(JSON.parse(await readFile(await destino(nome),'utf8')));
+      if(!r.ok||r.elemento.tipo!=='funcao')throw new Falha('Só itens feitos com uma função em R podem ser exportados.');
+      const arquivo=await d.escolherSaida?.(nomeSeguro(r.elemento.rotulo)+'.R');
+      if(!arquivo)return null;
+      await gravar(arquivo,arquivoDoItem(r.elemento));
+      return {arquivo};
     }),
     abrirPasta:()=>responder(async()=>{await d.abrirPasta(await pasta());return null}),
     importar:lote=>responder(async()=>{

@@ -1,5 +1,7 @@
 import { todosOsBlocos } from '../../nucleo/blocos';
-import type { Projeto, ResultadoDeBloco } from '../../nucleo/tipos';
+import { escapar } from '../../nucleo/elemento';
+import { SEM_FUNCAO, lerFuncao, valorDoAjuste } from '../../nucleo/item';
+import type { BlocoItem, Projeto, ResultadoDeBloco } from '../../nucleo/tipos';
 
 type Valor = (number | string)[];
 const numeros = (v: Valor | undefined): number[] => (v ?? []).map(Number);
@@ -22,10 +24,28 @@ export function graficoDeBarras(valores: number[]): string {
   return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%"><style>*{box-sizing:border-box}</style><foreignObject width="100%" height="100%">${caixa}</foreignObject></svg>`)}`;
 }
 
+/** Desenha ou escreve conforme o que a função chama. O resto do R fica por conta do R de verdade. */
+function rodarItem(b: BlocoItem): ResultadoDeBloco {
+  const r: ResultadoDeBloco = { status: 'ok', saida: [], avisos: [], erros: [], graficos: [] }, f = lerFuncao(b.r);
+  const falhar = (mensagem: string): ResultadoDeBloco => ({ ...r, status: 'erro', erros: [{ mensagem, linha: 0 }] });
+  if (!f) return falhar(SEM_FUNCAO);
+  const v = Object.fromEntries(f.ajustes.map(a => [a.nome, String(valorDoAjuste(a, b.valores))])), falta = f.ajustes.find(a => a.tipo === 'variavel' && !v[a.nome]);
+  if (falta) return falhar(`Escolha no painel a variável do ajuste “${falta.rotulo}”.`);
+  const erro = /\bstop\("([^"]*)"/.exec(b.r);
+  if (erro) return falhar(erro[1]!);
+  const textos = f.ajustes.filter(a => a.tipo === 'texto').map(a => v[a.nome]!), cor = f.ajustes.find(a => a.tipo === 'cor');
+  if (/\bdata\.frame\(/.test(b.r)) return { ...r, partes: [{ tipo: 'tabela', linhas: [['Coluna', 'Média'], ['mpg', '20.1']], numericas: [false, true] }] };
+  if (/\bcaixa\(/.test(b.r)) return { ...r, partes: [{ tipo: 'html', html: `<div class="caixa">${textos.map(t => `<p>${escapar(t)}</p>`).join('')}</div>`, css: `.caixa { padding: 14px 18px; border: 1px solid ${cor ? v[cor.nome] : '#1f5fbf'}; border-radius: 10px; }` }] };
+  if (!/\b(plot|polygon|lines|barplot|segments)\(/.test(b.r)) return { ...r, partes: [{ tipo: 'texto', paragrafos: [textos.join(' ') || 'Texto do item'] }] };
+  const n = 3 + Number(v['sorteio'] ?? 1) % 5, linhas = Array.from({ length: n }, (_, i) => `<path d="M0 ${20 + i * 20}q40-${10 + i * 4} 80 0t80 0" fill="none" stroke="${escapar(cor ? v[cor.nome]! : '#17181a')}" stroke-width="2"/>`);
+  return { ...r, graficos: [`data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 160 100">${linhas.join('')}</svg>`)}`] };
+}
+
 /** R de mentira, com o mesmo ambiente do protótipo: contas, vetores, algumas funções e `barplot`. */
 export function rodarR(projeto: Projeto): Record<string, ResultadoDeBloco> {
   const ambiente = new Map<string, Valor>([['pi', [Math.PI]]]), resultados: Record<string, ResultadoDeBloco> = {};
   for (const b of todosOsBlocos(projeto)) {
+    if (b.tipo === 'item') { resultados[b.id] = rodarItem(b); continue; }
     if (b.tipo !== 'codigo' || b.executar === false) continue;
     const r: ResultadoDeBloco = { status: 'ok', saida: [], avisos: [], erros: [], graficos: [] };
     b.r.split('\n').forEach((linha, i) => {

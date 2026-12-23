@@ -23,7 +23,7 @@ estrela(36,50,24,5,preto)
 polygon(c(0,x,210),c(297,253-.12*x+runif(length(x),-3,3),297),col="white",border=NA)`;
 
 const faixa = (fundo: string, cor: string, tamanho: number, graus: number) =>
-  `font:700 ${tamanho}px/1.25 Inter;letter-spacing:-.06em;background:${fundo};color:${cor};text-align:center;transform:rotate(${graus}deg);`;
+  `font:700 ${tamanho}px/1.25 "Oswald",sans-serif;letter-spacing:-.015em;background:${fundo};color:${cor};text-align:center;transform:rotate(${graus}deg);`;
 const programa = `set.seed(8)
 polygon(c(0,210,210,0),c(0,0,48,66),col="#ef182a",border=NA)
 g <- expand.grid(x=seq(0,210,3),y=seq(0,64,3))
@@ -70,7 +70,7 @@ export const recorte = modelo('recorte', 'Recorte pop', 'Cartaz, programa e mate
       85,
       7,
       117,
-      'font:700 19px/2 Inter;color:white;background:black;text-align:center;transform:rotate(4deg);',
+      'font:700 19px/2 "Oswald",sans-serif;color:white;background:black;text-align:center;transform:rotate(4deg);',
       5,
     ),
     letreiro(
@@ -78,7 +78,7 @@ export const recorte = modelo('recorte', 'Recorte pop', 'Cartaz, programa e mate
       6,
       45,
       196,
-      'font:700 180px/1 Inter;letter-spacing:-.08em;background:white;color:black;text-align:center;transform:rotate(-9deg);',
+      'font:700 180px/1 "Oswald",sans-serif;letter-spacing:-.01em;background:white;color:black;text-align:center;transform:rotate(-9deg);',
       16,
     ),
     letreiro(
@@ -86,7 +86,7 @@ export const recorte = modelo('recorte', 'Recorte pop', 'Cartaz, programa e mate
       23,
       113,
       40,
-      'font:700 76px/1.3 Inter;text-align:center;background:black;color:white;transform:rotate(14deg);',
+      'font:700 76px/1.3 "Oswald",sans-serif;text-align:center;background:black;color:white;transform:rotate(14deg);',
       5,
     ),
     letreiro(
@@ -94,7 +94,7 @@ export const recorte = modelo('recorte', 'Recorte pop', 'Cartaz, programa e mate
       49,
       116,
       156,
-      'font:700 164px/1 Inter;letter-spacing:-.07em;text-align:center;background:#bc0017;color:white;transform:rotate(7deg);',
+      'font:700 164px/1 "Oswald",sans-serif;letter-spacing:.005em;text-align:center;background:#bc0017;color:white;transform:rotate(7deg);',
       11,
     ),
     letreiro(
@@ -102,7 +102,7 @@ export const recorte = modelo('recorte', 'Recorte pop', 'Cartaz, programa e mate
       7,
       201,
       120,
-      'font:700 34px/1.5 Inter;color:black;background:white;text-align:center;transform:rotate(-6deg);',
+      'font:700 34px/1.5 "Oswald",sans-serif;color:black;background:white;text-align:center;transform:rotate(-6deg);',
       7,
     ),
     linha('Traga revistas e uma tesoura.', 29, tinta, 258, 15, 180, { negrito: true }),
@@ -135,4 +135,5 @@ export const recorte = modelo('recorte', 'Recorte pop', 'Cartaz, programa e mate
     grafico(meioTom, 15, 164, 180, 98),
     linha('Conta o material principal de cada trabalho. Dados fictícios.', 17, tinta, 270, 15, 180),
   ]),
+  'Work Sans',
 );

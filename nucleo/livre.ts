@@ -1,5 +1,5 @@
 import type { Bloco, Projeto, Secao } from './tipos';
-import { acharBloco, soLivre } from './blocos';
+import { acharBloco, rodaR, soLivre } from './blocos';
 import { type Caixa, type Medidas, arredondar, dimensoes, areaLivre, medir } from './geometria';
 export * from './geometria';
 export function alterarSecao(p: Projeto, id: string, f: (s: Secao) => Secao): Projeto {
@@ -94,12 +94,12 @@ export function mudarCamada(p: Projeto, ids: string[], para: 'frente' | 'tras') 
 }
 function rodar(p: Projeto, id: string, d: number) {
   const alvo = acharBloco(p, id);
-  if (!alvo || alvo.bloco.tipo !== 'codigo') return { ...p };
+  if (!alvo || !rodaR(alvo.bloco)) return { ...p };
   return alterarSecao(p, alvo.secao.id, (s) => {
     const blocos = s.blocos.slice(),
       i = alvo.indice;
     let j = i + d;
-    while (blocos[j] && blocos[j]!.tipo !== 'codigo') j += d;
+    while (blocos[j] && !rodaR(blocos[j]!)) j += d;
     if (blocos[j]) [blocos[i], blocos[j]] = [blocos[j]!, blocos[i]!];
     return { ...s, blocos };
   });

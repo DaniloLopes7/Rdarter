@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
-import { TEMAS, contraste, coresUsadas, textoLegivel } from '../../nucleo/cor';
+import { TEMAS, contraste, corParaHex, coresUsadas, lerCor, textoLegivel } from '../../nucleo/cor';
 import { acharBloco, aplicarEstilo, soLivre } from '../../nucleo/blocos';
-import { COR_DAS_FOLHAS } from '../../nucleo/folhas';
+import { lerFuncao, valorDoAjuste } from '../../nucleo/item';
 import { lerPropriedade, limparCss, mudarPropriedades } from '../../nucleo/elemento';
 import { trocarBloco } from '../../nucleo/secoes';
-import type { Bloco, Projeto } from '../../nucleo/tipos';
+import type { Bloco, Projeto, ValorDeAjuste } from '../../nucleo/tipos';
 import { arrastarDocumento, cancelarArraste, mudarDocumento, terminarArraste, usarDocumento } from '../estado/documento';
 import { usarInterface, type SeletorAberto } from '../estado/interface';
 import { arrastarRascunho, cancelarArrasteDoRascunho, mudarRascunho, terminarArrasteDoRascunho, usarRascunho, type Rascunho } from '../estado/rascunho';
@@ -42,7 +42,7 @@ export function pintarCss(css: string, alvo: Alvo, e: Escolha): string {
 
 export function coresDoBloco(b: Bloco) {
   const tema = TEMAS[b.estilo?.tema ?? 'branco'];
-  return { fundo: b.estilo?.fundo ?? tema.fundo, texto: b.estilo?.cor ?? (b.tipo === 'folhas' ? COR_DAS_FOLHAS : tema.texto) };
+  return { fundo: b.estilo?.fundo ?? tema.fundo, texto: b.estilo?.cor ?? tema.texto };
 }
 export function pintarBloco(b: Bloco, alvo: Alvo, e: Escolha): Bloco {
   if (alvo === 'texto') return aplicarEstilo(b, { cor: e.valor });
@@ -64,9 +64,15 @@ export const pintarFolha = (p: Projeto, secao: string | undefined, fundo: string
   return secao ? { ...p, secoes: p.secoes.map(s => s.id === secao ? trocar(s) : s) } : { ...p, pagina: trocar(p.pagina) };
 };
 
+/** Hexadecimal, com a transparência no fim: é o que as funções de cor do R leem. */
+export const corParaR = (valor: string) => { const c = lerCor(valor); return !c ? valor : corParaHex(c) + (c.a >= 0.995 ? '' : Math.round(c.a * 255).toString(16).padStart(2, '0')); };
+type Valores = Readonly<Record<string, ValorDeAjuste>>;
+const semValor = (valores: Valores, nome: string) => Object.fromEntries(Object.entries(valores).filter(([k]) => k !== nome));
+
 /** `null` quando o bloco deixou de existir. */
-export function usarOrigem({ alvo, onde, secao }: SeletorAberto): Origem | null {
-  const css = usarRascunho(s => onde === 'elemento' ? s.rascunho.css : ''), projeto = usarDocumento(s => onde === 'elemento' ? null : s.projeto), original = usarRascunho(s => onde === 'elemento' ? s.passado[0]?.css ?? s.rascunho.css : ''), id = usarInterface(s => s.selecao[0]);
+export function usarOrigem({ alvo, onde, secao, ajuste, doRascunho }: SeletorAberto): Origem | null {
+  const rascunho = usarRascunho(s => doRascunho ? s.rascunho : null);
+  const css = usarRascunho(s => onde === 'elemento' ? s.rascunho.css : ''), projeto = usarDocumento(s => onde === 'elemento' || doRascunho ? null : s.projeto), original = usarRascunho(s => onde === 'elemento' ? s.passado[0]?.css ?? s.rascunho.css : ''), id = usarInterface(s => s.selecao[0]);
   return useMemo(() => {
     const titulo = alvo === 'texto' ? 'Cor do texto' : 'Cor de fundo';
     if (onde === 'elemento') {
@@ -91,13 +97,26 @@ export function usarOrigem({ alvo, onde, secao }: SeletorAberto): Origem | null 
       };
     }
     const bloco = projeto && id ? acharBloco(projeto, id)?.bloco : null;
+    if (onde === 'ajuste') {
+      const fonte = doRascunho ? rascunho : bloco?.tipo === 'item' ? bloco : null, a = fonte && lerFuncao(fonte.r)?.ajustes.find(x => x.nome === ajuste);
+      if (!fonte || !ajuste || a?.tipo !== 'cor') return null;
+      const { valores } = fonte, cor = String(valorDoAjuste(a, valores));
+      const f = (g: (v: Valores) => Valores) => (p: Projeto) => trocarBloco(p, id!, b => b.tipo === 'item' ? { ...b, valores: g(b.valores) } : b), por = (e: Escolha) => (v: Valores) => ({ ...v, [ajuste]: corParaR(e.valor) });
+      return {
+        fundo: cor, texto: cor, titulo: a.rotulo, tituloDasUsadas: 'Neste documento', usadas: projeto ? coresUsadas(projeto) : [], comLeitura: false,
+        ...(doRascunho
+          ? { mudar: (e: Escolha) => mudarRascunho(r => ({ valores: por(e)(r.valores) }), `valor:${ajuste}`), arrastar: (e: Escolha) => arrastarRascunho(r => ({ valores: por(e)(r.valores) })), terminar: terminarArrasteDoRascunho, cancelar: cancelarArrasteDoRascunho }
+          : { mudar: (e: Escolha) => mudarDocumento(f(por(e)), `${id}:valor:${ajuste}`), arrastar: (e: Escolha) => arrastarDocumento(f(por(e))), terminar: terminarArraste, cancelar: cancelarArraste }),
+        redefinir: cor === a.padrao ? null : () => doRascunho ? mudarRascunho(r => ({ valores: semValor(r.valores, ajuste) })) : mudarDocumento(f(v => semValor(v, ajuste))),
+      };
+    }
     if (!projeto || !id || !bloco) return null;
     const f = (e: Escolha) => (p: Projeto) => trocarBloco(p, id, b => pintarBloco(b, alvo, e)), contorno = alvo === 'texto' && (bloco.tipo === 'forma' || bloco.tipo === 'imagem');
     return {
-      ...coresDoBloco(bloco), titulo: contorno ? 'Cor do contorno' : bloco.tipo === 'folhas' ? 'Cor das folhas' : bloco.tipo === 'forma' ? 'Cor da forma' : titulo,
+      ...coresDoBloco(bloco), titulo: contorno ? 'Cor do contorno' : bloco.tipo === 'forma' ? 'Cor da forma' : titulo,
       tituloDasUsadas: 'Neste documento', usadas: coresUsadas(projeto), comLeitura: !soLivre(bloco.tipo) && !contorno,
       mudar: e => mudarDocumento(f(e), `${id}:cor:${alvo}`), arrastar: e => arrastarDocumento(f(e)), terminar: terminarArraste, cancelar: cancelarArraste,
       redefinir: bloco.estilo?.[alvo === 'fundo' ? 'fundo' : 'cor'] === undefined ? null : () => mudarDocumento(p => trocarBloco(p, id, b => semCorPropria(b, alvo))),
     };
-  }, [alvo, onde, secao, css, original, projeto, id]);
+  }, [alvo, onde, secao, css, original, projeto, id, ajuste, doRascunho, rascunho]);
 }

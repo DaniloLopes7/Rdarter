@@ -1,6 +1,6 @@
 import { memo, useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import { useDroppable } from '@dnd-kit/core';
-import { areaLivre, dimensoes } from '../../nucleo/livre';
+import { areaLivre, dimensoes, temRodape } from '../../nucleo/livre';
 import type { Secao } from '../../nucleo/tipos';
 import { classes } from '../comum/classes';
 import { usarDocumento } from '../estado/documento';
@@ -36,7 +36,7 @@ export const PaginaLivre = memo(function PaginaLivre({ secao, indice, total }: {
 
   const papel = useMemo(() => dimensoes(pagina), [pagina]), util = areaLivre(pagina, secao).altura, pxPorMm = largura / papel.largura;
   const emCamadas = useMemo(() => [...secao.blocos].sort((a, b) => (a.camada ?? 0) - (b.camada ?? 0)), [secao.blocos]);
-  const rodape = secao.rodape === false ? null : pagina.rodape, { margemVertical: v, margemLateral: l } = pagina;
+  const rodape = temRodape(pagina, secao) ? pagina.rodape : null, { margemVertical: v, margemLateral: l } = pagina;
   const esquerda = rodape && [rodape.titulo && titulo, rodape.data && new Date().toLocaleDateString('pt-BR')].filter(Boolean).join(', ');
   return (
     <div

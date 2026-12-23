@@ -22,10 +22,10 @@ const ponte:PonteRDarter = {
   },
   elemento:{
     listar:chamar('elemento:listar'), salvar:chamar('elemento:salvar'), excluir:chamar('elemento:excluir'),
-    importar:chamar('elemento:importar'), abrirPasta:chamar('elemento:abrirPasta'),
+    importar:chamar('elemento:importar'), abrirPasta:chamar('elemento:abrirPasta'), exportar:chamar('elemento:exportar'),
   },
   r:{
-    situacao:chamar('r:situacao'), testar:chamar('r:testar'), cancelar:chamar('r:cancelar'),
+    situacao:chamar('r:situacao'), testar:chamar('r:testar'), cancelar:chamar('r:cancelar'), experimentar:chamar('r:experimentar'),
     aoMudarSituacao:f=>ouvir(eventos.situacao,f), aoReceberResultado:f=>ouvir(eventos.resultado,f),
   },
   pdf:{

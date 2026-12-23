@@ -4,12 +4,14 @@ import type { Elemento } from '../../nucleo/tipos';
 import type { NomeDeIcone } from '../comum/Icone';
 import { ItemDaLista } from '../comum/ItemDaLista';
 import { inserirElemento } from '../estado/acoes';
+import { iconeDoItem } from '../elementos/icones-de-item';
 import type { Arraste } from '../pagina/arraste';
 import { abrirMenuDoElemento } from '../janelas/abrirMenuDoElemento';
 
 /** Código que desenha um gráfico mostra o ícone de gráfico, como o elemento "Gráfico de barras" que vem com o app. */
 export function iconeDoElemento(e: Elemento): NomeDeIcone {
   if (e.tipo === 'html') return 'elemento';
+  if (e.tipo === 'funcao') return iconeDoItem(e.icone);
   if (e.bloco.tipo === 'codigo') return /\b(barplot|plot|hist|boxplot|pie|curve|ggplot)\s*\(/.test(e.bloco.r) ? 'grafico' : 'codigo';
   return e.bloco.tipo === 'texto' && e.bloco.estilo?.negrito ? 'titulo' : e.bloco.tipo;
 }

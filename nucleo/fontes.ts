@@ -79,6 +79,8 @@ export function fontesUsadas(p: Projeto): FonteDoApp[] {
     if (b.estilo?.fonte) nomes.add(b.estilo.fonte);
     if (b.tipo === 'codigo' && b.aparencia === 'cartao') nomes.add('Hanken Grotesk');
     if (b.tipo === 'texto' && b.html.includes('<code')) nomes.add('JetBrains Mono');
+    // A função pode pedir a letra no estilo de uma caixa ou receber o nome dela em um ajuste.
+    if (b.tipo === 'item') css += b.r + Object.values(b.valores).join();
     if (b.tipo === 'elemento') css += (b.copia?.css ?? '') + (b.copia?.html ?? '');
   }
   return FONTES_DO_APP.filter((f) => nomes.has(f.nome) || css.includes(f.nome));

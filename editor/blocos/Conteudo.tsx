@@ -4,10 +4,10 @@ import { classes } from '../comum/classes';
 import './blocos.css';
 import { CartaoDeCodigo } from './CartaoDeCodigo';
 import { Codigo } from './Codigo';
-import { DesenhoDeFolhas } from './DesenhoDeFolhas';
 import { Elemento } from './Elemento';
 import { Forma } from './Forma';
 import { Imagem } from './Imagem';
+import { Item } from './Item';
 import { Tabela } from './Tabela';
 import { guardarEntrada } from './entrada';
 import { Texto } from './Texto';
@@ -28,7 +28,6 @@ interface Props {
 export const Conteudo = memo(function Conteudo({ bloco, ativo = false, ref }: Props) {
   const estilo = useMemo(() => estiloDaCaixa(bloco), [bloco]), livre = !!bloco.moldura;
   if (bloco.tipo === 'forma') return <Forma bloco={bloco} />;
-  if (bloco.tipo === 'folhas') return <DesenhoDeFolhas bloco={bloco} />;
   if (bloco.tipo === 'codigo' && bloco.aparencia && !ativo) return <div ref={ref} id={`conteudo-${bloco.id}`} className={classes('rd-caixa', livre && 'rd-caixa--livre')} style={bloco.escala && bloco.escala < 1 ? { zoom: bloco.escala } : undefined}><CartaoDeCodigo bloco={bloco} /></div>;
   const noRecuo = ({ target, currentTarget: caixa, clientX, clientY }: MouseEvent) => {
     const dentro = caixa.firstElementChild;
@@ -42,7 +41,8 @@ export const Conteudo = memo(function Conteudo({ bloco, ativo = false, ref }: Pr
         : bloco.tipo === 'codigo' ? <Codigo bloco={bloco} ativo={ativo} />
           : bloco.tipo === 'tabela' ? <Tabela bloco={bloco} ativo={ativo} />
             : bloco.tipo === 'imagem' ? <Imagem bloco={bloco} />
-              : <Elemento bloco={bloco} preencherMoldura={livre && !bloco.moldura!.alturaAutomatica} />}
+              : bloco.tipo === 'item' ? <Item bloco={bloco} ativo={ativo} />
+                : <Elemento bloco={bloco} preencherMoldura={livre && !bloco.moldura!.alturaAutomatica} />}
     </div>
   );
 });

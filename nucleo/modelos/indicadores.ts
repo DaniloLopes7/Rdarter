@@ -1,11 +1,12 @@
 import { edicao, em, forma, grafico, linha, modelo, tabelaDe } from './comum';
 
 const azul = '#123c85',
-  tinta = '#172943';
+  tinta = '#172943',
+  claro = '#cfdff8';
 const cabeca = (titulo: string, detalhe: string) => [
-  forma('#eef4fc', 0, 0, 297, 30),
-  linha(titulo, 32, tinta, 9, 14, 160, { negrito: true }),
-  linha('Rede de bicicletas    /    ' + detalhe, 15, azul, 12, 160, 123, { alinhamento: 'right' }),
+  forma(azul, 0, 0, 297, 30),
+  linha(titulo, 32, '#ffffff', 9, 14, 160, { negrito: true }),
+  linha(detalhe, 15, claro, 12, 160, 123, { alinhamento: 'right' }),
 ];
 const horarios = `par(bg="white",mar=rep(0,4))
 m <- rbind(c(1080,540,1260,720),c(600,660,600,540),c(480,720,780,420),c(240,480,300,180))
@@ -40,12 +41,12 @@ export const indicadores = modelo(
   'Profissionais',
   () => {
     const p = edicao('Rede de bicicletas', [
-      forma('#eef4fc', 0, 0, 297, 66),
-      linha('Rede de bicicletas', 32, tinta, 10, 14, 160, { negrito: true }),
-      linha('Junho de 2026    /    Dados fictícios', 15, azul, 13, 185, 98, { alinhamento: 'right' }),
+      forma(azul, 0, 0, 297, 66),
+      linha('Rede de bicicletas', 32, '#ffffff', 10, 14, 160, { negrito: true }),
+      linha('Junho de 2026, dados fictícios', 15, claro, 13, 185, 98, { alinhamento: 'right' }),
       ...['9.600', '320', '18 min', '96%'].flatMap((v, i) => [
-        linha(v, 36, azul, 31, 14 + i * 68, 62, { negrito: true }),
-        linha(['Viagens', 'Média diária', 'Tempo médio', 'Frota ativa'][i]!, 15, tinta, 47, 14 + i * 68, 62),
+        linha(v, 44, '#ffffff', 28.5, 14 + i * 68, 62, { negrito: true }),
+        linha(['Viagens', 'Média diária', 'Tempo médio', 'Frota ativa'][i]!, 15, claro, 47, 14 + i * 68, 62),
       ]),
       linha('Viagens por mês', 20, tinta, 71, 14, 141, { negrito: true }),
       linha('Estações em junho', 20, tinta, 71, 169, 114, { negrito: true }),
@@ -98,7 +99,7 @@ text(1:6,5660,c("Jan","Fev","Mar","Abr","Mai","Jun"),col="#172943")`,
         'O Cais enche no fim da tarde. São 1.260 viagens entre 14h e 18h.',
         'A Feira inverte o padrão e tem o pico das 10h às 14h.',
         'A Praça é a mais estável. Pode servir de reserva para as outras.',
-      ].map((t, i) => linha(t, 17, tinta, 54 + i * 33, 206, 77, { entrelinha: 1.45 })),
+      ].flatMap((t, i) => [forma('#c6d5ee', 206, 51 + i * 34.5, 77, 0.3), linha(t, 17, tinta, 55 + i * 34.5, 206, 77, { entrelinha: 1.45 })]),
       forma(azul, 14, 164, 269, 0.5),
       linha('Remanejar às 13h', 20, azul, 171, 14, 65, { negrito: true }),
       linha(
@@ -134,4 +135,5 @@ text(1:6,5660,c("Jan","Fev","Mar","Abr","Mai","Jun"),col="#172943")`,
     p.pagina.orientacao = 'paisagem';
     return p;
   },
+  'IBM Plex Sans',
 );

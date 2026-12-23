@@ -40,6 +40,11 @@ export async function abrirSessao() {
       terminar = fim;
       sessao.testar({ pedido: ++pedido, pasta, projeto, desde });
     }),
+    testarSo: (projeto: Projeto, so: string[]) => new Promise<Fim>(fim => {
+      resultados = {};
+      terminar = fim;
+      sessao.testar({ pedido: ++pedido, pasta, projeto, so });
+    }),
   };
 }
 export async function testarUmaVez(projeto: Projeto) {

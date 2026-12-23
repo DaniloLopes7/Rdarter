@@ -17,7 +17,7 @@ const MINIMO = { largura: 1024, altura: 640 };
 const IMAGENS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'];
 const ESCOLHAS: Record<Escolha | 'r', OpenDialogOptions> = {
   projeto: { title: 'Abrir arquivo', properties: ['openFile'], filters: [{ name: 'Projeto ou documento com R', extensions: ['json', 'R', 'r', 'Rmd', 'rmd', 'qmd'] }] },
-  elementos: { title: 'Importar elementos', properties: ['openFile', 'multiSelections'], filters: [{ name: 'HTML, CSS, JSON e imagens', extensions: ['html', 'htm', 'css', 'json', ...IMAGENS] }] },
+  elementos: { title: 'Importar elementos', properties: ['openFile', 'multiSelections'], filters: [{ name: 'HTML, CSS, JSON, R e imagens', extensions: ['html', 'htm', 'css', 'json', 'R', 'r', ...IMAGENS] }] },
   imagem: { title: 'Escolher imagem', properties: ['openFile'], filters: [{ name: 'Imagens', extensions: IMAGENS }] },
   pasta: { title: 'Escolher pasta', properties: ['openDirectory', 'createDirectory'] },
   fonte: { title: 'Importar fonte', properties: ['openFile'], filters: [{ name: 'Fontes', extensions: ['ttf', 'otf', 'woff', 'woff2'] }] },
@@ -42,7 +42,8 @@ export async function abrirApp() {
   const curta = (pasta: string) => pastaCurta(pasta, app.getPath('home'));
   const disco = await criarDisco({
     pastaCurta: curta, arquivoDaFonte: (f, peso, italico) => arquivoDaFonte(raiz, f, peso, italico),
-    dados: app.getPath('userData'), documentos: app.getPath('documents'), estilo: join(raiz, 'estilos/documento.css'),
+    dados: app.getPath('userData'), documentos: app.getPath('documents'), estilo: join(raiz, 'estilos/documento.css'), ajudantes: foraDoPacote(join(raiz, 'r/ajudantes.R')),
+    escolherSaida: async nome => { if (!janela) return null; const r = await dialog.showSaveDialog(janela, { title: 'Exportar item', defaultPath: join(app.getPath('documents'), nome), filters: [{ name: 'Função em R', extensions: ['R'] }] }); return r.canceled ? null : r.filePath; },
     lixeira: caminho => shell.trashItem(caminho), escolher, limpar, separar,
     abrirPasta: async caminho => { const erro = await shell.openPath(caminho); if (erro) throw Error(erro); },
   });
@@ -50,7 +51,7 @@ export async function abrirApp() {
     verificar: criarVerificador(join(app.getPath('userData'), 'ambiente.json')), servidor: foraDoPacote(join(raiz, 'r/servidor.R')), versao: app.getVersion(),
     salvo: async () => disco.obter().r.caminho, definirR: disco.definirR, escolher: async () => (await escolher('r'))[0] ?? null,
     autorizar: pasta => disco.exigir(pasta, true), ler: disco.lerResultados, guardar: disco.guardarResultados,
-    tempo: async () => disco.obter().execucao.tempoLimitePadrao,
+    tempo: async () => disco.obter().execucao.tempoLimitePadrao, lugarDeExperimentar: disco.lugarDeExperimentar,
     emitir: e => enviar(eventos.resultado, e), situacao: s => enviar(eventos.situacao, s), instalar: e => enviar(eventos.instalacao, e),
   });
   const { cancelarTudo, executar: _executar, ...pdf } = criarPdf({

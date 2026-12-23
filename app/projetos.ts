@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { constants, copyFile, lstat, mkdir, readFile, readdir, realpath, rm, stat, unlink } from 'node:fs/promises';
 import { basename, dirname, extname, isAbsolute, join, relative, sep } from 'node:path';
-import { todosOsBlocos } from '../nucleo/blocos';
+import { rodaR, todosOsBlocos } from '../nucleo/blocos';
+import { codigoDoItem, medidaDoItem } from '../nucleo/item';
 import {
   enderecoDeArquivo, type ArquivoSolto, type EscolhaDeAbertura, type PonteRDarter, type ProjetoAberto,
   type DestinoDoArquivo, type ResumoDeProjeto, type SugestaoDeDestino, type TentativaDeAbrir,
@@ -27,6 +28,10 @@ export interface Dependencias {
   documentos: string;
   /** Estilo que acompanha o .qmd exportado. */
   estilo?: string;
+  /** r/ajudantes.R, que vai dentro do .qmd quando o documento tem itens. */
+  ajudantes?: string;
+  /** Pergunta onde gravar um arquivo novo. `null`: a pessoa desistiu. */
+  escolherSaida?(nome: string): Promise<string | null>;
   /** Arquivo de uma fonte do app, no disco. */
   arquivoDaFonte?(f: FonteDoApp, peso: number, italico: boolean): string;
   lixeira(caminho: string): Promise<void>;
@@ -43,7 +48,7 @@ type Resultados = Record<string, ResultadoDeBloco>;
 const CINCO_MINUTOS = 300_000, VERSOES = 10;
 const impressaoDigital = (dados: string | Buffer) => createHash('sha256').update(dados).digest('hex');
 const NAO_E_PROJETO = 'Este arquivo não é um projeto do RDarter';
-const codigosDe = (p: Projeto) => todosOsBlocos(p).filter(b => b.tipo === 'codigo');
+const codigosDe = (p: Projeto) => todosOsBlocos(p).filter(rodaR);
 const existe = (caminho: string) => lstat(caminho).then(() => true, () => false);
 
 /** Os projetos guardados dentro desta pasta, sem seguir atalhos. */
@@ -60,6 +65,8 @@ async function projetoDentro(pasta: string): Promise<string | null> {
 function assinaturas(p: Projeto, limitePadrao: number) {
   let anterior = '';
   return codigosDe(p).map(b => {
+    // O item depende do que veio antes, mas nada depende dele.
+    if (b.tipo === 'item') return { id: b.id, assinatura: impressaoDigital(JSON.stringify([anterior, b.id, codigoDoItem(b, p.pagina), medidaDoItem(b, p.pagina)])), limite: limitePadrao };
     anterior = impressaoDigital(JSON.stringify([anterior, b.id, b.r, b.executar !== false]));
     return { id: b.id, assinatura: anterior, limite: b.tempoLimite ?? limitePadrao };
   });
@@ -146,7 +153,7 @@ export async function criarDisco(d: Dependencias) {
         const item = Object.hasOwn(salvo.blocos, id) ? salvo.blocos[id] : undefined;
         if (!objeto(item) || item.assinatura !== assinatura || !objeto(item.resultado) || !Array.isArray(item.resultado.graficos)) continue;
         if (item.resultado.status === 'tempo' && item.limite !== limite) continue;
-        const graficos = item.resultado.graficos.filter(g => typeof g === 'string' && /^[\w-]+\.png$/.test(g))
+        const graficos = item.resultado.graficos.filter(g => typeof g === 'string' && /^[\w-]+\.(?:png|svg)$/.test(g))
           .map(g => enderecoDeArquivo(pasta, '.rdarter/figuras/' + g) + versao);
         const pronto = { [id]: { ...item.resultado, graficos } };
         if (validarResultados(pronto)) Object.assign(validos, pronto);
@@ -172,7 +179,7 @@ export async function criarDisco(d: Dependencias) {
     return {
       pasta, projeto, resultados, titulo: projeto.titulo, paginas: projeto.secoes.length, blocosR: codigos.length,
       erros: Object.values(resultados).filter(r => r.status !== 'ok').length,
-      testado: codigos.every(b => b.executar === false || resultados[b.id]),
+      testado: codigos.every(b => (b.tipo === 'codigo' && b.executar === false) || resultados[b.id]),
       editadoEm: (await stat(join(pasta, 'projeto.json'))).mtime.toISOString(),
     };
   }
@@ -431,7 +438,7 @@ export async function criarDisco(d: Dependencias) {
         await copyFile(origem, join(destino, relativo), constants.COPYFILE_EXCL).catch(e => { if (!erroDe(e, 'EEXIST')) throw e; });
       }
       if (d.estilo) await gravar(join(destino, 'documento.css'), await fontesParaLevar(projeto, destino) + await readFile(d.estilo, 'utf8'));
-      const texto = projetoParaQmd(projeto, {});
+      const texto = projetoParaQmd(projeto, {}, d.ajudantes ? await readFile(d.ajudantes, 'utf8') : '');
       await gravar(arquivo, d.estilo ? texto.replace('\n---\n', '\nformat:\n  html:\n    css: documento.css\n---\n') : texto);
     } catch (e) { await rm(destino, { recursive: true, force: true }); throw e; }
     exportados.add(arquivo);
@@ -542,6 +549,14 @@ export async function criarDisco(d: Dependencias) {
     projeto, elemento, modelo, configuracoes, sugerirDestino, escolherPasta, resolverDestino, exportarQmd, obter, definirR, exigir, garantirFiguras, listarElementos, lerResultados, guardarResultados, destinoPdf, registrarPdf,
     servir: (endereco: string) => servirImagem(endereco, visiveis),
     exportado: (arquivo: string) => exportados.has(arquivo),
+    /** Onde a tela "Criar item" roda a função, fora de qualquer documento. */
+    async lugarDeExperimentar() {
+      await mkdir(join(d.dados, 'experimento'), { recursive: true });
+      const pasta = await realpath(join(d.dados, 'experimento'));
+      await garantirFiguras(pasta);
+      visiveis.add(pasta);
+      return pasta;
+    },
     /** Interrompe as cópias e espera as gravações em andamento. */
     async terminar() {
       for (const c of copias) c.parar.abort();

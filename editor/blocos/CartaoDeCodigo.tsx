@@ -17,5 +17,5 @@ export function CartaoDeCodigo({ bloco }: { bloco: BlocoCodigo }) {
     });
   }, [bloco, r]);
   useLayoutEffect(() => { if (caixa.current) porNaSombra(caixa.current, `${estiloDaSombra}<style>:host { background: none } .fluxo > .bloco { margin: 0 }</style>${html}`); }, [html]);
-  return <div ref={caixa} role="img" aria-label={`Código R: ${bloco.titulo ?? bloco.r}`} onClick={e => guardarEntrada(bloco.id, e)} />;
+  return <div ref={caixa} data-sombra="" role="img" aria-label={`Código R: ${bloco.titulo ?? bloco.r}`} onClick={e => guardarEntrada(bloco.id, e)} />;
 }

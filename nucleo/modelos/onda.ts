@@ -22,8 +22,8 @@ for(i in 1:7){
   points(a$x[j],a$y[j]-rexp(85,.26),pch=16,cex=runif(85,.1,.9),col="#f8edcf")
 }`;
 
-const serifa = { fonte: 'Times New Roman', italico: true } as const;
-const selo = 'font:700 21px/2 Inter;background:#9e321f;text-align:center;color:white;';
+const serifa = { fonte: 'EB Garamond', italico: true } as const;
+const selo = 'font:700 21px/2 "Hanken Grotesk",sans-serif;background:#9e321f;text-align:center;color:white;';
 const mares = `par(bg="#f8edcf",mar=rep(0,4),xaxs="i",yaxs="i")
 h <- seq(-9,177,length.out=1800)
 m <- .9+.5*cos(2*pi*h/12.42)+.2*cos(2*pi*h/12)
@@ -65,11 +65,11 @@ export const onda = modelo('onda', 'Onda', 'Gravura, marés e notas', 'Artístic
       14,
       15,
       29,
-      'font:74px/1 Times New Roman,serif;writing-mode:vertical-rl;text-orientation:upright;color:#123451;',
+      'font:74px/1 "EB Garamond",serif;writing-mode:vertical-rl;text-orientation:upright;color:#123451;',
     ),
-    letreiro('07', 46, 18, 15, 'font:700 21px/2 Inter;background:#9e321f;text-align:center;color:white;'),
+    letreiro('07', 46, 18, 15, 'font:700 21px/2 "Hanken Grotesk",sans-serif;background:#9e321f;text-align:center;color:white;'),
     linha('Mar de inverno', 29, indigo, 16, 91, 102, {
-      fonte: 'Times New Roman',
+      fonte: 'EB Garamond',
       alinhamento: 'right',
       italico: true,
     }),
@@ -80,7 +80,7 @@ export const onda = modelo('onda', 'Onda', 'Gravura, marés e notas', 'Artístic
     linha('Sete dias de maré', 48, indigo, 14, 36, 158, serifa),
     linha(
       'A semana começa com a maré mais alta. Dia após dia, a diferença entre cheia e vazante diminui pouco a pouco. No domingo, o maior nível já está 40 centímetros mais baixo.',
-      21, indigo, 44, 36, 150, { fonte: 'Times New Roman', entrelinha: 1.45 },
+      21, indigo, 44, 36, 150, { fonte: 'EB Garamond', entrelinha: 1.45 },
     ),
     grafico(mares, 0, 82, 210, 150),
     linha('Altura da maré em metros. O número marca a maior cheia de cada dia.', 17, indigo, 244, 18, 174),
@@ -89,7 +89,7 @@ export const onda = modelo('onda', 'Onda', 'Gravura, marés e notas', 'Artístic
     ...prancha(papel, vazante),
     letreiro(
       'VAZANTE', 14, 15, 24,
-      'font:58px/1 Times New Roman,serif;writing-mode:vertical-rl;text-orientation:upright;color:#123451;',
+      'font:58px/1 "EB Garamond",serif;writing-mode:vertical-rl;text-orientation:upright;color:#123451;',
     ),
     letreiro('III', 46, 18, 15, selo),
     ...(
@@ -103,4 +103,5 @@ export const onda = modelo('onda', 'Onda', 'Gravura, marés e notas', 'Artístic
       linha(t, 27, indigo, 52 + i * 40, 84, 106, serifa),
     ]),
   ]),
+  'Hanken Grotesk',
 );

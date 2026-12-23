@@ -1,4 +1,5 @@
 import { soLivre } from '../../nucleo/blocos';
+import { temRodape } from '../../nucleo/geometria';
 import { alinhar, arredondar, distribuir } from '../../nucleo/livre';
 import type { Bloco } from '../../nucleo/tipos';
 import { CampoNumerico } from '../comum/CampoNumerico';
@@ -23,7 +24,7 @@ const DISTRIBUIR = [['x', 'Distribuir na horizontal', 'distribuir-horizontal'], 
 
 /** Lugar exato, alinhamento, altura e camada dos blocos selecionados, todos da mesma página livre. */
 export function PosicaoETamanho({ secao, blocos }: { secao: string; blocos: readonly Bloco[] }) {
-  const alturas = usarMedidas(s => s.alturas), cortes = usarCortes(), comRodape = usarDocumento(s => s.projeto?.secoes.find(q => q.id === secao)?.rodape !== false);
+  const alturas = usarMedidas(s => s.alturas), cortes = usarCortes(), comRodape = usarDocumento(s => !!s.projeto && temRodape(s.projeto.pagina, s.projeto.secoes.find(q => q.id === secao) ?? {}));
   const livres = blocos.filter(b => b.moldura);
   if (!livres.length) return null;
   const ids = livres.map(b => b.id), um = livres.length === 1 ? livres[0]! : null, U = uniao(livres.map(b => caixaDe(b, alturas)));

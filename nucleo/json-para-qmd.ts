@@ -1,9 +1,11 @@
-import type { Projeto, Bloco, BlocoCodigo, Elemento, ResultadoDeBloco, Pagina, Estilo } from './tipos';
+import type { Projeto, Bloco, BlocoCodigo, BlocoItem, Elemento, ResultadoDeBloco, Pagina, Estilo } from './tipos';
 import { escapar, estiloDoIsolamento, montarSombra, preencher } from './elemento';
-import { dimensoes } from './geometria';
+import { dimensoes, temRodape } from './geometria';
 import { TEMAS } from './cor';
+import { todosOsBlocos } from './blocos';
 import { familiaCss } from './fontes';
-import { enderecoDasFolhas } from './folhas';
+import { codigoDoItem, codigoParaLevar, htmlDoItem, medidaDoItem } from './item';
+import { tabelaEmHtml } from './tabela-html';
 import { barraDoCartao, marcasDoCartao, montarCartoes } from './cartao';
 import { classeDoFundo } from './pagina-css';
 export { paginaCss } from './pagina-css';
@@ -67,7 +69,7 @@ type Endereco = (relativo: string) => string;
 const protegerCss = (valor: string) => valor.replace(/\\[^`]|\\?`/g, (t) => (t.endsWith('`') ? '\\000060' : t));
 // O YAML leria estes nomes como sim, não ou vazio, e o erro do knitr chegaria sem o id do bloco.
 const PALAVRA_DO_YAML = /^(?:y|n|yes|no|on|off|true|false|null)$/;
-function conteudo(b: Exclude<Bloco, BlocoCodigo>, elementos: Biblioteca, endereco: Endereco, qmd: boolean) {
+function conteudo(b: Exclude<Bloco, BlocoCodigo | BlocoItem>, elementos: Biblioteca, endereco: Endereco, qmd: boolean) {
   switch (b.tipo) {
     case 'texto': {
       const tamanho = b.estilo?.tamanho ?? 17;
@@ -77,8 +79,6 @@ function conteudo(b: Exclude<Bloco, BlocoCodigo>, elementos: Biblioteca, enderec
     }
     case 'forma':
       return '';
-    case 'folhas':
-      return b.desenho ? '<img src="' + escapar(enderecoDasFolhas(b)) + '" alt="Desenho de folhas">' : '';
     case 'imagem': {
       if (!b.arquivo) return '';
       const inicio =
@@ -95,34 +95,8 @@ function conteudo(b: Exclude<Bloco, BlocoCodigo>, elementos: Biblioteca, enderec
         '</figure>'
       );
     }
-    case 'tabela': {
-      const colunas = Math.max(1, ...b.linhas.map((l) => l.length));
-      const linhas = b.linhas.map((linha, i) => {
-        const tag = i ? 'td' : 'th';
-        return (
-          '<tr>' +
-          Array.from({ length: colunas }, (_, j) => linha[j] ?? '')
-            .map((valor, j) => {
-              const alinhar = b.alinhamentos?.[j];
-              return (
-                '<' +
-                tag +
-                (alinhar ? ' style="text-align: ' + alinhar + '"' : '') +
-                '>' +
-                escapar(valor) +
-                '</' +
-                tag +
-                '>'
-              );
-            })
-            .join('') +
-          '</tr>'
-        );
-      });
-      return (
-        '<table style="--colunas: ' + colunas + '"><thead>' + (linhas.shift() ?? '') + '</thead><tbody>' + linhas.join('') + '</tbody></table>'
-      );
-    }
+    case 'tabela':
+      return tabelaEmHtml(b.linhas, b.alinhamentos);
     case 'elemento': {
       const e = elementos[b.modelo],
         modelo = b.copia ?? (e?.tipo === 'html' ? e : null);
@@ -161,6 +135,15 @@ function trechoR(b: BlocoCodigo, pagina: Pagina) {
   const separador = /^#\||^[ \t]*(?:\n|$)/.test(b.r) ? [''] : [];
   return cerca('{r}', [...opcoes.map((o) => '#| ' + o), ...separador, b.r].join('\n'));
 }
+/** `ajudantes`: o código sai pronto para rodar sem o app. */
+function trechoDoItem(b: BlocoItem, pagina: Pagina, ajudantes: boolean) {
+  const [largura, altura] = medidaDoItem(b, pagina);
+  const opcoes = ['label: ' + (PALAVRA_DO_YAML.test(b.id) ? '"' + b.id + '"' : b.id), 'echo: false', ...(ajudantes ? ['dev.args: !expr list(bg = "transparent")'] : ['item: ' + JSON.stringify(b.rotulo)]), 'fig.width: ' + largura, 'fig.height: ' + altura];
+  return cerca('{r}', [...opcoes.map((o) => '#| ' + o), '', ajudantes ? codigoParaLevar(b, pagina) : codigoDoItem(b, pagina)].join('\n'));
+}
+function problemasEmHtml(b: BlocoItem, r?: ResultadoDeBloco) {
+  return (r?.status !== 'ok' ? r?.erros ?? [] : []).map((a) => '<pre class="aviso">' + escapar(b.rotulo + ': ' + a.mensagem) + '</pre>').join('');
+}
 function previa(b: BlocoCodigo, r?: ResultadoDeBloco) {
   const problemas = (r?: ResultadoDeBloco) => (!r || b.executar === false || b.mostrarResultado === false ? '' :
     [...r.avisos, ...r.erros].map((a) => pre('aviso', a.mensagem)).concat(r.graficos.map(grafico)).join('\n'));
@@ -182,6 +165,7 @@ function documento(
   elementos: Biblioteca,
   endereco: Endereco,
   resultados?: Record<string, ResultadoDeBloco>,
+  ajudantes = false,
 ) {
   function envolver(n: number, classes: string, corpo: string, estilo = '', id = '') {
     if (resultados)
@@ -213,7 +197,10 @@ function documento(
       corpo = resultados
         ? previa(b, Object.hasOwn(resultados, b.id) ? resultados[b.id] : undefined)
         : (b.aparencia ? cerca('{=html}', barraDoCartao(b)) + '\n\n' : '') + trechoR(b, p.pagina);
-    else {
+    else if (b.tipo === 'item') {
+      const r = resultados && Object.hasOwn(resultados, b.id) ? resultados[b.id] : undefined;
+      corpo = resultados ? htmlDoItem(b.rotulo, r?.partes ?? [], r?.graficos ?? []) + problemasEmHtml(b, r) : trechoDoItem(b, p.pagina, ajudantes);
+    } else {
       corpo = conteudo(b, elementos, endereco, !resultados);
       if (!resultados && corpo) corpo = cerca('{=html}', corpo.replaceAll('`', '&#96;'));
     }
@@ -255,14 +242,20 @@ function documento(
       }
       return envolver(
         5,
-        'pagina ' + s.modo + (s.modo === 'livre' && s.rodape === false ? ' inteira' : '') + classeDoFundo(p, s),
+        'pagina ' + s.modo + (s.modo === 'livre' && !temRodape(p.pagina, s) ? ' inteira' : '') + classeDoFundo(p, s),
         partes.join('\n\n'),
       );
     })
     .join('\n\n');
 }
-export function projetoParaQmd(p: Projeto, elementos: Biblioteca) {
-  return '---\ntitle: ' + JSON.stringify(p.titulo).replaceAll('`', '\\u0060') + '\n---\n\n' + documento(p, elementos, (t) => t) + '\n';
+/** `ajudantes`: conteúdo de r/ajudantes.R, para o arquivo que vai rodar fora do app. */
+export function projetoParaQmd(p: Projeto, elementos: Biblioteca, ajudantes?: string) {
+  const comItem = ajudantes !== undefined && todosOsBlocos(p).some((b) => b.tipo === 'item');
+  return (
+    '---\ntitle: ' + JSON.stringify(p.titulo).replaceAll('`', '\\u0060') + '\n---\n\n' +
+    (comItem ? cerca('{r}', '#| label: ajudantes-do-rdarter\n#| include: false\n\n' + ajudantes.trimEnd()) + '\n\n' : '') +
+    documento(p, elementos, (t) => t, undefined, ajudantes !== undefined) + '\n'
+  );
 }
 /**
  * Prévia, sem rodar o R. **Não limpa o HTML**: o de texto e o de elemento saem como estão no projeto.

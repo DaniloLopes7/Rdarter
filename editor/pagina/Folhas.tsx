@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { temRodape } from '../../nucleo/geometria';
 import type { Secao } from '../../nucleo/tipos';
 import { Icone } from '../comum/Icone';
 import { adicionarPagina } from '../estado/acoes';
@@ -10,9 +11,10 @@ import { PaginaEmFluxo } from './PaginaEmFluxo';
 
 const Folha = memo(function Folha({ secao, indice, total }: { secao: Secao; indice: number; total: number }) {
   const Pagina = secao.modo === 'livre' ? PaginaLivre : PaginaEmFluxo;
+  const rodape = usarDocumento(s => !!s.projeto && temRodape(s.projeto.pagina, secao));
   return (
     <div>
-      <BarraDaPagina secao={secao.id} indice={indice} modo={secao.modo} rodape={secao.rodape !== false} />
+      <BarraDaPagina secao={secao.id} indice={indice} modo={secao.modo} rodape={rodape} />
       <Pagina secao={secao} indice={indice} total={total} />
     </div>
   );

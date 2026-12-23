@@ -1,9 +1,8 @@
 import { create } from 'zustand';
 import { inserirModelo, paginaParaModelo } from '../../nucleo/modelo-de-pagina';
-import type { BlocoFolhas, DesenhoDePontos, ModeloDePagina } from '../../nucleo/tipos';
+import type { ModeloDePagina } from '../../nucleo/tipos';
 import { pedir, ponte } from '../ponte';
 import { mudarDocumento, usarDocumento } from './documento';
-import { avisarFalhaDasFolhas, desenhar, sortearSemente } from './folhas';
 import { avisar, avisarSozinho, perguntar, selecionar, usarInterface } from './interface';
 import { rolarAte } from './navegacao';
 
@@ -23,7 +22,7 @@ export const fecharModelos = () => usarInterface.setState({ modelos: false });
 export function salvarPaginaComoModelo(secao: string) {
   perguntar({
     titulo: 'Salvar página como modelo', nao: 'Cancelar', sim: 'Salvar', campos: [{ nome: 'nome', rotulo: 'Nome do modelo' }],
-    texto: 'A página vai com os textos, as imagens e as fontes. Cada página feita com ela ganha folhas novas, sorteadas na hora.',
+    texto: 'A página vai com os textos, as imagens e as fontes. Item em R com sorteio ganha um desenho novo em cada página criada.',
     conferir: v => v ? v.length > 60 ? 'Use até 60 letras.' : null : 'Escreva um nome.',
     aoConfirmar: v => void salvar(secao, v['nome']!),
   });
@@ -39,26 +38,18 @@ async function salvar(secao: string, rotulo: string) {
   avisar(`“${rotulo}” salvo em Meus modelos`, 'Ver modelos', abrirModelos);
 }
 
-const folhasDe = (m: ModeloDePagina) => m.secao.blocos.filter((b): b is BlocoFolhas => b.tipo === 'folhas');
-/** Põe a página no lugar pedido. As folhas são desenhadas antes, para a página entrar pronta e em um passo só do desfazer. */
-export async function usarModelo(m: ModeloDePagina, indice: number, doApp: boolean) {
+/** Número do sorteio de um item: cabe em um inteiro do R e é curto para a pessoa anotar. */
+export const sortear = () => 1 + Math.floor(Math.random() * 9999);
+export async function usarModelo(m: ModeloDePagina, indice: number) {
   const { pasta, sessao } = usarDocumento.getState();
   if (!pasta || ler().inserindo) return;
   por({ inserindo: m.nome });
   try {
-    const r = doApp ? { ok: true as const, valor: m } : await pedir(ponte().modelo.usar(pasta, m.nome));
+    const r = await pedir(ponte().modelo.usar(pasta, m.nome));
     if (!r.ok) return avisar(r.mensagem, 'Fechar');
-    const modelo = r.valor, sementes = folhasDe(modelo).map(sortearSemente);
-    let desenhos: DesenhoDePontos[];
-    try { desenhos = await Promise.all(folhasDe(modelo).map((b, i) => desenhar({ ...b, semente: sementes[i]! }))); } catch { return avisarFalhaDasFolhas(); }
     if (usarDocumento.getState().sessao !== sessao) return;
     let nova = '';
-    mudarDocumento(p => {
-      const fila = [...sementes], feito = inserirModelo(p, modelo, indice, () => fila.shift()!);
-      nova = feito.secao;
-      const secoes = feito.projeto.secoes.map(s => s.id !== nova ? s : { ...s, blocos: s.blocos.map(b => b.tipo === 'folhas' ? { ...b, desenho: desenhos[feito.folhas.indexOf(b.id)]! } : b) });
-      return { ...feito.projeto, secoes };
-    });
+    mudarDocumento(p => { const feito = inserirModelo(p, r.valor, indice, sortear); nova = feito.secao; return feito.projeto; });
     fecharModelos();
     selecionar([], nova);
     rolarAte(`pagina-${nova}`);

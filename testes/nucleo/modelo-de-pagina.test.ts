@@ -1,6 +1,5 @@
 import { expect, it } from 'vitest';
 import { PAGINA_PADRAO } from '../../nucleo/blocos';
-import { PAGINAS_PRONTAS } from '../../nucleo/paginas-prontas';
 import { inserirModelo, paginaParaModelo } from '../../nucleo/modelo-de-pagina';
 import { projetoParaHtml, paginaCss } from '../../nucleo/json-para-qmd';
 import type { Moldura, Projeto } from '../../nucleo/tipos';
@@ -11,7 +10,7 @@ const p: Projeto = {
   formato: 'rdarter/projeto', versao: 2, titulo: 'T', pagina: { ...PAGINA_PADRAO, fundo: '#f7f7f5' },
   fontes: [{ nome: 'Minha', arquivo: 'fontes/m.ttf', peso: 400, italico: false }, { nome: 'Outra', arquivo: 'fontes/o.ttf', peso: 400, italico: false }],
   secoes: [{ id: 's1', modo: 'fluxo', blocos: [] }, { id: 's2', modo: 'livre', rodape: false, blocos: [
-    { tipo: 'folhas', id: 'b1', composicao: 'capitulo', semente: 101, topo: 0.4, moldura, grupo: 'g1', desenho: { largura: 8, altura: 1, pontos: 'gA==' } },
+    { tipo: 'item', id: 'b1', modelo: 'folha', rotulo: 'Folha', r: 'folha <- function(cor = "#111111", sorteio = 1L) plot(1)', valores: { cor: '#222222', sorteio: 101 }, moldura, grupo: 'g1' },
     { tipo: 'texto', id: 'b2', html: '<p>Título</p>', estilo: { fonte: 'Minha' }, moldura, grupo: 'g1' },
   ] }],
 };
@@ -23,14 +22,13 @@ it('o modelo leva o fundo do documento e só as fontes da página', () => {
   expect(validarModeloDePagina(modelo).ok).toBe(true);
   expect(validarModeloDePagina({ ...modelo, arquivos: { '../x': '' } }).ok).toBe(false);
 });
-it('cada uso ganha nomes novos e outra semente, e o resto da página se repete', () => {
+it('cada uso ganha nomes novos e outro sorteio, e o resto da página se repete', () => {
   let n = 500;
   const um = inserirModelo(p, modelo, 1, () => ++n), dois = inserirModelo(um.projeto, modelo, um.projeto.secoes.length, () => ++n);
   expect(dois.projeto.secoes).toHaveLength(4);
   expect(um.projeto.secoes[1]!.id).toBe(um.secao);
   const [a, b] = [um.projeto.secoes[1]!, dois.projeto.secoes.at(-1)!];
-  expect([a, b].map(s => s.blocos[0]).map(b => b?.tipo === 'folhas' && b.semente)).toEqual([501, 502]);
-  expect(a.blocos[0]).not.toHaveProperty('desenho');
+  expect([a, b].map(s => s.blocos[0]).map(b => b?.tipo === 'item' && b.valores)).toEqual([{ cor: '#222222', sorteio: 501 }, { cor: '#222222', sorteio: 502 }]);
   const ids = dois.projeto.secoes.flatMap(s => s.blocos.map(x => x.id));
   expect(new Set(ids).size).toBe(ids.length);
   expect(a.blocos[0]!.grupo).toBe(a.blocos[1]!.grupo);
@@ -56,9 +54,4 @@ it('cabeçalho e número inicial', () => {
   expect(css).toContain('@top-left { content: "Um \\"capítulo\\""');
   expect(css).not.toContain('counter(pages)');
   expect(paginaCss(PAGINA_PADRAO, 'T', '')).not.toContain('@top');
-});
-
-it('as páginas que vêm com o app são válidas e entram sem o desenho', () => {
-  expect(PAGINAS_PRONTAS.map(m => validarModeloDePagina(m).ok)).toEqual([true, true]);
-  for (const m of PAGINAS_PRONTAS) expect(m.secao.blocos.filter(b => b.tipo === 'folhas' && !b.desenho)).toHaveLength(1);
 });

@@ -5,6 +5,7 @@ import { enderecoDeArquivo, type DestinoDoArquivo, type EtapaDoPdf, type EventoD
 import type { Projeto, Elemento } from '../nucleo/tipos';
 import { escapar } from '../nucleo/elemento';
 import { montarCartoes } from '../nucleo/cartao';
+import { limparPartes, montarItens } from '../nucleo/item';
 import { fontesUsadas, type FonteDoApp } from '../nucleo/fontes';
 import { projetoParaQmd, projetoParaHtml, paginaCss } from '../nucleo/json-para-qmd';
 import { telaCss } from '../nucleo/pagina-css';
@@ -137,12 +138,13 @@ export function criarPdf(d: Dependencias) {
       }));
     };
     const livres = projeto.secoes.some(s => s.modo === 'livre') ? await fazer('pagina', '.pagina.fluxo { display: none; }', false) : [];
-    const temElemento = projeto.secoes.some(s => s.modo === 'fluxo' && s.blocos.some(b => b.tipo === 'elemento'));
+    // Figuras das páginas em fluxo: cada elemento, e cada desenho ou caixa de um item.
+    const quantas = corpo.split(/(?=<div[^>]*\bclass="pagina )/).filter(t => /^<div[^>]*\bclass="pagina fluxo/.test(t)).join('').match(/\bclass="(?:bloco elemento|figura|desenho figura)[" ]/g)?.length ?? 0;
     const { margemLateral: l } = projeto.pagina, { largura, altura } = dimensoes(projeto.pagina);
-    const elementos = temElemento ? await fazer('elemento', `@page { size: ${largura - 2 * l}mm ${altura}mm; margin: 0; background: none; @bottom-left { content: none } @bottom-right { content: none } @top-left { content: none } @top-right { content: none } }
-.pagina.livre, .pagina.fluxo .bloco:not(.elemento) { display: none; } .pagina.fluxo { page: auto; } .pagina + .pagina { break-before: auto; } .linha { display: block; margin: 0; }
-.bloco.elemento { break-after: page; margin: 0; } .linha > .bloco.elemento { width: 50%; }`, true) : [];
-    return { livres, elementos: elementos.slice(0, projeto.secoes.flatMap(s => s.modo === 'fluxo' ? s.blocos : []).filter(b => b.tipo === 'elemento').length) };
+    const elementos = quantas ? await fazer('elemento', `@page { size: ${largura - 2 * l}mm ${altura}mm; margin: 0; background: none; @bottom-left { content: none } @bottom-right { content: none } @top-left { content: none } @top-right { content: none } }
+.pagina.livre, .pagina.fluxo .bloco:not(.elemento, .item), .bloco.item > :not(.figura) { display: none; } .pagina.fluxo { page: auto; } .pagina + .pagina { break-before: auto; } .linha { display: block; margin: 0; }
+.bloco.elemento, .bloco.item > .figura { break-after: page; margin: 0; } .bloco.item { margin: 0; padding: 0 !important; border: 0 !important; background: none !important; } .linha > .bloco:is(.elemento, .item) { width: 50%; }`, true) : [];
+    return { livres, elementos: elementos.slice(0, quantas) };
   }
 
   /** `saida`: caminho completo. Sem ele, o lugar de sempre. */
@@ -180,7 +182,7 @@ export function criarPdf(d: Dependencias) {
       if (!r) throw Error('Não encontrei o R. Confira a instalação em Configurações.');
       const padrao = await d.tempoLimite();
       const limites = Object.fromEntries(projeto.secoes.flatMap(s => s.blocos).flatMap(b =>
-        b.tipo === 'codigo' ? [[b.id, b.tempoLimite ?? padrao] as const] : []));
+        b.tipo === 'codigo' ? [[b.id, b.tempoLimite ?? padrao] as const] : b.tipo === 'item' ? [[b.id, padrao] as const] : []));
       await rodarBlocos(r, d.raiz, temporario, limites, { pasta, sinal, rodar, aoAvancar(evento) {
         if (evento.etapa === 'bloco') bloco = evento.bloco;
         if (evento.etapa === 'knitr') throw Error(evento.mensagem + (evento.linha ? ` (linha ${evento.linha})` : ''));
@@ -189,8 +191,9 @@ export function criarPdf(d: Dependencias) {
 
       avancar(3);
       if (!pandoc) throw Error('Não encontrei o Pandoc. Confira a instalação do RDarter.');
-      const corpo = montarCartoes(await rodar(pandoc, ['-f', 'markdown-implicit_figures', '-t', 'html',
-        '--no-highlight', '--wrap=preserve', md], { pasta, sinal }));
+      // O HTML dos itens nasce no R: a limpeza é aqui, e não junto com a dos textos.
+      const corpo = await montarItens(montarCartoes(await rodar(pandoc, ['-f', 'markdown-implicit_figures', '-t', 'html',
+        '--no-highlight', '--wrap=preserve', md], { pasta, sinal })), trechos => d.limpar(trechos, sinal));
       const pronto = (paginas: number, primeiro = arquivo, arquivos?: number) => {
         prontos.add(primeiro);
         d.emitir({ tipo: 'pronto', pedido, arquivo: primeiro, nome: basename(primeiro), paginas, pastaCurta: d.pastaCurta?.(dirname(arquivo)) ?? dirname(arquivo), ...(arquivos && { arquivos }) });
@@ -280,7 +283,9 @@ export function criarPdf(d: Dependencias) {
       try {
         await d.autorizar(pasta, false);
         const projeto = await prepararProjeto(entrada, d.elementos, d.limpar, sinal);
-        const corpo = projetoParaHtml(projeto, {}, resultados, caminho => enderecoDeArquivo(pasta, caminho));
+        const limpos = structuredClone(resultados);
+        await limparPartes(Object.values(limpos).flatMap(r => r.partes ?? []), trechos => d.limpar(trechos, sinal));
+        const corpo = projetoParaHtml(projeto, {}, limpos, caminho => enderecoDeArquivo(pasta, caminho));
         const html = await pagina(d.raiz, pasta, projeto, corpo);
         sinal.throwIfAborted();
         const valor = await d.imprimir(html, sinal);

@@ -19,9 +19,10 @@ function noPapel<T>(projeto: Projeto, secao: Secao, larguraEmMm: number, ler: (r
   try {
     const corpo = corpoDoDocumento({ projeto: { ...projeto, secoes: [secao] }, resultados, elementos, pasta: usarDocumento.getState().pasta });
     const raiz = porNaSombra(caixa, estiloDaSombra + corpo);
+    const naJanela = [...document.images, ...[...document.querySelectorAll('[data-sombra]')].flatMap(e => [...e.shadowRoot?.querySelectorAll('img') ?? []])];
     for (const img of raiz.querySelectorAll('img')) {
       if (img.complete && img.naturalWidth) continue;
-      const mesma = [...document.images].find(i => i.src === img.src && i.naturalWidth);
+      const mesma = naJanela.find(i => i.src === img.src && i.naturalWidth);
       if (mesma) img.style.aspectRatio = `${mesma.naturalWidth} / ${mesma.naturalHeight}`;
     }
     return ler(raiz, caixa);

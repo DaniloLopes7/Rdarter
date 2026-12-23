@@ -8,7 +8,7 @@ const topo = (n: string, titulo: string) => [
   linha('HERBÁRIO    /    ' + n, 14, terra, 16, 18, 78, { fonte: 'JetBrains Mono' }),
   linha('12 de março', 14, terra, 16, 98, 94, { alinhamento: 'right', fonte: 'JetBrains Mono' }),
   forma(terra, 18, 27, 174, 0.4),
-  linha(titulo, 46, mata, 34, 18, 174, { fonte: 'Times New Roman', italico: true }),
+  linha(titulo, 46, mata, 34, 18, 174, { fonte: 'EB Garamond', italico: true }),
 ];
 const folhas = `par(bg="#f6efdd",mar=rep(0,4))
 plot(0,type="n",axes=FALSE,ann=FALSE,xlim=c(0,17.4),ylim=c(0,16),xaxs="i",yaxs="i")
@@ -70,7 +70,7 @@ export const caderno = modelo('caderno', 'Caderno de campo', 'Pranchas, medidas 
       fonte: 'JetBrains Mono',
     }),
     forma(terra, 18, 27, 174, 0.4),
-    linha('Trilha da nascente', 46, mata, 34, 18, 174, { fonte: 'Times New Roman', italico: true }),
+    linha('Trilha da nascente', 46, mata, 34, 18, 174, { fonte: 'EB Garamond', italico: true }),
     grafico(
       `set.seed(12)
 par(bg="#f6efdd",mar=rep(0,4))
@@ -102,11 +102,11 @@ for (lado in c(-1,1)) {
     forma(terra, 18, 221, 174, 0.4),
     linha('Observação fictícia', 18, terra, 231, 18, 81, { negrito: true }),
     linha('Folhas alternadas, com nervuras claras. Frutos em grupos de três.', 18, mata, 244, 18, 81, {
-      fonte: 'Times New Roman',
+      fonte: 'EB Garamond',
     }),
     linha('Na próxima visita', 18, terra, 231, 111, 81, { negrito: true }),
     linha('Medir as folhas mais baixas e comparar com os ramos que recebem sol.', 18, mata, 244, 111, 81, {
-      fonte: 'Times New Roman',
+      fonte: 'EB Garamond',
     }),
   ], [
     ...topo('05', 'Seis folhas, da sombra ao sol'),
@@ -114,7 +114,7 @@ for (lado in c(-1,1)) {
     linha('Fig. 05    /    Folhas em tamanho ampliado, na mesma escala', 16, terra, 219, 18, 174, { italico: true }),
     forma(terra, 18, 231, 174, 0.4),
     linha('As três primeiras nasceram na sombra. As outras recebem sol pela manhã e são maiores e mais escuras.', 20, mata, 239, 18, 174, {
-      fonte: 'Times New Roman', entrelinha: 1.4,
+      fonte: 'EB Garamond', entrelinha: 1.4,
     }),
   ], [
     ...topo('06', 'Medidas em centímetros'),
@@ -136,7 +136,7 @@ for (lado in c(-1,1)) {
     ),
     grafico(medidas, 18, 161, 174, 84),
     linha('Fig. 06    /    Folhas mais longas também são mais largas', 16, terra, 248, 18, 174, { italico: true }),
-    linha('São só seis folhas, medidas em um dia. O padrão pede uma segunda visita.', 18, mata, 260, 18, 174, { fonte: 'Times New Roman' }),
+    linha('São só seis folhas, medidas em um dia. O padrão pede uma segunda visita.', 18, mata, 260, 18, 174, { fonte: 'EB Garamond' }),
   ], [
     ...topo('07', 'O caminho de volta'),
     grafico(paisagem, 18, 56, 174, 118),
@@ -150,8 +150,9 @@ for (lado in c(-1,1)) {
     ).flatMap(([h, t], i) => [
       forma(terra, 18, 191 + i * 23, 174, 0.4),
       linha(h, 17, terra, 197 + i * 23, 18, 30, { fonte: 'JetBrains Mono' }),
-      linha(t, 21, mata, 196 + i * 23, 52, 140, { fonte: 'Times New Roman' }),
+      linha(t, 21, mata, 196 + i * 23, 52, 140, { fonte: 'EB Garamond' }),
     ]),
     linha('Registro fictício', 16, terra, 268, 18, 174, { italico: true }),
   ]),
+  'Hanken Grotesk',
 );

@@ -1,7 +1,7 @@
 import { enderecoDeArquivo } from '../../nucleo/contrato';
 import { escapar } from '../../nucleo/elemento';
 import { familiaCss } from '../../nucleo/fontes';
-import { dimensoes } from '../../nucleo/geometria';
+import { dimensoes, temRodape } from '../../nucleo/geometria';
 import { projetoParaHtml } from '../../nucleo/json-para-qmd';
 import type { Bloco, Elemento, Pagina, Projeto, ResultadoDeBloco } from '../../nucleo/tipos';
 import { limparHtml } from '../blocos/limpar';
@@ -35,11 +35,22 @@ export function limparBloco(b: Bloco): Bloco {
   return limpo;
 }
 
+const resultadosLimpos = new WeakMap<ResultadoDeBloco, ResultadoDeBloco>();
+/** O HTML que um item devolveu vem do R: passa pela mesma limpeza. */
+export function limparResultado(r: ResultadoDeBloco): ResultadoDeBloco {
+  if (!r.partes?.some(p => p.tipo === 'html')) return r;
+  const pronto = resultadosLimpos.get(r);
+  if (pronto) return pronto;
+  const limpo = { ...r, partes: r.partes.map(p => p.tipo === 'html' ? { ...p, html: limparHtml(p.html) } : p) };
+  resultadosLimpos.set(r, limpo);
+  return limpo;
+}
+
 /** HTML das páginas pedidas, pela mesma função da Prévia. Bloco sem conserto não derruba a tela: a página fica em branco. */
 export function corpoDoDocumento({ projeto, resultados, elementos, pasta }: Documento, indices?: readonly number[]): string {
   const secoes = (indices ? indices.flatMap(i => projeto.secoes[i] ?? []) : projeto.secoes).map(s => ({ ...s, blocos: s.blocos.map(limparBloco) }));
   try {
-    return projetoParaHtml({ ...projeto, secoes }, Object.fromEntries(elementos.map(e => [e.nome, e])), resultados, r => pasta ? enderecoDeArquivo(pasta, r) : r);
+    return projetoParaHtml({ ...projeto, secoes }, Object.fromEntries(elementos.map(e => [e.nome, e])), Object.fromEntries(Object.entries(resultados).map(([id, r]) => [id, limparResultado(r)])), r => pasta ? enderecoDeArquivo(pasta, r) : r);
   } catch { return ''; }
 }
 
@@ -47,7 +58,7 @@ export function corpoDoDocumento({ projeto, resultados, elementos, pasta }: Docu
 export function folhaEmHtml(doc: Documento, indice: number, escala: number): string {
   const { projeto } = doc, { pagina } = projeto, secao = projeto.secoes[indice], { largura, altura } = dimensoes(pagina), { margemVertical: v, margemLateral: l } = pagina;
   if (!secao) return '';
-  const livre = secao.modo === 'livre', inteira = livre && secao.rodape === false, miolo = altura - (inteira ? 0 : v);
+  const livre = secao.modo === 'livre', inteira = livre && !temRodape(pagina, secao), miolo = altura - (inteira ? 0 : v);
   const esquerda = [pagina.rodape.titulo && projeto.titulo, pagina.rodape.data && new Date().toLocaleDateString('pt-BR')].filter(Boolean).join(', ');
   const direita = pagina.rodape.numero ? `Página ${indice + (pagina.primeiraPagina ?? 1)}${pagina.primeiraPagina ? '' : ` de ${projeto.secoes.length}`}` : '';
   // `transform` não refaz as quebras de linha, e a página livre precisa delas iguais às do PDF. No fluxo, `zoom` deixa a letra pequena mais nítida.

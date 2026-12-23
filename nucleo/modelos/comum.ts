@@ -37,10 +37,12 @@ export function modelo(
   chave: string,
   nome: string,
   descricao: string,
-  grupo: 'Profissionais' | 'Artísticos',
+  grupo: 'Básicos' | 'Profissionais' | 'Artísticos',
   criar: () => Projeto,
+  /** Letra do modelo, no lugar da padrão das peças. */
+  fonte?: string,
 ) {
-  return { chave, nome, descricao, grupo, criar };
+  return { chave, nome, descricao, grupo, criar: fonte ? () => vestir(criar(), fonte) : criar };
 }
 
 export function edicao(titulo: string, ...paginas: Bloco[][]) {
@@ -88,7 +90,8 @@ export function manchete(titulo: string, tamanho: number, cor: string, y: number
       campos: { titulo },
       copia: {
         html: '<div>{{titulo}}</div>',
-        css: `div {font: 700 ${tamanho}px/1.08 Inter, sans-serif; letter-spacing: -0.055em; color: ${cor}; padding: 4px 6px;}`,
+        // O recuo negativo encosta a primeira letra na margem: a folga dela cresce com o tamanho.
+        css: `div {font: 700 ${tamanho}px/1.08 Inter, sans-serif; letter-spacing: -0.04em; color: ${cor}; margin-left: -0.03em; padding: 4px 0 .16em;}`,
       },
     },
     x,
@@ -99,11 +102,11 @@ export function manchete(titulo: string, tamanho: number, cor: string, y: number
 
 export const grafico = (r: string, x: number, y: number, w: number, h: number) =>
   em(codigo(r, false), x, y, w, h);
-export const tabelaDe = (linhas: string[][], cor: string, tamanho = 15): Bloco => ({
+export const tabelaDe = (linhas: string[][], cor: string, tamanho = 15, fonte = 'Hanken Grotesk'): Bloco => ({
   tipo: 'tabela',
   id: '',
   linhas,
-  estilo: { fonte: 'Inter', tamanho, cor },
+  estilo: { fonte, tamanho, cor },
   alinhamentos: linhas[0]!.map((_, i) => (i ? 'right' : 'left')),
 });
 
@@ -138,4 +141,19 @@ export function letreiro(titulo: string, x: number, y: number, largura: number, 
     y,
     largura,
   );
+}
+
+/** Peça feita com HTML e CSS próprios, com os textos em campos que a pessoa troca no painel. */
+export const peca = (nome: string, html: string, css: string, campos: Record<string, string>): Bloco => ({
+  tipo: 'elemento', id: '', modelo: 'rdarter-' + nome, campos, copia: { html, css },
+});
+
+/** Troca a letra padrão das peças pela letra do modelo. */
+export function vestir(p: Projeto, fonte: string): Projeto {
+  for (const s of p.secoes)
+    for (const b of s.blocos) {
+      if (b.estilo?.fonte === 'Inter' || (b.tipo === 'tabela' && b.estilo)) b.estilo = { ...b.estilo, fonte };
+      if (b.tipo === 'elemento' && b.copia) b.copia = { ...b.copia, css: b.copia.css.replaceAll('Inter, sans-serif', `'${fonte}', sans-serif`) };
+    }
+  return p;
 }

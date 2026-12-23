@@ -1,7 +1,8 @@
 import { create } from 'zustand';
-import { todosOsBlocos } from '../../nucleo/blocos';
+import { rodaR, todosOsBlocos } from '../../nucleo/blocos';
 import type { EventoDeResultado, SituacaoDoR } from '../../nucleo/contrato';
-import type { BlocoCodigo, Projeto, ResultadoDeBloco } from '../../nucleo/tipos';
+import { medidaDoItem } from '../../nucleo/item';
+import type { Bloco, BlocoCodigo, BlocoItem, Pagina, Projeto, ResultadoDeBloco } from '../../nucleo/tipos';
 import { pedir, ponte } from '../ponte';
 import { usarConfiguracoes } from './configuracoes';
 import { usarDocumento, type EstadoDoDocumento } from './documento';
@@ -19,8 +20,9 @@ export interface EstadoDosResultados {
 export const usarResultados = create<EstadoDosResultados>()(() => ({ porBloco: {}, alterados: {}, antigos: {}, testando: false, situacao: { estado: 'pronto' } }));
 const { getState: ler, setState: por } = usarResultados;
 
-const roda = (b: { tipo: string }): b is BlocoCodigo => b.tipo === 'codigo' && (b as BlocoCodigo).executar !== false;
-const codigos = (p: Projeto) => todosOsBlocos(p).filter(roda);
+type Rodavel = BlocoCodigo | BlocoItem;
+const roda = (b: Bloco): b is Rodavel => rodaR(b) && (b.tipo === 'item' || b.executar !== false);
+const rodaveis = (p: Projeto) => todosOsBlocos(p).filter(roda);
 
 let numero = 0;
 /** O teste em curso. `anulados` são os blocos cujo código mudou depois do pedido. */
@@ -36,12 +38,16 @@ export async function testar({ tudo = true, comAviso = false }: { tudo?: boolean
   clearTimeout(relogio);
   const { projeto, pasta, sessao, semRodar } = usarDocumento.getState();
   if (!projeto || !pasta || semRodar) return;
+  const lista = rodaveis(projeto);
+  if (tudo) for (const b of lista) pendentes.add(b.id);
+  let primeiro = lista.findIndex(b => pendentes.has(b.id));
+  // Um item não muda o que os outros veem: dá para rodar só ele. A sessão do R roda o resto se ainda precisar.
+  const so = !tudo && lista.every(b => b.tipo === 'item' || !pendentes.has(b.id)) ? lista.filter(b => pendentes.has(b.id)).map(b => b.id) : [];
+  // Um pedido novo derruba o R no meio do anterior. O item espera a vez.
+  if (so.length && atual?.sessao === sessao) { atual.reagendar = true; return; }
   const pedido = ++numero;
   const vale = () => pedido === numero && sessao === usarDocumento.getState().sessao;
   conferirAviso();
-  const lista = codigos(projeto);
-  if (tudo) for (const b of lista) pendentes.add(b.id);
-  let primeiro = lista.findIndex(b => pendentes.has(b.id));
   if (primeiro < 0) {
     atual = null;
     por({ testando: false });
@@ -49,13 +55,13 @@ export async function testar({ tudo = true, comAviso = false }: { tudo?: boolean
     return;
   }
   if (semFotografias) primeiro = 0;
-  for (const b of lista.slice(primeiro)) pendentes.add(b.id);
+  if (!so.length) for (const b of lista.slice(primeiro)) pendentes.add(b.id);
   const meu = { pedido, vale, reagendar: false, sessao, pasta, avisar: comAviso, desde: ultimoAviso(), anulados: new Set<string>() };
   atual = meu;
   // Vale a partir do pedido: um tempo limite no meio do teste volta a marcar.
   semFotografias = false;
   por({ testando: true });
-  const r = await pedir(ponte().r.testar({ pedido: meu.pedido, pasta, projeto, ...(primeiro ? { desde: lista[primeiro]!.id } : {}) }));
+  const r = await pedir(ponte().r.testar({ pedido: meu.pedido, pasta, projeto, ...(so.length ? { so } : primeiro ? { desde: lista[primeiro]!.id } : {}) }));
   if (r.ok) return;
   if (atual !== meu) return;
   semFotografias = true;
@@ -97,7 +103,7 @@ export function blocosComErro(p: Projeto | null, { porBloco, alterados }: Pick<E
 
 /** Blocos cujo resultado na tela não é o do documento atual: o código mudou, algo antes dele mudou ou ele nunca rodou. */
 export function blocosSemTesteAtual(p: Projeto | null, { porBloco, alterados, antigos }: Pick<EstadoDosResultados, 'porBloco' | 'alterados' | 'antigos'>): string[] {
-  return p ? codigos(p).filter(b => alterados[b.id] || antigos[b.id] || !porBloco[b.id]).map(b => b.id) : [];
+  return p ? rodaveis(p).filter(b => alterados[b.id] || antigos[b.id] || !porBloco[b.id]).map(b => b.id) : [];
 }
 
 /** O endereço dos gráficos leva o caminho da pasta, e a pasta muda de nome com o título. */
@@ -114,7 +120,7 @@ export function porResultados(resultados: Record<string, ResultadoDeBloco>) {
   pendentes.clear();
   por({ porBloco: resultados, alterados: {}, antigos: {}, testando: false });
   const { projeto } = usarDocumento.getState();
-  if (projeto) for (const b of codigos(projeto)) if (!resultados[b.id]) pendentes.add(b.id);
+  if (projeto) for (const b of rodaveis(projeto)) if (!resultados[b.id]) pendentes.add(b.id);
   if (pendentes.size) agendar(ESPERA_DA_ESTRUTURA);
 }
 
@@ -127,42 +133,45 @@ function agendar(ms: number) {
   relogio = setTimeout(() => void testar({ tudo: false }), ms);
 }
 
-const medidaDe = (b: BlocoCodigo) => b.moldura ? `${b.moldura.largura}×${b.moldura.alturaAutomatica ? '' : b.moldura.altura}` : b.largura ?? 'inteira';
-const limiteDe = (b: BlocoCodigo) => b.tempoLimite ?? 10;
+const medidaDe = (b: Rodavel, pagina: Pagina) => b.tipo === 'item' ? medidaDoItem(b, pagina).join('×') : b.moldura ? `${b.moldura.largura}×${b.moldura.alturaAutomatica ? '' : b.moldura.altura}` : b.largura ?? 'inteira';
+const limiteDe = (b: Rodavel) => b.tipo === 'codigo' ? b.tempoLimite ?? 10 : 0;
+const mesmoItem = (a: Bloco, b: Bloco) => a.tipo === 'item' && b.tipo === 'item' && a.r === b.r && JSON.stringify(a.valores) === JSON.stringify(b.valores);
 
-const comIds = (r: Readonly<Record<string, true>>, blocos: readonly BlocoCodigo[]) => blocos.length ? { ...r, ...Object.fromEntries(blocos.map(b => [b.id, true as const])) } : r;
+const comIds = (r: Readonly<Record<string, true>>, blocos: readonly Rodavel[]) => blocos.length ? { ...r, ...Object.fromEntries(blocos.map(b => [b.id, true as const])) } : r;
 /** `mudados` escondem o resultado; os outros `afetados` continuam com ele, marcado como antigo. */
-function marcar(mudados: readonly BlocoCodigo[], afetados: readonly BlocoCodigo[]) {
+function marcar(mudados: readonly Rodavel[], afetados: readonly Rodavel[]) {
   por(s => ({ alterados: comIds(s.alterados, mudados), antigos: comIds(s.antigos, afetados.filter(b => s.porBloco[b.id])) }));
 }
 
 /** Compara os códigos antes e depois de uma mudança e decide o que refazer. */
 function aoMudarProjeto(antes: Projeto, depois: Projeto, origem: EstadoDoDocumento['origem']) {
   if (antes.secoes === depois.secoes && antes.pagina === depois.pagina) return;
-  const A = codigos(antes), D = codigos(depois), eram = new Map(A.map(b => [b.id, b]));
+  const A = rodaveis(antes), D = rodaveis(depois), eram = new Map(A.map(b => [b.id, b]));
+  const codA = A.filter(b => b.tipo === 'codigo'), codD = D.filter(b => b.tipo === 'codigo');
   let i = 0;
-  while (i < A.length && i < D.length && A[i]!.id === D[i]!.id && A[i]!.r === D[i]!.r) i++;
-  const mudouCodigo = i < A.length || i < D.length;
-  if (!mudouCodigo) {
-    const { porBloco } = ler();
-    const refazer = D.filter(b => {
-      const a = eram.get(b.id)!, r = porBloco[b.id];
-      return (r?.graficos.length && medidaDe(a) !== medidaDe(b)) || (r?.status === 'tempo' && limiteDe(a) !== limiteDe(b));
-    });
-    if (!refazer.length) return;
-    for (const b of refazer) { pendentes.add(b.id); atual?.anulados.add(b.id); }
-    // A mensagem de tempo cita o limite: com outro limite, ela não vale mais. O gráfico só está com a medida antiga.
-    marcar(refazer.filter(b => porBloco[b.id]?.status === 'tempo'), refazer);
-    return agendar(ESPERA_DA_MOLDURA);
-  }
-  const afetados = D.slice(i);
-  for (const b of afetados) { pendentes.add(b.id); atual?.anulados.add(b.id); }
+  while (i < codA.length && i < codD.length && codA[i]!.id === codD[i]!.id && codA[i]!.r === codD[i]!.r) i++;
+  const mudouCodigo = i < codA.length || i < codD.length;
+  // Um item só depende dos códigos que vêm antes dele, e nada depende dele.
+  const codigosAntes = (lista: readonly Rodavel[]) => { let n = 0; return new Map(lista.flatMap(b => b.tipo === 'item' ? [[b.id, n] as const] : (n++, []))); };
+  const antesA = codigosAntes(A), antesD = codigosAntes(D);
+  const itens = D.filter(b => { const a = eram.get(b.id); return b.tipo === 'item' && (!a || !mesmoItem(a, b) || antesA.get(b.id) !== antesD.get(b.id) || antesD.get(b.id)! > i); });
+  const { porBloco } = ler();
+  const refazer = D.filter(b => {
+    const a = eram.get(b.id), r = porBloco[b.id];
+    if (!a || (b.tipo === 'codigo' && mudouCodigo) || itens.includes(b)) return false;
+    return ((b.tipo === 'item' || r?.graficos.length) && medidaDe(a, antes.pagina) !== medidaDe(b, depois.pagina)) || (r?.status === 'tempo' && limiteDe(a) !== limiteDe(b));
+  });
+  const afetados = [...codD.slice(i), ...itens, ...refazer];
   for (const id of pendentes) if (!D.some(b => b.id === id)) pendentes.delete(id);
-  const mudados = afetados.filter(b => eram.has(b.id) && eram.get(b.id)!.r !== b.r);
-  marcar(mudados, afetados);
+  if (!afetados.length) return;
+  for (const b of afetados) { pendentes.add(b.id); atual?.anulados.add(b.id); }
+  const mudados = codD.slice(i).filter(b => eram.has(b.id) && eram.get(b.id)!.r !== b.r);
+  // A mensagem de tempo cita o limite: com outro limite, ela não vale mais. O gráfico só está com a medida antiga.
+  // O item mostra o desenho antigo até o novo chegar: escondê-lo faria a página piscar a cada ajuste.
+  marcar([...mudados, ...refazer.filter(b => b.tipo === 'codigo' && porBloco[b.id]?.status === 'tempo')], afetados);
   if (mudados.length && origem === 'mudar') return agendar(usarConfiguracoes.getState().execucao.esperaSegundos * 1000);
   // Desfez, refez ou mudou a ordem: sem esperar a digitação.
-  if (pendentes.size) agendar(ESPERA_DA_ESTRUTURA);
+  agendar(mudouCodigo ? ESPERA_DA_ESTRUTURA : ESPERA_DA_MOLDURA);
 }
 
 /** Sem o R, para de esperar. Quando ele volta, roda o que ficou para trás. */

@@ -1,5 +1,6 @@
 import { trocarBloco } from '../../nucleo/secoes';
-import type { Bloco, BlocoElemento, Elemento, ElementoHtml, Projeto } from '../../nucleo/tipos';
+import { valoresQueServem } from '../../nucleo/item';
+import type { Bloco, BlocoElemento, BlocoItem, Elemento, ElementoDeFuncao, ElementoHtml, Projeto } from '../../nucleo/tipos';
 import { usarBiblioteca } from './biblioteca';
 import { desfazer, mudarDocumento, usarDocumento } from './documento';
 import { avisar, avisarSozinho } from './interface';
@@ -10,8 +11,9 @@ import { avisar, avisarSozinho } from './interface';
  */
 
 /** Modelo da biblioteca com HTML ou CSS diferente da cópia do bloco, ou `null` se não há o que atualizar. */
-export function modeloDiferente(bloco: BlocoElemento, elementos: readonly Elemento[]): ElementoHtml | null {
+export function modeloDiferente(bloco: BlocoElemento | BlocoItem, elementos: readonly Elemento[]): ElementoHtml | ElementoDeFuncao | null {
   const modelo = elementos.find(e => e.nome === bloco.modelo);
+  if (bloco.tipo === 'item') return modelo?.tipo === 'funcao' && !modelo.conferir && modelo.r !== bloco.r ? modelo : null;
   if (modelo?.tipo !== 'html' || !bloco.copia) return null;
   return modelo.html !== bloco.copia.html || modelo.css !== bloco.copia.css ? modelo : null;
 }
@@ -23,8 +25,9 @@ export const blocosDesatualizados = (p: Projeto, elementos: readonly Elemento[])
 export function atualizarCopias(ids: readonly string[]) {
   const { elementos } = usarBiblioteca.getState();
   const atualizar = (b: Bloco): Bloco => {
-    const modelo = b.tipo === 'elemento' ? modeloDiferente(b, elementos) : null;
-    return modelo ? { ...b, copia: { html: modelo.html, css: modelo.css, exemplo: { ...modelo.exemplo } } } as BlocoElemento : b;
+    const modelo = b.tipo === 'elemento' || b.tipo === 'item' ? modeloDiferente(b, elementos) : null;
+    if (modelo?.tipo === 'funcao' && b.tipo === 'item') return { ...b, r: modelo.r, rotulo: modelo.rotulo, valores: valoresQueServem(modelo.r, b.valores) };
+    return modelo?.tipo === 'html' ? { ...b, copia: { html: modelo.html, css: modelo.css, exemplo: { ...modelo.exemplo } } } as BlocoElemento : b;
   };
   const antes = usarDocumento.getState().projeto;
   mudarDocumento(p => ids.reduce((q, id) => trocarBloco(q, id, atualizar), p));

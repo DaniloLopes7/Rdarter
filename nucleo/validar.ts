@@ -88,21 +88,14 @@ function dadosDoBloco(b: Dados) {
         opcional(b.cantos, (v) => entre(v, 0, 60)) &&
         opcional(b.opacidade, (v) => entre(v, 10, 100))
       );
-    case 'folhas':
+    case 'item':
       return (
-        umDe(b.composicao, 'capa', 'capitulo') &&
-        Number.isInteger(b.semente) &&
-        entre(b.semente, 0, 2 ** 31 - 1) &&
-        entre(b.topo, 0, 0.9) &&
-        opcional(
-          b.desenho,
-          (d) =>
-            objeto(d) &&
-            [d.largura, d.altura].every((n) => entre(n, 1, 1200)) &&
-            texto(d.pontos) &&
-            /^[A-Za-z\d+/]*={0,2}$/.test(d.pontos) &&
-            d.pontos.length === 4 * Math.ceil(Math.ceil((Math.ceil(d.largura as number) * Math.ceil(d.altura as number)) / 8) / 3),
-        )
+        texto(b.modelo) &&
+        texto(b.rotulo) &&
+        texto(b.r) &&
+        objeto(b.valores) &&
+        Object.values(b.valores).every((v) => texto(v) || simNao(v) || entre(v, -Infinity)) &&
+        opcional(b.alturaDoDesenho, (v) => entre(v, 5, 400))
       );
     default:
       return false;
@@ -128,7 +121,7 @@ function bloco(b: unknown, livre: boolean): b is Bloco {
         entre(m.largura, min) &&
         entre(m.altura, min) &&
         simNao(m.alturaAutomatica) &&
-        (!umDe(b.tipo, 'imagem', 'forma', 'folhas') || !m.alturaAutomatica),
+        (!umDe(b.tipo, 'imagem', 'forma') || !m.alturaAutomatica),
     ) &&
     opcional(b.escala, (v) => entre(v, 0.5, 1)) &&
     opcional(b.camada, Number.isInteger) &&
@@ -182,7 +175,7 @@ export function validarProjeto(x: unknown): { ok: true; projeto: Projeto; avisos
     const lista: Bloco[] = [];
     for (const b of s.blocos) {
       if (objeto(b) && soLivre(b.tipo) && s.modo === 'fluxo') {
-        avisos.push((b.tipo === 'forma' ? 'Uma forma foi descartada' : 'Um desenho de folhas foi descartado') + ' porque a página está em fluxo.');
+        avisos.push('Uma forma foi descartada porque a página está em fluxo.');
         continue;
       }
       if (!bloco(b, s.modo === 'livre')) {
@@ -226,6 +219,8 @@ export function validarElemento(
     const base = { formato: x.formato, versao: x.versao, nome: x.nome, rotulo: x.rotulo } as const;
     if (x.tipo === 'bloco' && bloco(x.bloco, true))
       return { ok: true, elemento: { ...base, tipo: x.tipo, bloco: x.bloco } };
+    if (x.tipo === 'funcao' && texto(x.r) && texto(x.icone) && /^[a-z][a-z0-9-]*$/i.test(x.icone) && opcional(x.conferir, simNao))
+      return { ok: true, elemento: { ...base, tipo: x.tipo, r: x.r, icone: x.icone, ...(x.conferir === true && { conferir: true }) } };
     if (
       x.tipo === 'html' &&
       texto(x.html) &&

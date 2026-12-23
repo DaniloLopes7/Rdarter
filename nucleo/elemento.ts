@@ -222,6 +222,7 @@ export function separarHtml(texto: string, janela: Window) {
 }
 export function elementoParaBloco(e: Elemento, id: string): Bloco {
   if (e.tipo === 'bloco') return { ...structuredClone(e.bloco), id };
+  if (e.tipo === 'funcao') return { tipo: 'item', id, modelo: e.nome, rotulo: e.rotulo, r: e.r, valores: {} };
   const { html, css, exemplo } = e;
   return {
     tipo: 'elemento',

@@ -1,5 +1,5 @@
 import type { ResumoDeProjeto } from '../../nucleo/contrato';
-import { todosOsBlocos } from '../../nucleo/blocos';
+import { rodaR, todosOsBlocos } from '../../nucleo/blocos';
 import type { Projeto } from '../../nucleo/tipos';
 import type { EstadoDosResultados } from '../estado/resultados';
 
@@ -25,10 +25,10 @@ export function situacaoDe({ erros, blocosR, testado }: Pick<ResumoDeProjeto, 'e
 
 /** O projeto aberto, como está no editor agora, e não como estava na última leitura do disco. */
 export function resumoDoAberto(pasta: string, projeto: Projeto, { porBloco, alterados }: Pick<EstadoDosResultados, 'porBloco' | 'alterados'>, erros: number, doDisco?: ResumoDeProjeto): ResumoDeProjeto {
-  const codigos = todosOsBlocos(projeto).filter(b => b.tipo === 'codigo');
+  const codigos = todosOsBlocos(projeto).filter(rodaR);
   return {
     pasta, projeto, resultados: porBloco, titulo: projeto.titulo, paginas: projeto.secoes.length, blocosR: codigos.length, erros,
-    testado: codigos.every(b => b.executar === false || (porBloco[b.id] && !alterados[b.id])), editadoEm: doDisco?.editadoEm ?? new Date().toISOString(),
+    testado: codigos.every(b => (b.tipo === 'codigo' && b.executar === false) || (porBloco[b.id] && !alterados[b.id])), editadoEm: doDisco?.editadoEm ?? new Date().toISOString(),
   };
 }
 
