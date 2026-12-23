@@ -16,7 +16,7 @@ export const CartaoDeElemento = memo(function CartaoDeElemento({ elemento: e, em
           <h2 className="rd-corta" title={e.rotulo}>{e.rotulo}</h2>
           <p className="rd-corta" title={descreverElemento(e, emUso)}>{descreverElemento(e, emUso)}</p>
         </div>
-        {e.tipo === 'html' && <BotaoDeIcone icone="editar" nome="Editar elemento" title="Editar" onClick={() => editarElemento(e.nome)} />}
+        {e.tipo !== 'bloco' && <BotaoDeIcone icone="editar" nome="Editar elemento" title="Editar" onClick={() => editarElemento(e.nome)} />}
         <BotaoDeIcone icone="excluir" nome="Excluir elemento" title="Excluir" onClick={() => excluirDaBiblioteca(e.nome)} />
         <Botao title="Inserir no documento aberto" onClick={() => usarElemento(e)}>Inserir</Botao>
       </div>

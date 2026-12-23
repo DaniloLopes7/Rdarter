@@ -78,7 +78,7 @@ com_colunas <- function(colunas, codigo) {
 # medida: largura e altura do gráfico em polegadas, as mesmas usadas no PDF.
 rodar_bloco <- function(codigo, ambiente, pasta, id, medida, colunas = NULL) {
   letra <- letra_do_grafico(medida[1], medida[2])
-  abrir <- function(arquivo) grDevices::png(arquivo, width = medida[1], height = medida[2], units = "in", res = 200, pointsize = letra)
+  abrir <- function(arquivo) grDevices::png(arquivo, width = medida[1], height = medida[2], units = "in", res = 300, pointsize = letra)
   # O bloco pode chamar setwd(). O knitr volta à pasta do projeto depois de cada chunk, e aqui também.
   raiz <- getwd()
   on.exit(setwd(raiz), add = TRUE)

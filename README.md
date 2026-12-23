@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/vers%C3%A3o-0.1_beta-d9363e?style=flat-square&labelColor=3b4048" alt="Versão 0.1 beta">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-0.2_beta-d9363e?style=flat-square&labelColor=3b4048" alt="Versão 0.2 beta">
   <img src="https://img.shields.io/badge/Linux_e_Windows-3b4048?style=flat-square" alt="Linux e Windows">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licen%C3%A7a-MIT-3b4048?style=flat-square&labelColor=3b4048" alt="Licença MIT"></a>
 </p>
@@ -64,7 +64,8 @@ Relatório executivo, artigo científico, painel de indicadores, proposta comerc
 |:--|:--|
 | **Abre o que você já tem** | Importa arquivos `.R`, `.Rmd` e `.qmd` sem alterar o original. |
 | **Não prende o seu trabalho** | Salva em PDF, Word, página da web, imagens ou `.qmd`, para você continuar no RStudio ou no Quarto. |
-| **Letras e capas** | 29 fontes, importação da sua e capas com folhas sorteadas. |
+| **Itens feitos com R** | Escreva uma função, e ela vira um item da paleta com os próprios ajustes. |
+| **Letras** | 29 fontes, e você pode importar a sua. |
 | **Peças reutilizáveis** | Crie elementos com HTML e CSS e use-os em qualquer documento. |
 | **Vários papéis** | A4, A5, A3, Carta e Ofício, em retrato ou paisagem. |
 | **Teclado completo** | Desfazer, duplicar, alinhar e mover com precisão de 0,1 mm. |

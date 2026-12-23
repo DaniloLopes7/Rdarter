@@ -32,7 +32,7 @@ for(l in c(6,1)){
 abline(h=199,col="#ffc378",lwd=3)`;
 
 const cores = ['#36f1ff', '#ff6bb3', '#ffb454', '#c9a0ff'];
-const titulo = 'font:700 68px/1.2 Inter;letter-spacing:-.06em;color:#ffe3bc;';
+const titulo = 'font:700 68px/1.2 "Montserrat",sans-serif;letter-spacing:-.06em;color:#ffe3bc;';
 const programas = [
   ['22h00', 'Sinal aberto', 'Notícias curtas da cidade e a primeira música da noite.'],
   ['22h30', 'Baixo contínuo', 'Uma seleção instrumental para quem ainda está na estrada.'],
@@ -72,22 +72,22 @@ export const neon = modelo('neon', 'Neon noturno', 'Cartaz, programa e audiênci
     linha('RÁDIO HORIZONTE    /    PROGRAMA FICTÍCIO', 16, '#ffe3bc', 12),
     letreiro(
       'Depois das dez',
-      13,
+      18,
       22,
       184,
-      'font:700 82px/1.2 Inter;letter-spacing:-.07em;color:#ffe3bc;text-shadow:3px 3px #ed197e;',
+      'font:700 82px/1.2 "Montserrat",sans-serif;letter-spacing:-.07em;color:#ffe3bc;text-shadow:3px 3px #ed197e;',
     ),
     letreiro(
       'SEXTA    /    22h – 00h',
       46,
       259,
       118,
-      'font:700 25px/2 Inter;text-align:center;color:#ffcd86;background:#031d29;border:2px solid #ff52a3;',
+      'font:700 25px/2 "Montserrat",sans-serif;text-align:center;color:#ffcd86;background:#031d29;border:2px solid #ff52a3;',
     ),
   ], [
     ...prancha(noite, letreiros),
     linha('RÁDIO HORIZONTE    /    PROGRAMAÇÃO', 16, '#ffe3bc', 12),
-    letreiro('Duas horas no ar', 16, 22, 180, titulo),
+    letreiro('Duas horas no ar', 18, 22, 180, titulo),
     ...programas.flatMap(([hora, nome, texto], i) => [
       linha(hora, 42, cores[i]!, 64 + i * 53, 26, 48, { negrito: true }),
       linha(nome, 30, '#ffe3bc', 62 + i * 53, 78, 106, { negrito: true }),
@@ -97,7 +97,7 @@ export const neon = modelo('neon', 'Neon noturno', 'Cartaz, programa e audiênci
   ], [
     ...prancha(noite, chao),
     linha('RÁDIO HORIZONTE    /    AUDIÊNCIA', 16, '#ffe3bc', 12),
-    letreiro('O pico das onze', 16, 22, 180, titulo),
+    letreiro('O pico das onze', 18, 22, 180, titulo),
     linha('Ouvintes a cada dez minutos, em milhares', 20, '#ffe3bc', 56),
     grafico(equalizador, 14, 70, 182, 122),
     ...(
@@ -111,4 +111,5 @@ export const neon = modelo('neon', 'Neon noturno', 'Cartaz, programa e audiênci
     ]),
     linha('Medição simulada em uma sexta-feira.', 16, '#ffe3bc', 274),
   ]),
+  'Montserrat',
 );

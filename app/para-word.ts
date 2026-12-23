@@ -16,7 +16,7 @@ const imagem = (f: Figura, largura: number, altura: number, descricao: string): 
 const classes = (no: No): string[] => (no.t === 'Div' && Array.isArray(no.c) ? ((no.c[0] as [string, string[]])[1] ?? []) : []);
 
 /**
- * Troca, na árvore do Pandoc, o que o Word não sabe montar: cada página livre e cada elemento viram figura.
+ * Troca, na árvore do Pandoc, o que o Word não sabe montar: cada página livre, cada elemento e cada desenho ou caixa de um item viram figura.
  * O resto continua texto, tabela e imagem comuns. `livres` e `elementos` estão na ordem do documento.
  */
 export function arvoreParaWord(arvore: unknown, p: Projeto, livres: Figura[], elementos: Figura[]): unknown {
@@ -24,11 +24,11 @@ export function arvoreParaWord(arvore: unknown, p: Projeto, livres: Figura[], el
   const filaDeLivres = [...livres], filaDeElementos = [...elementos], util = dimensoes(p.pagina).largura - 2 * p.pagina.margemLateral;
   const trocar = (no: No): No[] => {
     const c = classes(no);
-    if (c.includes('elemento')) {
+    if (c.includes('elemento') || c.includes('figura')) {
       const f = filaDeElementos.shift();
       if (!f) return [];
       const k = Math.min(1, util / f.larguraMm);
-      return [imagem(f, f.larguraMm * k, f.alturaMm * k, 'Elemento')];
+      return [imagem(f, f.larguraMm * k, f.alturaMm * k, c.includes('figura') ? 'Item' : 'Elemento')];
     }
     if (c.includes('barra')) return [{ t: 'Para', c: [{ t: 'Strong', c: titulos(no) }] }];
     if (no.t === 'Div') return [{ ...no, c: [(no.c as unknown[])[0], ((no.c as unknown[])[1] as No[]).flatMap(trocar)] }];

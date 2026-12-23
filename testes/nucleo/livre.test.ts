@@ -53,3 +53,9 @@ it('move e restaura vinte vezes sem acumular arredondamento', () => {
     atual = p;
   }
 });
+it('rodapé todo desligado no documento não ocupa a faixa de baixo', () => {
+  const nada = { numero: false, titulo: false, data: false }, secao = { id: 's', modo: 'livre' as const, blocos: [] };
+  expect(l.areaLivre({ ...pagina, rodape: nada }, secao).altura).toBe(l.dimensoes(pagina).altura);
+  expect(l.areaLivre({ ...pagina, rodape: { ...nada, numero: true } }, secao).altura).toBe(l.dimensoes(pagina).altura - pagina.margemVertical);
+  expect(l.areaLivre({ ...pagina, rodape: { ...nada, numero: true } }, { ...secao, rodape: false }).altura).toBe(l.dimensoes(pagina).altura);
+});

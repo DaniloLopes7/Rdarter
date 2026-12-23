@@ -33,7 +33,7 @@ traco(c(93,73,90,113),c(90,81,74,81))
 astro(39,262,4)
 segments(117,262,130,262,col=ouro,lwd=2)`;
 
-const cursiva = 'font:italic 60px/1.2 Times New Roman,serif;text-align:center;color:#f5d596;';
+const cursiva = 'font:italic 60px/1.2 "Playfair Display",serif;text-align:center;color:#f5d596;';
 const figuras = [
   ['O Remador', 'Sete estrelas. Cruza o céu de abril com o braço estendido.'],
   ['A Ponte', 'Cinco estrelas. Liga o horizonte norte ao centro do mapa.'],
@@ -93,16 +93,16 @@ export const constelacoes = modelo(
         15,
         26,
         180,
-        'font:italic 68px/1.2 Times New Roman,serif;text-align:center;color:#f5d596;',
+        'font:italic 68px/1.2 "Playfair Display",serif;text-align:center;color:#f5d596;',
       ),
-      linha('Estrela principal', 20, ouro, 258.5, 47, 65, { fonte: 'Times New Roman', italico: true }),
-      linha('Constelação', 20, ouro, 258.5, 135, 55, { fonte: 'Times New Roman', italico: true }),
+      linha('Estrela principal', 20, ouro, 258.5, 47, 65, { fonte: 'Playfair Display', italico: true }),
+      linha('Constelação', 20, ouro, 258.5, 135, 55, { fonte: 'Playfair Display', italico: true }),
     ], [
       ...prancha(noite, fichas),
       linha('CÉU IMAGINÁRIO    /    PRANCHA V', 15, ouro, 18, 15, 180, { alinhamento: 'center' }),
       letreiro('Quatro figuras', 15, 25, 180, cursiva),
       ...figuras.flatMap(([nome, texto], i) => [
-        linha(nome, 27, ouro, 119 + 113 * (i >> 1), 21 + 89 * (i % 2), 79, { fonte: 'Times New Roman', italico: true, alinhamento: 'center' }),
+        linha(nome, 27, ouro, 119 + 113 * (i >> 1), 21 + 89 * (i % 2), 79, { fonte: 'Playfair Display', italico: true, alinhamento: 'center' }),
         linha(texto, 17, '#e9f4ff', 131 + 113 * (i >> 1), 23 + 89 * (i % 2), 75, { alinhamento: 'center' }),
       ]),
     ], [
@@ -113,7 +113,7 @@ export const constelacoes = modelo(
       em(
         tabelaDe(
           [
-            ['Estrela principal', 'Figura', 'Distância (anos-luz)', 'Magnitude'],
+            ['Estrela principal', 'Figura', 'Anos-luz', 'Magnitude'],
             ['Alvena', 'O Remador', '42', '0,8'],
             ['Mirta', 'A Ponte', '95', '1,4'],
             ['Tauriel', 'O Anzol', '160', '1,9'],
@@ -126,4 +126,5 @@ export const constelacoes = modelo(
       ),
       linha('Quanto menor a magnitude, mais brilhante a estrela. Todas as estrelas são inventadas.', 17, '#e9f4ff', 258, 20, 170),
     ]),
+  'Lato',
 );

@@ -15,9 +15,11 @@ export function dimensoes(pagina: Pagina) {
   const [a, b] = papeis[pagina.tamanho];
   return pagina.orientacao === 'retrato' ? { largura: a, altura: b } : { largura: b, altura: a };
 }
+/** Um rodapé todo desligado não ocupa a faixa de baixo da folha. */
+export const temRodape = ({ rodape: r }: Pick<Pagina, 'rodape'>, secao: Pick<Secao, 'rodape'>) => secao.rodape !== false && (r.numero || r.titulo || r.data);
 export function areaLivre(pagina: Pagina, secao: Secao) {
   const { largura, altura } = dimensoes(pagina);
-  return { largura, altura: altura - (secao.rodape === false ? 0 : pagina.margemVertical) };
+  return { largura, altura: altura - (temRodape(pagina, secao) ? pagina.margemVertical : 0) };
 }
 export function tamanhoInicial(b: Bloco): Moldura {
   const largura = {
@@ -27,7 +29,7 @@ export function tamanhoInicial(b: Bloco): Moldura {
     elemento: 80,
     imagem: 80,
     forma: 60,
-    folhas: 120,
+    item: 90,
   }[b.tipo];
   const altura =
     b.tipo === 'forma'
@@ -36,12 +38,10 @@ export function tamanhoInicial(b: Bloco): Moldura {
         : 40
       : b.tipo === 'imagem'
         ? 60
-        : b.tipo === 'folhas'
-        ? 120
         : b.tipo === 'texto'
           ? 12
           : 30;
-  return { x: 0, y: 0, largura, altura, alturaAutomatica: b.tipo !== 'forma' && b.tipo !== 'folhas' && b.tipo !== 'imagem' };
+  return { x: 0, y: 0, largura, altura, alturaAutomatica: b.tipo !== 'forma' && b.tipo !== 'imagem' };
 }
 export const medir = (b: Bloco, medidas: Medidas): Caixa =>
   Object.hasOwn(medidas, b.id) ? medidas[b.id]! : (b.moldura ?? tamanhoInicial(b));

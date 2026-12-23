@@ -1,5 +1,5 @@
 import type { Projeto, Bloco, ModoDePagina, Pagina, Secao } from './tipos';
-import { acharBloco, soLivre } from './blocos';
+import { acharBloco, rodaR, soLivre } from './blocos';
 import { contraste } from './cor';
 import { alterarSecao, linhasDeLeitura, dimensoes, lugarParaNovo, arredondar, type Medidas } from './livre';
 export type { Medidas };
@@ -143,13 +143,13 @@ export function paraFluxo(p: Projeto, secao: string) {
     if (s.modo === 'fluxo') return s;
     const lista = s.blocos.filter((b) => !soLivre(b.tipo));
     formasRemovidas = s.blocos.length - lista.length;
-    const codigos = lista.filter((b) => b.tipo === 'codigo');
+    const codigos = lista.filter(rodaR);
     let i = 0;
     const blocos = linhasDeLeitura(lista).flatMap((linha) => {
       const meia =
         linha.length > 1 && linha.every((b) => b.moldura!.largura < dimensoes(p.pagina).largura * 0.6);
       return linha.map((b) => {
-        const q = semMoldura(b.tipo === 'codigo' ? codigos[i++]! : b);
+        const q = semMoldura(rodaR(b) ? codigos[i++]! : b);
         if (meia) q.largura = 'meia';
         const e = q.estilo;
         if (e?.cor && !e.fundo && (!e.tema || e.tema === 'branco') && contraste(e.cor, '#fff') < 2.5) {

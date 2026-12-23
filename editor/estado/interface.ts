@@ -31,7 +31,9 @@ export type MenuAberto =
   | { tipo: 'elemento'; nome: string; /** px dentro da janela. */ x: number; y: number };
 
 export interface SeletorAberto {
-  alvo: 'fundo' | 'texto'; onde: 'bloco' | 'elemento' | 'pagina';
+  alvo: 'fundo' | 'texto'; onde: 'bloco' | 'elemento' | 'pagina' | 'ajuste';
+  /** Com `onde: 'ajuste'`: o nome do ajuste de cor de um item em R, no bloco selecionado ou no item em criação. */
+  ajuste?: string; doRascunho?: boolean;
   /** Com `onde: 'pagina'`: a página que muda. Sem ela, a cor é do documento todo. */
   secao?: string;
   /** px a partir do topo da janela, já limitado para caber. */
@@ -171,13 +173,13 @@ export function responder(como: 'sim' | 'nao' | 'outra' | 'fechar', valores: Rec
 }
 
 /** Abre o seletor de cor preso ao botão clicado, ou fecha se já era ele. `lado` diz se abre abaixo ou acima. */
-export function abrirSeletor(alvo: 'fundo' | 'texto', onde: SeletorAberto['onde'], botao: Element, lado: 'baixo' | 'cima', comGradiente = false, secao?: string) {
+export function abrirSeletor(alvo: 'fundo' | 'texto', onde: SeletorAberto['onde'], botao: Element, lado: 'baixo' | 'cima', comGradiente = false, secao?: string, ajuste?: Pick<SeletorAberto, 'ajuste' | 'doRascunho'>) {
   const { seletor: aberto } = usarInterface.getState();
-  if (aberto?.alvo === alvo && aberto.onde === onde && aberto.secao === secao) return fecharSeletor();
+  if (aberto?.alvo === alvo && aberto.onde === onde && aberto.secao === secao && aberto.ajuste === ajuste?.ajuste) return fecharSeletor();
   const janela = botao.closest('.rd-janela')?.getBoundingClientRect(), r = botao.getBoundingClientRect();
   if (!janela) return;
   const minima = alvo === 'texto' ? 400 : 612, desejada = alvo === 'texto' ? 520 : comGradiente ? 662 : 574;
   const y = lado === 'cima' ? r.top - janela.top - desejada - 14 : r.bottom - janela.top + 10;
   const topo = Math.max(12, Math.min(y, janela.height - minima - 12));
-  mudar({ seletor: { alvo, onde, secao, topo, bico: lado === 'baixo' && Math.abs(topo - y) < 1, parada: 0 }, menu: null });
+  mudar({ seletor: { alvo, onde, secao, ...ajuste, topo, bico: lado === 'baixo' && Math.abs(topo - y) < 1, parada: 0 }, menu: null });
 }

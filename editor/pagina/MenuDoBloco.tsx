@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
+import { rodaR } from '../../nucleo/blocos';
 import { trocarBloco } from '../../nucleo/secoes';
 import type { Bloco } from '../../nucleo/tipos';
 import { Menu } from '../comum/Menu';
@@ -13,7 +14,7 @@ export const alternarMeiaPagina = (id: string) => mudarDocumento(p => trocarBloc
 const FOLGA = 12;
 
 export function MenuDoBloco({ bloco }: { bloco: Bloco }) {
-  const { id, tipo, largura } = bloco;
+  const { id, largura } = bloco;
   const caixa = useRef<HTMLDivElement>(null);
   // Alinhado à direita de um bloco estreito, o menu passaria da borda esquerda da coluna.
   useLayoutEffect(() => {
@@ -39,7 +40,7 @@ export function MenuDoBloco({ bloco }: { bloco: Bloco }) {
   return (
     <div ref={caixa} className="rd-bloco__menu" onContextMenu={e => { e.preventDefault(); e.stopPropagation(); }}>
       <Menu rotulo="Ações do bloco" aoFechar={fecharMenu} grupos={[
-        [tipo === 'codigo' && { texto: 'Testar', icone: 'testar', aoEscolher: testarTudo },
+        [rodaR(bloco) && { texto: 'Testar', icone: 'testar', aoEscolher: testarTudo },
           { texto: 'Duplicar', icone: 'duplicar', aoEscolher: () => duplicarBlocos([id]) },
           podeVirarElemento(bloco) && { texto: 'Salvar como elemento', icone: 'salvar', aoEscolher: () => void salvarBlocoComoElemento(id) }],
         [{ texto: 'Mover para cima', icone: 'subir', aoEscolher: () => moverUmLugar(id, -1) },

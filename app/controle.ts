@@ -3,7 +3,8 @@ import { SessaoR } from './r-sessao';
 import { Falha, responder } from './disco';
 import type { Servicos } from './canais';
 import type { EventoDeResultado, EventoDeInstalacao, SituacaoDoR } from '../nucleo/contrato';
-import type { Projeto, ResultadoDeBloco } from '../nucleo/tipos';
+import { PAGINA_PADRAO, rodaR } from '../nucleo/blocos';
+import type { BlocoItem, Projeto, ResultadoDeBloco } from '../nucleo/tipos';
 import { validarProjeto } from '../nucleo/validar';
 
 type Resultados = Record<string,ResultadoDeBloco>;
@@ -19,6 +20,8 @@ interface Dependencias {
   ler:(pasta:string, projeto:Projeto)=>Promise<Resultados>;
   guardar:(pasta:string, projeto:Projeto, resultados:Resultados)=>Promise<void>;
   tempo:()=>Promise<number>;
+  /** Pasta da tela "Criar item". */
+  lugarDeExperimentar?:()=>Promise<string>;
   emitir:(e:EventoDeResultado)=>void;
   situacao:(s:SituacaoDoR)=>void;
   instalar:(e:EventoDeInstalacao)=>void;
@@ -30,6 +33,10 @@ export function criarControle(d:Dependencias) {
   let instalacao:AbortController|undefined;
   let gravacao:Promise<void>=Promise.resolve();
   let pastaDaSessao:string|undefined;
+  /** Separada da sessão do documento: uma função em construção não pode derrubar o teste dele. */
+  let rascunho:SessaoR|undefined;
+  let tentativa=0;
+  let emAndamento:Promise<unknown>=Promise.resolve();
   let ativo:{pasta:string; projeto:Projeto; resultados:Resultados; pedido:number}|undefined;
   const localizar=d.localizar??localizarR;
   function situacao(s:SituacaoDoR) {
@@ -40,6 +47,8 @@ export function criarControle(d:Dependencias) {
     geracao++;
     sessao?.encerrar();
     sessao=undefined;
+    rascunho?.encerrar();
+    rascunho=undefined;
     estado=undefined;
   }
   function resultado(e:EventoDeResultado) {
@@ -58,6 +67,7 @@ export function criarControle(d:Dependencias) {
     void gravacao.then(()=>d.emitir(e));
   }
   const r:Servicos['r']={
+    experimentar:item=>responder(()=>experimentar(item)),
     async situacao() {
       if(estado) return estado;
       const caminho=await localizar(await d.salvo());
@@ -72,7 +82,7 @@ export function criarControle(d:Dependencias) {
       await gravacao;
       if(atual!==geracao) throw new Falha('Teste cancelado.','cancelado');
       const [caminho,tempo,resultados]=await Promise.all([
-        sessao?undefined:d.salvo().then(localizar),d.tempo(),p.desde?d.ler(p.pasta,validado.projeto):{} as Resultados,
+        sessao?undefined:d.salvo().then(localizar),d.tempo(),p.desde||p.so?d.ler(p.pasta,validado.projeto):{} as Resultados,
       ]);
       if(atual!==geracao) throw new Falha('Teste cancelado.','cancelado');
       if(!sessao) {
@@ -80,9 +90,10 @@ export function criarControle(d:Dependencias) {
         sessao=new SessaoR({r:caminho,servidor:d.servidor,emitir:resultado,situacao});
       }
       const prefixo:Resultados={};
-      if(p.desde) for(const b of validado.projeto.secoes.flatMap(s=>s.blocos)) {
+      if(p.so) Object.assign(prefixo,resultados);
+      else if(p.desde) for(const b of validado.projeto.secoes.flatMap(s=>s.blocos)) {
         if(b.id===p.desde) break;
-        if(b.tipo==='codigo' && Object.hasOwn(resultados,b.id)) prefixo[b.id]=resultados[b.id]!;
+        if(rodaR(b) && Object.hasOwn(resultados,b.id)) prefixo[b.id]=resultados[b.id]!;
       }
       ativo={pasta:p.pasta,projeto:validado.projeto,resultados:prefixo,pedido:p.pedido};
       pastaDaSessao=p.pasta;
@@ -95,6 +106,30 @@ export function criarControle(d:Dependencias) {
       return {ok:true,valor:null};
     },
   };
+  /** Espera a tentativa em curso em vez de derrubar o R: abrir outro custa mais que terminar. */
+  async function experimentar(item:BlocoItem):Promise<ResultadoDeBloco> {
+    const minha=++tentativa;
+    await emAndamento;
+    if(minha!==tentativa) throw new Falha('Há uma tentativa mais nova.','cancelado');
+    const vez=(async()=>{
+      const [pasta,tempo,caminho]=await Promise.all([d.lugarDeExperimentar!(),d.tempo(),d.salvo().then(localizar)]);
+      if(!caminho) throw new Falha('Não encontrei o R. Confira a instalação em Configurações.');
+      return new Promise<ResultadoDeBloco>((ok,falhar)=>{
+        let resultado:ResultadoDeBloco|undefined;
+        aoTerminar=e=>{
+          if(e.tipo==='bloco') resultado=e.resultado;
+          else if(resultado) ok(resultado);
+          else falhar(new Falha(e.falha??'O teste foi interrompido.',e.cancelado?'cancelado':undefined));
+        };
+        rascunho??=new SessaoR({r:caminho,servidor:d.servidor,emitir:e=>aoTerminar(e)});
+        const projeto:Projeto={formato:'rdarter/projeto',versao:2,titulo:'',pagina:PAGINA_PADRAO,secoes:[{id:'s',modo:item.moldura?'livre':'fluxo',blocos:[item]}]};
+        rascunho.testar({pedido:minha,pasta,projeto,so:[item.id]},tempo);
+      });
+    })();
+    emAndamento=vez.catch(()=>{});
+    return vez;
+  }
+  let aoTerminar:(e:EventoDeResultado)=>void=()=>{};
   const ambiente:Servicos['ambiente']={
     async verificar() {
       const dados=await (d.verificar??verificar)(await d.salvo(),d.versao);

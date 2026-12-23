@@ -190,7 +190,10 @@ select.rd-entrada { cursor: pointer; }
 /* BlocoDaPaleta */
 .rd-paleta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--esp-8); }
 .rd-app .rd-paleta > button { height: var(--altura-paleta); border-radius: var(--raio-bloco); background: var(--superficie); box-shadow: var(--sombra-contorno); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font-size: 13px; color: var(--tinta-media); cursor: grab; transition: filter .12s; }
-.rd-app .rd-paleta > button:hover { filter: brightness(.965); }
+.rd-app .rd-paleta > button:hover, .rd-app .rd-paleta > .rd-paleta__aceso { filter: brightness(.965); }
+.rd-paleta > button > .rd-corta { max-width: 100%; padding: 0 var(--esp-8); }
+.rd-app .rd-paleta > .rd-paleta__criar { background: transparent; box-shadow: none; border: 1.5px dashed var(--linha-soltar); color: var(--tinta-suave); cursor: pointer; }
+.rd-app .rd-paleta > .rd-paleta__criar:hover { background: var(--superficie); filter: none; }
 
 /* BarraDaPagina */
 .rd-barra-pagina { display: flex; align-items: center; gap: var(--esp-12); min-height: 36px; padding: 0 var(--esp-4); }

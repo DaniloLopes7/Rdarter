@@ -2,41 +2,19 @@ import { useLayoutEffect, useRef } from 'react';
 import { defaultKeymap } from '@codemirror/commands';
 import { StreamLanguage, indentUnit } from '@codemirror/language';
 import { r } from '@codemirror/legacy-modes/mode/r';
-import { Annotation, Compartment, EditorSelection, EditorState, RangeSet, RangeSetBuilder, type Extension } from '@codemirror/state';
-import { Decoration, EditorView, GutterMarker, ViewPlugin, gutterLineClass, keymap, lineNumbers, type DecorationSet, type ViewUpdate } from '@codemirror/view';
+import { Annotation, Compartment, EditorSelection, EditorState, RangeSet, type Extension } from '@codemirror/state';
+import { Decoration, EditorView, GutterMarker, gutterLineClass, keymap, lineNumbers } from '@codemirror/view';
 import { trocarBloco } from '../../nucleo/secoes';
-import { colorirR } from '../../nucleo/sintaxe';
 import type { Bloco } from '../../nucleo/tipos';
+import { coresDoR } from '../comum/cores-do-r';
 import { mudarDocumento } from '../estado/documento';
 import { tomarEntrada } from './entrada';
 
 interface Props { id: string; codigo: string; linhasComErro: readonly number[]; tamanho: number; idDoCampo?: string }
 
 const deFora = Annotation.define<boolean>();
-const CORES: Partial<Record<string, Decoration>> = { n: Decoration.mark({ class: 'n' }), t: Decoration.mark({ class: 't' }), a: Decoration.mark({ class: 'a' }), c: Decoration.mark({ class: 'c' }) };
 const LINHA_COM_ERRO = Decoration.line({ class: 'rd-codigo__linha--erro' });
 const NUMERO_COM_ERRO = new (class extends GutterMarker { override elementClass = 'rd-codigo__linha--erro'; })();
-
-/** Mesma regra de cor do código parado, só nas linhas visíveis. */
-function colorir(view: EditorView): DecorationSet {
-  const b = new RangeSetBuilder<Decoration>();
-  for (const { from, to } of view.visibleRanges) for (let em = from; em <= to;) {
-    const linha = view.state.doc.lineAt(em);
-    let i = linha.from;
-    for (const { texto, tipo } of colorirR(linha.text)) {
-      const cor = tipo && CORES[tipo];
-      if (cor) b.add(i, i + texto.length, cor);
-      i += texto.length;
-    }
-    em = linha.to + 1;
-  }
-  return b.finish();
-}
-const cores = ViewPlugin.fromClass(class {
-  decorations: DecorationSet;
-  constructor(view: EditorView) { this.decorations = colorir(view); }
-  update(u: ViewUpdate) { if (u.docChanged || u.viewportChanged) this.decorations = colorir(u.view); }
-}, { decorations: v => v.decorations });
 
 function marcarErros(linhas: readonly number[]): Extension {
   const inicio = (s: EditorState) => [...new Set(linhas)].filter(n => n > 0 && n <= s.doc.lines).sort((a, b) => a - b).map(n => s.doc.line(n).from);
@@ -66,7 +44,7 @@ export default function EditorDeCodigo({ id, codigo, linhasComErro, tamanho, idD
       state: EditorState.create({
         doc: inicial.current.codigo,
         extensions: [
-          lineNumbers(), cores, erros.current.of(marcarErros(inicial.current.linhasComErro)), StreamLanguage.define(r), indentUnit.of('  '), keymap.of(teclas), aparencia,
+          lineNumbers(), coresDoR, erros.current.of(marcarErros(inicial.current.linhasComErro)), StreamLanguage.define(r), indentUnit.of('  '), keymap.of(teclas), aparencia,
           EditorView.contentAttributes.of({ 'aria-label': 'Código R', ...(idDoCampo && { id: idDoCampo }) }),
           EditorView.updateListener.of(u => {
             if (!u.docChanged || u.transactions.some(t => t.annotation(deFora))) return;

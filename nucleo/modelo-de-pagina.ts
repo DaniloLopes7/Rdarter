@@ -2,6 +2,7 @@ import type { Bloco, ModeloDePagina, Projeto, Secao } from './tipos';
 import { novoId, todosOsBlocos } from './blocos';
 import { nomeDoElemento } from './elemento';
 import { fonteDoApp } from './fontes';
+import { lerFuncao } from './funcao-r';
 import { trocarPapel } from './secoes';
 
 /** `usados`: os nomes que já existem. O nome é o do arquivo. */
@@ -10,7 +11,7 @@ export function paginaParaModelo(p: Projeto, secao: string, rotulo: string, usad
   if (!s) return null;
   // O fundo pode vir do documento: sem isto a página perderia a cor em outro projeto.
   const copia: Secao = { ...structuredClone(s), ...(!s.fundo && p.pagina.fundo && { fundo: p.pagina.fundo }) };
-  const nomes = new Set(copia.blocos.map((b) => b.estilo?.fonte)), css = copia.blocos.map((b) => (b.tipo === 'elemento' ? b.copia?.css ?? '' : '')).join('');
+  const nomes = new Set(copia.blocos.map((b) => b.estilo?.fonte)), css = copia.blocos.map((b) => (b.tipo === 'elemento' ? b.copia?.css ?? '' : b.tipo === 'item' ? b.r + Object.values(b.valores).join() : '')).join('');
   const fontes = (p.fontes ?? []).filter((f) => nomes.has(f.nome) || css.includes(f.nome));
   return {
     formato: 'rdarter/modelo-de-pagina', versao: 1, nome: nomeDoElemento(rotulo, usados), rotulo,
@@ -22,19 +23,18 @@ export const arquivosDoModelo = (m: ModeloDePagina) => [
   ...new Set([...m.secao.blocos.flatMap((b) => (b.tipo === 'imagem' && b.arquivo ? [b.arquivo] : [])), ...(m.fontes ?? []).map((f) => f.arquivo)]),
 ];
 /**
- * Põe a página na posição `indice`, com nomes novos para os blocos. `sortear` dá uma semente a cada desenho de folhas:
- * o padrão da página se repete, e as plantas mudam. O desenho antigo sai, e quem chama gera o novo.
+ * Põe a página na posição `indice`, com nomes novos para os blocos. `sortear` dá um número a cada item com sorteio:
+ * o padrão da página se repete, e o desenho muda.
  */
 export function inserirModelo(p: Projeto, m: ModeloDePagina, indice: number, sortear: () => number) {
   let base: Projeto = { ...p, pagina: { ...p.pagina, ...m.papel }, secoes: [structuredClone(m.secao)] };
   if (m.papel.tamanho !== p.pagina.tamanho || m.papel.orientacao !== p.pagina.orientacao) base = trocarPapel(base, p.pagina);
   const usados = new Set<string>(), grupos = new Map<string, string>();
   const novo = () => { const id = novoId(p, usados); usados.add(id); return id; };
-  const folhas: string[] = [];
   const blocos = base.secoes[0]!.blocos.map((b): Bloco => {
     const id = novo(), copia = { ...b, id };
     if (b.grupo) { if (!grupos.has(b.grupo)) grupos.set(b.grupo, novo()); copia.grupo = grupos.get(b.grupo)!; }
-    if (copia.tipo === 'folhas') { copia.semente = sortear(); delete copia.desenho; folhas.push(id); }
+    if (copia.tipo === 'item' && lerFuncao(copia.r)?.ajustes.some((a) => a.nome === 'sorteio' && a.tipo === 'numero')) copia.valores = { ...copia.valores, sorteio: sortear() };
     return copia;
   });
   let n = p.secoes.length + 1;
@@ -44,7 +44,7 @@ export function inserirModelo(p: Projeto, m: ModeloDePagina, indice: number, sor
   secoes.splice(indice, 0, secao);
   const fontes = [...(p.fontes ?? [])];
   for (const f of m.fontes ?? []) if (!fontes.some((x) => x.arquivo === f.arquivo)) fontes.push(f);
-  return { projeto: { ...p, secoes, ...(fontes.length && { fontes }) } as Projeto, secao: secao.id, folhas };
+  return { projeto: { ...p, secoes, ...(fontes.length && { fontes }) } as Projeto, secao: secao.id };
 }
 /** Fontes que o documento pede e que não estão nem no app nem no projeto. */
 export function fontesQueFaltam(p: Projeto): string[] {

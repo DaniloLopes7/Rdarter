@@ -1,5 +1,5 @@
 // Contrato entre a janela e o processo principal (seção 8.3). app/ponte.ts expõe window.rdarter com este tipo.
-import type { Configuracoes, Elemento, FonteDoProjeto, ModeloDePagina, Projeto, ResultadoDeBloco } from './tipos';
+import type { BlocoItem, Configuracoes, Elemento, FonteDoProjeto, ModeloDePagina, Projeto, ResultadoDeBloco } from './tipos';
 
 /** Falha prevista: a janela mostra `mensagem`, em português; `detalhes` vai em "Ver detalhes". */
 export type Resposta<T> = { ok: true; valor: T } | { ok: false; mensagem: string; detalhes?: string; codigo?: 'conflito' | 'nao-e-projeto' | 'nao-confiavel' | 'cancelado' | 'existe' };
@@ -20,6 +20,8 @@ export interface PedidoDeTeste {
   pedido: number; pasta: string; projeto: Projeto;
   /** Sem ele, roda tudo com o ambiente limpo. Com ele, roda deste bloco em diante. */
   desde?: string;
+  /** Só estes itens, que não mudam o ambiente dos outros blocos. Vale no lugar de `desde`. */
+  so?: string[];
 }
 export type EventoDeResultado =
   | { tipo: 'bloco'; pedido: number; id: string; resultado: ResultadoDeBloco }
@@ -74,6 +76,8 @@ export interface PonteRDarter {
     excluir(nome: string): Promise<Resposta<null>>;
     importar(arquivos?: ArquivoSolto[]): Promise<Resposta<ResultadoDeImportacao>>;
     abrirPasta(): Promise<Resposta<null>>;
+    /** Grava um item em R em um arquivo .R, no lugar que a pessoa escolher. `null`: ela desistiu. */
+    exportar(nome: string): Promise<Resposta<{ arquivo: string } | null>>;
   };
   /** Páginas guardadas pela pessoa. */
   modelo: {
@@ -88,6 +92,8 @@ export interface PonteRDarter {
     situacao(): Promise<SituacaoDoR>;
     testar(pedido: PedidoDeTeste): Promise<Resposta<null>>;
     cancelar(): Promise<Resposta<null>>;
+    /** Roda uma função fora de qualquer documento, na tela "Criar item". Um pedido novo cancela o anterior. */
+    experimentar(item: BlocoItem): Promise<Resposta<ResultadoDeBloco>>;
     aoMudarSituacao(f: (s: SituacaoDoR) => void): Parar;
     aoReceberResultado(f: (e: EventoDeResultado) => void): Parar;
   };

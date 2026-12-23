@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, stat } from 'node:fs/promises';
 import { basename, dirname, extname } from 'node:path';
-import { todosOsBlocos } from '../nucleo/blocos';
+import { rodaR, todosOsBlocos } from '../nucleo/blocos';
 import { importarPandoc, importarR, prepararMarkdown } from '../nucleo/importar';
 import type { Projeto } from '../nucleo/tipos';
 import { objeto } from '../nucleo/validar';
@@ -89,7 +89,7 @@ export async function copiarRecursos(origem: string, destino: string, projeto: P
   const ausentes = new Set<string>();
   for (const b of todosOsBlocos(projeto)) {
     if (b.tipo === 'imagem') arquivos.set(b.arquivo, true);
-    if (b.tipo === 'codigo') {
+    if (rodaR(b)) {
       for (const m of b.r.matchAll(/#[^\n]*|"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'/g)) {
         const nome = (m[1] ?? m[2])?.replaceAll('\\\\', '/').replace(/^(?:\.\/)+/, '');
         if (!nome || arquivos.has(nome)) continue;

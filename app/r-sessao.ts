@@ -2,7 +2,8 @@ import { validarResultados } from "./validacao";
 import { createInterface } from 'node:readline';
 import { randomUUID } from 'node:crypto';
 import { enderecoDeArquivo, type EventoDeResultado, type PedidoDeTeste, type SituacaoDoR } from '../nucleo/contrato';
-import { todosOsBlocos } from '../nucleo/blocos';
+import { rodaR, todosOsBlocos } from '../nucleo/blocos';
+import { codigoDoItem, medidaDoItem } from '../nucleo/item';
 import { medidaDoGrafico, colunasDoCartao } from '../nucleo/json-para-qmd';
 import { iniciar, encerrarArvore } from './processos';
 
@@ -18,8 +19,10 @@ interface Opcoes {
 }
 
 function blocosDeTeste({projeto}:PedidoDeTeste, padrao:number) {
-  return todosOsBlocos(projeto).filter(b=>b.tipo==='codigo').map(b=>({
-    id:b.id, r:b.r, executar:b.executar!==false, tempoLimite:b.tempoLimite??padrao,
+  return todosOsBlocos(projeto).filter(rodaR).map(b=>b.tipo==='item'?{
+    id:b.id, r:codigoDoItem(b,projeto.pagina), item:true, executar:true, tempoLimite:padrao, medida:medidaDoItem(b,projeto.pagina), colunas:null,
+  }:({
+    id:b.id, item:false, r:b.r, executar:b.executar!==false, tempoLimite:b.tempoLimite??padrao,
     medida:medidaDoGrafico(b,projeto.pagina),colunas:colunasDoCartao(b,projeto.pagina),
   }));
 }
@@ -31,6 +34,8 @@ export class SessaoR {
   private atual?:PedidoDeTeste;
   private blocos:ReturnType<typeof blocosDeTeste>=[];
   private indice=0;
+  /** Posições dos blocos que o pedido roda, na ordem. */
+  private fila:number[]=[];
   private prazo?:NodeJS.Timeout;
   private lote='';
   private versao?:string;
@@ -77,14 +82,20 @@ export class SessaoR {
     for(let i=0;i<this.indice;i++) {
       if(this.fotos[i]!==JSON.stringify(this.blocos[i])) this.indice=0;
     }
-    this.fotos.length=this.indice;
+    // Um item não muda o ambiente: dá para rodar só ele, se tudo o que vem antes já rodou.
+    let so=p.so?.map(id=>this.blocos.findIndex(b=>b.id===id&&b.item)).filter(i=>i>=0).sort((a,b)=>a-b)??[];
+    if(so.length&&!this.blocos.slice(0,so.at(-1)).every((b,i)=>so.includes(i)||this.fotos[i]===JSON.stringify(b))) so=[];
+    if(!so.length) this.fotos.length=this.indice;
+    this.fila=so.length?so:this.blocos.map((_,i)=>i).slice(this.indice);
+    this.indice=0;
     if(!this.blocos.length) return this.fim(false);
     this.opcoes.situacao?.({estado:'ocupado',versao:this.versao});
     if(!this.processo) this.abrir(p.pasta);
     this.limitar();
     this.processo!.stdin.write(JSON.stringify({
       comando:'testar',pedido:p.pedido,pasta:'.rdarter/figuras',
-      aPartirDe:this.blocos[this.indice-1]?.id,blocos:this.blocos.slice(this.indice),
+      aPartirDe:so.length?'':this.blocos[this.fila[0]!-1]?.id,
+      blocos:this.fila.map(i=>so.length?{...this.blocos[i]!,depoisDe:this.blocos[i-1]?.id??''}:this.blocos[i]!),
     })+'\n');
   }
 
@@ -106,27 +117,27 @@ export class SessaoR {
     }
     const p=this.atual;
     if(!p||p.pedido!==e.pedido) return;
-    if(e.evento==='semFoto' && p.desde) {
+    if(e.evento==='semFoto' && (p.desde||p.so)) {
       this.fechar();
       this.atual=undefined;
-      return this.testar({...p,desde:undefined},this.padrao);
+      return this.testar({...p,desde:undefined,so:undefined},this.padrao);
     }
     if(e.evento==='fim') {
-      if(!this.perdida && this.indice!==this.blocos.length) throw Error('Resposta incompleta.');
+      if(!this.perdida && this.indice!==this.fila.length) throw Error('Resposta incompleta.');
       return this.fim(false);
     }
-    const bloco=this.blocos[this.indice];
-    if(e.evento!=='bloco'||!bloco||bloco.id!==e.id) throw Error('Bloco inesperado.');
+    const posicao=this.fila[this.indice],bloco=posicao===undefined?undefined:this.blocos[posicao];
+    if(e.evento!=='bloco'||posicao===undefined||!bloco||bloco.id!==e.id) throw Error('Bloco inesperado.');
     const resultado=e.resultado;
     resultado.graficos=resultado.graficos.map((arquivo:string)=>{
       const relativo=arquivo.replaceAll('\\','/');
-      if(!/^\.rdarter\/figuras\/[a-z0-9-]+\.png$/.test(relativo)) throw Error('Gráfico inválido.');
+      if(!/^\.rdarter\/figuras\/[a-z0-9-]+\.(?:png|svg)$/.test(relativo)) throw Error('Gráfico inválido.');
       return enderecoDeArquivo(p.pasta,relativo)+'?v='+this.lote;
     });
     if(!validarResultados({[bloco.id]:resultado})) throw Error("Resultado inválido.");
     this.perdida=e.sessaoPerdida===true;
     if(this.perdida) this.fotos=[];
-    else this.fotos.push(JSON.stringify(bloco));
+    else this.fotos[posicao]=JSON.stringify(bloco);
     this.indice++;
     this.limitar();
     this.opcoes.emitir({tipo:'bloco',pedido:p.pedido,id:e.id,resultado});
@@ -134,7 +145,7 @@ export class SessaoR {
 
   private limitar() {
     clearTimeout(this.prazo);
-    const b=this.aberta && !this.perdida?this.blocos[this.indice]:undefined;
+    const b=this.aberta && !this.perdida?this.blocos[this.fila[this.indice]??-1]:undefined;
     this.prazo=setTimeout(()=>{
       const p=this.atual;
       this.fechar();

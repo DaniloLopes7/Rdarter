@@ -1,4 +1,4 @@
-import type { BlocoCodigo, MensagemDoR, ResultadoDeBloco } from '../../nucleo/tipos';
+import type { BlocoCodigo, BlocoItem, MensagemDoR, ResultadoDeBloco } from '../../nucleo/tipos';
 
 export type TempoLimite = 10 | 30 | 60;
 export const LIMITES: readonly { valor: TempoLimite; rotulo: string }[] = [{ valor: 10, rotulo: '10 segundos' }, { valor: 30, rotulo: '30 segundos' }, { valor: 60, rotulo: '1 minuto' }];
@@ -23,13 +23,14 @@ interface Situacao {
   semTeste: boolean;
   ativo: boolean;
 }
+const naoRoda = (b: BlocoCodigo | BlocoItem) => b.tipo === 'codigo' && b.executar === false;
 /** Linha cinza no pé do bloco de código (seções 4.6, 5.4 e 9.1). */
-export function notaDoCodigo(b: BlocoCodigo, { alterado, testando, automatico, antigo, semTeste, ativo }: Situacao): string {
-  if (b.executar === false) return 'Este bloco não é executado';
+export function notaDoCodigo(b: BlocoCodigo | BlocoItem, { alterado, testando, automatico, antigo, semTeste, ativo }: Situacao): string {
+  if (naoRoda(b)) return 'Este bloco não é executado';
   if (alterado) return testando ? 'Testando…' : automatico ? 'Será testado quando você parar de digitar' : 'Alterado. Clique em Testar';
   if (!automatico && (antigo || semTeste)) return testando ? 'Testando…' : antigo ? 'Resultado antigo. Clique em Testar' : 'Ainda não testado. Clique em Testar';
-  return ativo && b.mostrarCodigo === false ? 'O código não aparece no PDF' : '';
+  return ativo && b.tipo === 'codigo' && b.mostrarCodigo === false ? 'O código não aparece no PDF' : '';
 }
 
 /** O que vale mostrar: nada do código anterior, nem de um bloco que não roda. */
-export const resultadoVisivel = (b: BlocoCodigo, r: ResultadoDeBloco | undefined, alterado: boolean) => alterado || b.executar === false ? undefined : r;
+export const resultadoVisivel = (b: BlocoCodigo | BlocoItem, r: ResultadoDeBloco | undefined, alterado: boolean) => alterado || naoRoda(b) ? undefined : r;

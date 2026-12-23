@@ -66,3 +66,10 @@
 .rd-app .rd-escolher > input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 
 .rd-texto code { font-family: 'JetBrains Mono', monospace; font-size: .88em; font-variant-ligatures: none; }
+
+/* Item em R */
+.rd-feito-em-r { min-width: 0; }
+.rd-caixa--livre > .rd-feito-em-r--cheio { flex: 1 1 60px; min-height: 0; }
+.rd-feito-em-r--vazio { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--esp-4); min-height: 120px; padding: var(--esp-16); border: 1.5px dashed var(--linha-soltar); border-radius: var(--raio-bloco); color: var(--tinta-suave); font: 500 14px/20px var(--font-interface); text-align: center; }
+.rd-feito-em-r--vazio > small { font-size: 13px; font-weight: 400; }
+.rd-caixa--livre > .rd-feito-em-r--vazio { flex: 1 1 auto; }

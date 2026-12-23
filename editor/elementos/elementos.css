@@ -64,3 +64,19 @@
 .rd-app .rd-letra select { width: 100%; height: 32px; margin-left: -4px; border: 0; background: transparent; font-size: 14px; color: var(--tinta-suave); cursor: pointer; }
 .rd-campos__nota { margin: -12px 0 16px; font-size: 14px; line-height: 20px; color: var(--tinta-suave); }
 .rd-campos { display: flex; flex-direction: column; gap: 14px; }
+
+/* Criar item */
+.rd-miniatura__item { display: grid; place-items: center; color: var(--tinta-suave); }
+.rd-modo-de-criar { flex: none; align-self: flex-start; }
+.rd-previa-viva__conferir { display: flex; flex-direction: column; align-items: center; gap: var(--esp-12); max-width: 380px; font: 400 14px/21px var(--font-interface) !important; color: var(--tinta-suave) !important; text-align: center; }
+.rd-previa-viva__problemas { padding-top: var(--esp-12); }
+.rd-previa-viva__topo > .rd-nota { padding: 0 var(--esp-14) 0 0; }
+.rd-icones { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: var(--esp-6); }
+.rd-icones > label { position: relative; display: grid; place-items: center; height: 44px; border-radius: var(--raio-controle); background: var(--superficie); box-shadow: var(--sombra-contorno); color: var(--tinta-media); cursor: pointer; }
+.rd-icones > label:has(:checked) { background: var(--tinta); color: var(--superficie); }
+.rd-icones > label:has(:focus-visible) { box-shadow: var(--sombra-foco); }
+.rd-icones input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.rd-dica-lateral > dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 6px 0 0; }
+.rd-dica-lateral dt { font: 500 12.5px/19px var(--font-codigo); letter-spacing: -.02em; color: var(--campo); }
+.rd-dica-lateral dd { margin: 0; }
+.rd-conferir { max-height: 300px; margin-top: var(--esp-14); overflow: auto; border-radius: var(--raio-bloco); background: var(--fundo-janela); color: var(--tinta); text-align: left; }

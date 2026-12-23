@@ -7,7 +7,7 @@ import { ElementoIsolado } from '../../editor/blocos/ElementoIsolado';
 import { atualizarCopias, blocosDesatualizados } from '../../editor/estado/copias';
 import { carregarBiblioteca, usarBiblioteca } from '../../editor/estado/biblioteca';
 import { desfazer } from '../../editor/estado/documento';
-import { arrastarRascunho, cancelarArrasteDoRascunho, desfazerRascunho, erroDeSintaxe, mudarRascunho, porRascunho, rascunhoDe, salvarRascunho, terminarArrasteDoRascunho, usarRascunho } from '../../editor/estado/rascunho';
+import { RASCUNHO_VAZIO, arrastarRascunho, cancelarArrasteDoRascunho, desfazerRascunho, erroDeSintaxe, mudarRascunho, porRascunho, rascunhoDe, salvarRascunho, terminarArrasteDoRascunho, usarRascunho } from '../../editor/estado/rascunho';
 import { salvarElementoEmEdicao } from '../../editor/estado/acoes';
 import { barrasDoCodigo, descreverElemento, filtrar, grupoDoElemento } from '../../editor/elementos/grupos';
 import { trechoMudado } from '../../editor/elementos/trechoMudado';
@@ -63,7 +63,7 @@ describe('biblioteca', () => {
 });
 
 describe('rascunho', () => {
-  beforeEach(async () => { await preparar(); porRascunho({ rotulo: 'X', html: '<p></p>', css: 'p { color: red; }', exemplo: {} }); });
+  beforeEach(async () => { await preparar(); porRascunho({ ...RASCUNHO_VAZIO, rotulo: 'X', html: '<p></p>', css: 'p { color: red; }', exemplo: {} }); });
   it('um arraste é um passo no desfazer', () => {
     for (const c of ['blue', 'green', 'black']) arrastarRascunho(r => ({ css: `${r.css} /* ${c} */` }));
     terminarArrasteDoRascunho();

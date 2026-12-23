@@ -1,17 +1,22 @@
 import { create } from 'zustand';
 import { camposDoHtml, nomeDoElemento, problemaDoCss } from '../../nucleo/elemento';
-import type { Elemento, ElementoHtml } from '../../nucleo/tipos';
+import { EXEMPLOS_DE_ITEM } from '../../nucleo/exemplos-de-item';
+import { lerFuncao } from '../../nucleo/item';
+import type { Elemento, ElementoDeFuncao, ElementoHtml, ValorDeAjuste } from '../../nucleo/tipos';
 import { salvarElemento, usarBiblioteca } from './biblioteca';
 import { avancar, comPasso, criarJuncao, historicoVazio, voltar, type Historico } from './historico';
 import { avisar } from './interface';
 
-export interface Rascunho { rotulo: string; html: string; css: string; exemplo: Readonly<Record<string, string>> }
+export interface Rascunho { rotulo: string; html: string; css: string; exemplo: Readonly<Record<string, string>>; /** Item em R. `valores` servem só para experimentar. */ r: string; icone: string; valores: Readonly<Record<string, ValorDeAjuste>> }
 
 export interface EstadoDoRascunho extends Historico<Rascunho> {
   rascunho: Rascunho;
   /** Nome do elemento na biblioteca; `null` enquanto nunca foi salvo. */
   nome: string | null;
   sujo: boolean;
+  modo: 'html' | 'funcao';
+  /** O item veio de um arquivo, e a pessoa ainda não aceitou rodar. */
+  conferir: boolean;
   aba: 'html' | 'css';
   meiaPagina: boolean;
   /** Para onde a seta de voltar leva, e quais botões de salvar aparecem. */
@@ -22,8 +27,9 @@ export const RASCUNHO_VAZIO: Rascunho = {
   html: '<div class="elemento">\n  <strong>{{titulo}}</strong>\n  <p>{{texto}}</p>\n</div>',
   css: '.elemento {\n  background: #f3f5f7;\n  color: #17181a;\n  padding: 20px;\n  border-radius: 16px;\n}\n.elemento p {\n  margin: 4px 0 0;\n}',
   exemplo: { titulo: 'Título', texto: 'Texto do elemento.' },
+  r: EXEMPLOS_DE_ITEM[0].r, icone: 'item', valores: {},
 };
-export const usarRascunho = create<EstadoDoRascunho>()(() => ({ rascunho: RASCUNHO_VAZIO, nome: null, sujo: false, aba: 'html', meiaPagina: false, voltarPara: 'elementos', ...historicoVazio }));
+export const usarRascunho = create<EstadoDoRascunho>()(() => ({ rascunho: RASCUNHO_VAZIO, nome: null, sujo: false, modo: 'html', conferir: false, aba: 'html', meiaPagina: false, voltarPara: 'elementos', ...historicoVazio }));
 const { getState: ler, setState: por } = usarRascunho;
 const juncao = criarJuncao();
 
@@ -32,12 +38,12 @@ export function erroDeSintaxe(css: string): string | null {
   const problema = problemaDoCss(css);
   return problema?.startsWith('CSS:') ? problema : null;
 }
-export const rascunhoDe = (e: ElementoHtml): Rascunho => ({ rotulo: e.rotulo, html: e.html, css: e.css, exemplo: e.exemplo });
+export const rascunhoDe = (e: ElementoHtml | ElementoDeFuncao): Rascunho => ({ ...RASCUNHO_VAZIO, rotulo: e.rotulo, ...(e.tipo === 'html' ? { html: e.html, css: e.css, exemplo: e.exemplo } : { r: e.r, icone: e.icone }) });
 
-export function porRascunho(rascunho: Rascunho, o: Partial<Pick<EstadoDoRascunho, 'nome' | 'sujo' | 'voltarPara'>> = {}) {
+export function porRascunho(rascunho: Rascunho, o: Partial<Pick<EstadoDoRascunho, 'nome' | 'sujo' | 'voltarPara' | 'modo' | 'conferir'>> = {}) {
   antesDoArraste = null;
   juncao.encerrar();
-  por({ rascunho, nome: null, sujo: false, aba: 'html', voltarPara: 'elementos', ...historicoVazio, ...o });
+  por({ rascunho, nome: null, sujo: false, modo: 'html', conferir: false, aba: 'html', voltarPara: 'elementos', ...historicoVazio, ...o });
 }
 export function mudarRascunho(mudanca: Partial<Rascunho> | ((r: Rascunho) => Partial<Rascunho>), etiqueta?: string) {
   terminarArrasteDoRascunho();
@@ -85,11 +91,13 @@ export const descartarRascunho = () => por({ sujo: false });
 export async function salvarRascunho(): Promise<Elemento | null> {
   terminarArrasteDoRascunho();
   // A limpeza do núcleo descarta por inteiro um CSS que não consegue ler: gravar agora apagaria o estilo.
-  const problema = erroDeSintaxe(ler().rascunho.css);
+  const { modo } = ler(), problema = modo === 'html' ? erroDeSintaxe(ler().rascunho.css) : null;
+  if (modo === 'funcao' && !lerFuncao(ler().rascunho.r)) { avisar('O item não foi salvo. Falta uma função no código', 'Fechar'); return null; }
   if (problema) { avisar(`O elemento não foi salvo. ${problema}`, 'Ver o CSS', () => por({ aba: 'css' })); return null; }
-  const { rascunho, nome } = ler(), rotulo = rascunho.rotulo.trim() || 'Elemento sem nome';
-  const elemento: ElementoHtml = {
-    formato: 'rdarter/elemento', versao: 2, tipo: 'html', rotulo, html: rascunho.html, css: rascunho.css, campos: camposDoHtml(rascunho.html), exemplo: { ...rascunho.exemplo },
+  const { rascunho, nome, conferir } = ler(), rotulo = rascunho.rotulo.trim() || (modo === 'html' ? 'Elemento sem nome' : 'Item sem nome');
+  const elemento: ElementoHtml | ElementoDeFuncao = {
+    formato: 'rdarter/elemento', versao: 2, rotulo,
+    ...(modo === 'html' ? { tipo: 'html', html: rascunho.html, css: rascunho.css, campos: camposDoHtml(rascunho.html), exemplo: { ...rascunho.exemplo } } : { tipo: 'funcao', r: rascunho.r, icone: rascunho.icone, ...(conferir && { conferir }) }),
     nome: nome ?? nomeDoElemento(rotulo, usarBiblioteca.getState().elementos.map(e => e.nome)),
   };
   const salvo = await salvarElemento(elemento);

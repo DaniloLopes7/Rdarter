@@ -3,7 +3,7 @@
 local({
   args <- commandArgs(TRUE)
   aqui <- dirname(sub("^--file=", "", grep("^--file=", commandArgs(), value = TRUE)))
-  for (a in c("grafico.R", "blocos.R")) source(file.path(aqui, a), local = TRUE, encoding = "UTF-8")
+  for (a in c("grafico.R", "blocos.R", "ajudantes.R", "itens.R")) source(file.path(aqui, a), local = TRUE, encoding = "UTF-8")
   atual <- NA
   terminou <- FALSE
   avisar <- function(...) {
@@ -63,7 +63,7 @@ local({
   registerS3method("sew", "rd_pre", function(x, options, ...) if (options$results != "hide") pre(x$classe, x$texto), envir = asNamespace("knitr"))
 
   knitr::opts_knit$set(progress = FALSE, verbose = FALSE, root.dir = getwd(), width = 75)
-  knitr::opts_chunk$set(comment = NA, error = FALSE, dev = "png", dpi = 200, strip.white = FALSE,
+  knitr::opts_chunk$set(comment = NA, error = FALSE, dev = "png", dpi = 300, strip.white = FALSE,
                         fig.path = paste0(dirname(args[2]), "/figuras/"))
   knitr::render_markdown()
   knitr::knit_hooks$set(
@@ -77,6 +77,16 @@ local({
     margens = function(before, options, envir) if (before) margens_do_grafico(),
     evaluate = function(input, envir, keep_warning = TRUE, keep_message = TRUE, output_handler = NULL, ...) {
       codigo <- paste(input, collapse = "\n")
+      rotulo <- knitr::opts_current$get("item")
+      if (!is.null(rotulo)) {
+        figuras <- file.path(dirname(args[2]), "figuras")
+        dir.create(figuras, showWarnings = FALSE)
+        r <- rodar_item(codigo, envir, figuras, atual, c(knitr::opts_current$get("fig.width"), knitr::opts_current$get("fig.height")))
+        if (length(r$erros)) falhar(paste0(rotulo, ": ", r$erros[[1]]$mensagem), r$erros[[1]]$linha)
+        # Quem monta é nucleo/item.ts, igual à Prévia.
+        dados <- list(rotulo = rotulo, partes = r$partes, graficos = lapply(r$graficos, function(g) sprintf(".rdarter/%s/figuras/%s", basename(dirname(args[2])), basename(g))))
+        return(list(structure(list(classe = "dados-do-item", texto = as.character(jsonlite::toJSON(dados, auto_unbox = TRUE))), class = "rd_pre")))
+      }
       r <- com_colunas(knitr::opts_current$get("cartao"),
         executar_codigo(codigo, envir, parar = TRUE, keep_warning = keep_warning, keep_message = keep_message, output_handler = output_handler))
       if (length(r$erros)) falhar(r$erros[[1]]$mensagem, r$erros[[1]]$linha)

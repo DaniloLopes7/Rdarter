@@ -1,7 +1,8 @@
 import type { Ambiente, EventoDeInstalacao, EventoDeResultado, EventoDoPdf, Parar, PonteRDarter, ResumoDeProjeto, Resposta, SituacaoDoR, TentativaDeAbrir } from '../../nucleo/contrato';
-import { todosOsBlocos } from '../../nucleo/blocos';
+import { PAGINA_PADRAO, rodaR, todosOsBlocos } from '../../nucleo/blocos';
 import { nomeDoElemento, separarHtml, camposDoHtml } from '../../nucleo/elemento';
 import { ELEMENTOS_DO_APP } from '../../nucleo/modelos';
+import { arquivoDoItem, itemDoArquivo } from '../../nucleo/item';
 import type { Configuracoes, Elemento, FonteDoProjeto, ModeloDePagina, Projeto } from '../../nucleo/tipos';
 import { projetosDeExemplo } from './exemplos';
 import { rodarR } from './r-simulado';
@@ -30,6 +31,11 @@ export interface PonteDeMemoria extends PonteRDarter {
     jaExiste(nome: string | null): void;
     /** Quantos PDFs de prévia foram pedidos. */
     previasPedidas(): number;
+    /** O que cada teste do documento pediu: tudo (`null`), de um bloco em diante ou só alguns itens. */
+    testesPedidos(): readonly (string | string[] | null)[];
+    /** Código de cada tentativa da tela "Criar item". */
+    experimentos(): readonly string[];
+    exportado(): string | null;
   };
 }
 export interface OpcoesDaPonte {
@@ -62,18 +68,19 @@ export function criarPonteDeMemoria({ demora = 40, etapaDoPdf = 700 }: OpcoesDaP
   };
   const resultados = criarEmissor<EventoDeResultado>(), situacoes = criarEmissor<SituacaoDoR>(), pdfs = criarEmissor<EventoDoPdf>(), instalacoes = criarEmissor<EventoDeInstalacao>(), fechamentos = criarEmissor<() => void>();
   const situacao = (): SituacaoDoR => temR ? { estado: 'pronto', versao: '4.5.2' } : { estado: 'ausente' };
-  let teste = 0, geracao = 0;
+  let teste = 0, geracao = 0, tentativa = 0, exportado: string | null = null;
+  const pedidos: (string | string[] | null)[] = [], experimentos: string[] = [];
 
   const novaPasta = (titulo: string) => { const base = `/exemplos/${titulo || 'Sem título'}`; let nome = base; for (let n = 2; discos.has(nome); n++) nome = `${base} ${n}`; return nome; };
   const resumir = (pasta: string, g: Guardado): ResumoDeProjeto => {
     const r = rodarR(g.projeto);
-    return { pasta, titulo: g.projeto.titulo, paginas: g.projeto.secoes.length, blocosR: todosOsBlocos(g.projeto).filter(b => b.tipo === 'codigo').length, erros: Object.values(r).filter(x => x.status !== 'ok').length, testado: true, editadoEm: g.editadoEm, projeto: copiar(g.projeto), resultados: r };
+    return { pasta, titulo: g.projeto.titulo, paginas: g.projeto.secoes.length, blocosR: todosOsBlocos(g.projeto).filter(rodaR).length, erros: Object.values(r).filter(x => x.status !== 'ok').length, testado: true, editadoEm: g.editadoEm, projeto: copiar(g.projeto), resultados: r };
   };
   const abrir = (pasta: string, escolha: 'perguntar' | 'confiar' | 'sem-rodar'): Resposta<TentativaDeAbrir> => {
     const g = discos.get(pasta);
     if (!g) return falha('Este projeto não está mais na pasta.', 'nao-e-projeto');
     if (escolha === 'confiar') g.desconhecido = false;
-    if (g.desconhecido && escolha === 'perguntar') return ok({ situacao: 'precisa-confirmar', arquivo: `${pasta}/projeto.json`, titulo: g.projeto.titulo, blocosR: todosOsBlocos(g.projeto).filter(b => b.tipo === 'codigo').length });
+    if (g.desconhecido && escolha === 'perguntar') return ok({ situacao: 'precisa-confirmar', arquivo: `${pasta}/projeto.json`, titulo: g.projeto.titulo, blocosR: todosOsBlocos(g.projeto).filter(rodaR).length });
     return ok({ situacao: 'aberto', aberto: { pasta, projeto: copiar(g.projeto), resultados: g.desconhecido ? {} : rodarR(g.projeto), semRodar: g.desconhecido, avisos: [], marca: g.marca } });
   };
   const ambiente = (): Ambiente => ({
@@ -126,7 +133,12 @@ export function criarPonteDeMemoria({ demora = 40, etapaDoPdf = 700 }: OpcoesDaP
       importar: async arquivos => {
         const importados: Elemento[] = [], falhas: { arquivo: string; motivo: string }[] = [];
         for (const a of arquivos ?? []) {
-          if (!/\.html?$/i.test(a.nome)) { falhas.push({ arquivo: a.nome, motivo: 'a ponte de memória só lê HTML' }); continue; }
+          if (/\.r$/i.test(a.nome)) {
+            const item = itemDoArquivo(new TextDecoder().decode(a.dados), elementos.map(e => e.nome));
+            if (item) { importados.push({ ...item, conferir: true }); elementos = [...elementos, importados.at(-1)!]; } else falhas.push({ arquivo: a.nome, motivo: 'Não encontrei uma função neste arquivo.' });
+            continue;
+          }
+          if (!/\.html?$/i.test(a.nome)) { falhas.push({ arquivo: a.nome, motivo: 'a ponte de memória só lê HTML e R' }); continue; }
           const { html, css } = separarHtml(new TextDecoder().decode(a.dados), window), rotulo = a.nome.replace(/\.html?$/i, '');
           importados.push({ formato: 'rdarter/elemento', versao: 2, tipo: 'html', nome: nomeDoElemento(rotulo, elementos.map(e => e.nome)), rotulo, html, css, campos: camposDoHtml(html), exemplo: {} });
           elementos = [...elementos, importados.at(-1)!];
@@ -134,14 +146,23 @@ export function criarPonteDeMemoria({ demora = 40, etapaDoPdf = 700 }: OpcoesDaP
         return ok({ importados: copiar(importados), falhas });
       },
       abrirPasta: async () => ok(null),
+      exportar: async nome => { const e = elementos.find(x => x.nome === nome); if (e?.tipo !== 'funcao') return falha('Este item não está mais na biblioteca.'); exportado = arquivoDoItem(e); return ok({ arquivo: `/home/ana/Documentos/${e.rotulo}.R` }); },
     },
     r: {
       situacao: async () => situacao(),
-      testar: async ({ pedido, projeto, desde }) => {
+      experimentar: async item => {
+        if (!temR) return falha('O R não foi encontrado neste computador. Instale em Configurações.');
+        const minha = ++tentativa;
+        experimentos.push(item.r);
+        await esperar(demora);
+        return minha === tentativa ? ok(rodarR({ formato: 'rdarter/projeto', versao: 2, titulo: '', pagina: PAGINA_PADRAO, secoes: [{ id: 's', modo: 'fluxo', blocos: [item] }] })[item.id]!) : falha('Há uma tentativa mais nova.', 'cancelado');
+      },
+      testar: async ({ pedido, projeto, desde, so }) => {
+        pedidos.push(so ?? desde ?? null);
         if (!temR) return falha('O R não foi encontrado neste computador. Instale em Configurações.');
         const meu = ++teste;
         void (async () => {
-          const todos = Object.entries(rodarR(projeto)), inicio = Math.max(0, todos.findIndex(([id]) => id === desde));
+          const todos = Object.entries(rodarR(projeto)).filter(([id]) => !so || so.includes(id)), inicio = Math.max(0, todos.findIndex(([id]) => id === desde));
           for (const [id, resultado] of todos.slice(inicio)) {
             await esperar(demora);
             if (meu !== teste) return resultados.emitir({ tipo: 'fim', pedido, cancelado: true });
@@ -229,6 +250,7 @@ export function criarPonteDeMemoria({ demora = 40, etapaDoPdf = 700 }: OpcoesDaP
       escolherFonte(f) { fonteEscolhida = f; },
       jaExiste(nome) { ocupado = nome; },
       previasPedidas: () => previas,
+      testesPedidos: () => pedidos, experimentos: () => experimentos, exportado: () => exportado,
     },
   };
 }

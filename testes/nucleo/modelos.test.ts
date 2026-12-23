@@ -34,6 +34,11 @@ it('modelos independentes e exemplos válidos', () => {
     altura: 78,
   });
 });
+it('“Em branco” é uma folha vazia, sem título nem rodapé', () => {
+  const p = MODELOS.find((m) => m.chave === 'branco')!.criar();
+  expect(p.secoes).toEqual([{ id: 'q0', modo: 'fluxo', blocos: [] }]);
+  expect(Object.values(p.pagina.rodape)).toEqual([false, false, false]);
+});
 it('cada criação isola página, estilos e cópias', () => {
   const modelo = MODELOS.find((m) => m.chave === 'relatorio')!;
   const a = modelo.criar(),

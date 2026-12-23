@@ -5,6 +5,12 @@ import { Coluna } from '../comum/Coluna';
 import { Corpo } from '../comum/Corpo';
 import { ItemDaLista } from '../comum/ItemDaLista';
 import { Separador } from '../comum/Separador';
+import { Alternador } from '../comum/Alternador';
+import { AjustesDoRascunho } from '../elementos/AjustesDoRascunho';
+import { CodigoDaFuncao } from '../elementos/CodigoDaFuncao';
+import { ExemplosDeItem } from '../elementos/ExemplosDeItem';
+import { IconeDoRascunho } from '../elementos/IconeDoRascunho';
+import { PreviaDoItem } from '../elementos/PreviaDoItem';
 import { AparenciaDoElemento } from '../elementos/AparenciaDoElemento';
 import { CamposDoElemento } from '../elementos/CamposDoElemento';
 import { CodigoDoElemento } from '../elementos/CodigoDoElemento';
@@ -15,20 +21,25 @@ import { PreviaAoVivo } from '../elementos/PreviaAoVivo';
 import { irPara } from '../estado/navegacao';
 import { usarRascunho } from '../estado/rascunho';
 
+const MODOS = [{ valor: 'html', rotulo: 'HTML e CSS' }, { valor: 'funcao', rotulo: 'Função em R' }] as const;
+
 export default function CriarElemento() {
-  const voltarPara = usarRascunho(s => s.voltarPara);
+  const voltarPara = usarRascunho(s => s.voltarPara), funcao = usarRascunho(s => s.modo === 'funcao'), novo = usarRascunho(s => s.nome === null);
   return <>
     <BarraLateral>
       <ItemDaLista tipo="voltar" icone="voltar" texto={voltarPara === 'montar' ? 'Documento' : 'Elementos'} onClick={() => irPara(voltarPara)} />
-      <PecasProntas />
+      {funcao ? <ExemplosDeItem /> : <PecasProntas />}
     </BarraLateral>
-    <Coluna aria-label="Elemento">
+    <Coluna aria-label={funcao ? 'Item' : 'Elemento'}>
       <CabecalhoDoElemento />
-      <Corpo tipo="elemento"><PreviaAoVivo /><CodigoDoElemento /></Corpo>
+      <Corpo tipo="elemento">
+        {novo && <Alternador className="rd-modo-de-criar" rotulo="Como criar" valor={funcao ? 'funcao' : 'html'} opcoes={MODOS} aoMudar={modo => usarRascunho.setState({ modo })} />}
+        {funcao ? <><PreviaDoItem /><CodigoDaFuncao /></> : <><PreviaAoVivo /><CodigoDoElemento /></>}
+      </Corpo>
     </Coluna>
     <Coluna aria-label="Aparência">
       <CabecalhoDoPainelDoElemento />
-      <Corpo tipo="painel"><AparenciaDoElemento /><CamposDoElemento /><Separador /><CoresProprias /></Corpo>
+      <Corpo tipo="painel">{funcao ? <><AjustesDoRascunho /><Separador /><IconeDoRascunho /></> : <><AparenciaDoElemento /><CamposDoElemento /><Separador /><CoresProprias /></>}</Corpo>
     </Coluna>
   </>;
 }

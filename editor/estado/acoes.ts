@@ -1,14 +1,17 @@
-import { acharBloco, novoBloco, novoId, soLivre, textoDoHtml } from '../../nucleo/blocos';
+import { createElement } from 'react';
+import { acharBloco, novoBloco, novoId, soLivre, textoDoHtml, todosOsBlocos } from '../../nucleo/blocos';
 import { camposDoCodigo, elementoPreenchido, nomeDeVariavel } from '../../nucleo/codigo-com-campos';
 import { blocoParaElemento, rotuloDoCampo } from '../../nucleo/elemento';
 import { arredondar, dimensoes, lugarParaNovo, tamanhoInicial } from '../../nucleo/livre';
 import { adicionarSecao, duplicarBloco, excluirSecao, inserirBloco, juntarComAnterior, moverBloco, paraFluxo, paraLivre, quebrarPagina, removerBlocos } from '../../nucleo/secoes';
-import type { Bloco, Elemento, ModoDePagina, Projeto, Secao } from '../../nucleo/tipos';
+import type { Bloco, BlocoItem, Elemento, ModoDePagina, Projeto, Secao } from '../../nucleo/tipos';
 import { medirPaginaEmFluxo } from '../livre/medir';
 import { acharElemento, excluirElemento, importarElementos, lerArquivos, salvarElemento, usarBiblioteca } from './biblioteca';
+import { CodigoParaConferir } from '../elementos/CodigoParaConferir';
+import { pedir, ponte } from '../ponte';
+import { atualizarCopias, modeloDiferente } from './copias';
 import { usarConfiguracoes } from './configuracoes';
 import { desfazer, idsUsados, mudarDocumento, usarDocumento } from './documento';
-import { avisarFalhaDasFolhas, desenhar, sortearSemente } from './folhas';
 import { avisar, perguntar, selecionar, usarInterface, type EstadoDaInterface } from './interface';
 import { medidasDosLivres } from './medidas';
 import { irPara, rolarAte } from './navegacao';
@@ -36,7 +39,7 @@ export function inserir(criar: CriarBloco, destino?: Destino): string | null {
   const id = idNovo(p);
   let bloco = criar(id);
   if (secao.modo === 'fluxo') {
-    if (soLivre(bloco.tipo)) { avisar(bloco.tipo === 'forma' ? 'Formas só existem em páginas livres' : 'Folhas só existem em páginas livres', 'Criar página livre', () => adicionarPagina('livre')); return null; }
+    if (soLivre(bloco.tipo)) { avisar('Formas só existem em páginas livres', 'Criar página livre', () => adicionarPagina('livre')); return null; }
   } else {
     const inicial = tamanhoInicial(bloco), folha = dimensoes(p.pagina);
     const prender = (centro: number, tamanho: number, total: number) => arredondar(Math.max(0, Math.min(total - tamanho, centro - tamanho / 2)));
@@ -55,26 +58,14 @@ export function inserir(criar: CriarBloco, destino?: Destino): string | null {
   return id;
 }
 
-export type ItemDaPaleta = 'titulo' | 'texto' | 'codigo' | 'tabela' | 'imagem' | 'forma' | 'folhas' | 'quebra';
+export type ItemDaPaleta = 'titulo' | 'texto' | 'codigo' | 'tabela' | 'imagem' | 'forma' | 'quebra';
 export const criadorDe = (tipo: Exclude<ItemDaPaleta, 'quebra'>): CriarBloco => id => {
   const b = novoBloco(tipo, id);
   return b.tipo === 'codigo' ? { ...b, tempoLimite: usarConfiguracoes.getState().execucao.tempoLimitePadrao } : b;
 };
 export function inserirDaPaleta(tipo: ItemDaPaleta, destino?: Destino) {
   if (tipo === 'quebra') quebrar(destino);
-  else if (tipo === 'folhas') void inserirFolhas(destino);
   else inserir(criadorDe(tipo), destino);
-}
-
-/** O desenho fica pronto antes de o bloco entrar: assim ele é um passo só do desfazer. */
-async function inserirFolhas(destino?: Destino) {
-  const p = projetoAtual(), secao = p && (destino ? p.secoes.find(s => s.id === destino.secao) : secaoAlvo(p)), novo = novoBloco('folhas', '');
-  if (!secao || novo.tipo !== 'folhas') return;
-  if (secao.modo === 'fluxo') { inserir(id => ({ ...novo, id }), destino); return; }
-  const semente = sortearSemente(), { sessao } = usarDocumento.getState();
-  const desenho = await desenhar({ ...novo, semente, moldura: { ...tamanhoInicial(novo) } }).catch(() => null);
-  if (!desenho) return avisarFalhaDasFolhas();
-  if (usarDocumento.getState().sessao === sessao) inserir(id => ({ ...novo, id, semente, desenho }), destino ?? { secao: secao.id, indice: secao.blocos.length });
 }
 
 /** A quebra termina a página ali e abre outra, em fluxo. */
@@ -181,12 +172,32 @@ export function novoElemento() {
   const voltarPara = usarInterface.getState().tela === 'montar' ? 'montar' : 'elementos';
   irPara('criar-elemento', { depois: () => porRascunho(RASCUNHO_VAZIO, { voltarPara }) });
 }
+/** A mesma tela, já em "Função em R". */
+export function novoItem() {
+  const voltarPara = usarInterface.getState().tela === 'montar' ? 'montar' : 'elementos';
+  irPara('criar-elemento', { depois: () => porRascunho(RASCUNHO_VAZIO, { modo: 'funcao', voltarPara }) });
+}
+/** A função mora na biblioteca. Se o item não está mais lá, a do documento abre como um item novo. */
+export function editarFuncaoDoBloco(b: BlocoItem) {
+  if (acharElemento(b.modelo)?.tipo === 'funcao') return editarElemento(b.modelo);
+  irPara('criar-elemento', { depois: () => porRascunho({ ...RASCUNHO_VAZIO, rotulo: b.rotulo, r: b.r, valores: b.valores }, { modo: 'funcao', sujo: true, voltarPara: 'montar' }) });
+}
+export async function exportarItem(nome: string) {
+  const r = await pedir(ponte().elemento.exportar(nome));
+  if (!r.ok) avisar(r.mensagem, 'Fechar');
+  else if (r.valor) avisar(`Item salvo em “${r.valor.arquivo.split(/[\\/]/).at(-1)}”`, 'Fechar');
+}
 export function editarElemento(nome: string) {
   const e = acharElemento(nome), voltarPara = usarInterface.getState().tela === 'montar' ? 'montar' : 'elementos';
-  if (e?.tipo === 'html') irPara('criar-elemento', { depois: () => porRascunho(rascunhoDe(e), { nome, voltarPara }) });
+  if (!e || e.tipo === 'bloco') return;
+  irPara('criar-elemento', { depois: () => porRascunho(rascunhoDe(e), { nome, voltarPara, ...(e.tipo === 'funcao' && { modo: 'funcao', conferir: !!e.conferir }) }) });
 }
 /** Código com campos pergunta antes o nome de cada variável. */
 export function inserirElemento(e: Elemento, destino?: Destino) {
+  if (e.tipo === 'funcao' && e.conferir) return perguntar({
+    titulo: `Você confia em “${e.rotulo}”?`, texto: createElement(CodigoParaConferir, { r: e.r }), nao: 'Cancelar', sim: 'Confiar e inserir',
+    aoConfirmar: () => void (async () => { const { conferir: _, ...confiado } = e, salvo = await salvarElemento(confiado); if (salvo) inserirElemento(salvo, destino); })(),
+  });
   const campos = camposDoCodigo(e), por = (valores: Record<string, string>) => { inserir(id => elementoPreenchido(e, id, valores), destino); };
   if (!campos.length) return por({});
   perguntar({
@@ -203,14 +214,21 @@ export function usarElemento(e: Elemento) {
 }
 export function excluirDaBiblioteca(nome: string) {
   const p = projetoAtual();
-  excluirElemento(nome, !!p?.secoes.some(s => s.blocos.some(b => b.tipo === 'elemento' && b.modelo === nome)));
+  excluirElemento(nome, !!p?.secoes.some(s => s.blocos.some(b => (b.tipo === 'elemento' || b.tipo === 'item') && b.modelo === nome)));
 }
 /** Sem arquivos, abre a escolha do sistema; com eles, importa os que a pessoa soltou na janela. */
 export const importar = async (soltos?: Iterable<File>) => importarElementos(verElementos, soltos && await lerArquivos(soltos));
 
 export async function salvarElementoEmEdicao(inserirDepois = false) {
   const e = await salvarRascunho();
-  if (!e || e.tipo !== 'html') return;
+  if (!e || e.tipo === 'bloco') return;
+  if (e.tipo === 'funcao') {
+    if (inserirDepois) return usarElemento(e);
+    // O documento só muda se a pessoa pedir: a função nova pode dar outro resultado em um trabalho pronto.
+    const p = projetoAtual(), { elementos } = usarBiblioteca.getState(), antigos = p ? todosOsBlocos(p).filter(b => b.tipo === 'item' && b.modelo === e.nome && modeloDiferente(b, elementos)).map(b => b.id) : [];
+    if (antigos.length) return avisar('Item salvo. O documento ainda usa a função anterior', 'Atualizar', () => atualizarCopias(antigos));
+    return avisar('Item salvo na paleta', 'Inserir no documento', () => usarElemento(e));
+  }
   // Cada uso guarda uma cópia: só o documento aberto acompanha a mudança (decisão 5 da seção 19.2).
   mudarDocumento(p => {
     const usa = (b: Bloco) => b.tipo === 'elemento' && b.modelo === e.nome && (b.copia?.html !== e.html || b.copia.css !== e.css);
@@ -229,12 +247,16 @@ export async function salvarBlocoComoElemento(id: string) {
   const p = projetoAtual(), bloco = p && acharBloco(p, id)?.bloco;
   if (!bloco || !podeVirarElemento(bloco)) return;
   usarInterface.setState({ menu: null });
+  if (bloco.tipo === 'item') {
+    const modelo = acharElemento(bloco.modelo), icone = modelo?.tipo === 'funcao' ? modelo.icone : 'item';
+    return irPara('criar-elemento', { depois: () => porRascunho({ ...RASCUNHO_VAZIO, rotulo: `Cópia de ${bloco.rotulo}`, r: bloco.r, icone, valores: bloco.valores }, { modo: 'funcao', voltarPara: 'montar', sujo: true }) });
+  }
   if (bloco.tipo === 'elemento') {
     const modelo = acharElemento(bloco.modelo), fonte = bloco.copia ?? (modelo?.tipo === 'html' ? modelo : null);
     if (!fonte) return;
     return irPara('criar-elemento', {
       depois: () => {
-        porRascunho({ rotulo: `Cópia de ${modelo?.rotulo ?? 'elemento'}`, html: fonte.html, css: fonte.css, exemplo: { ...fonte.exemplo, ...bloco.campos } }, { voltarPara: 'montar', sujo: true });
+        porRascunho({ ...RASCUNHO_VAZIO, rotulo: `Cópia de ${modelo?.rotulo ?? 'elemento'}`, html: fonte.html, css: fonte.css, exemplo: { ...fonte.exemplo, ...bloco.campos } }, { voltarPara: 'montar', sujo: true });
       },
     });
   }

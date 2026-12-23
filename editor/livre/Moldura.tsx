@@ -1,5 +1,5 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, type KeyboardEvent } from 'react';
-import { soLivre } from '../../nucleo/blocos';
+import { rodaR, soLivre } from '../../nucleo/blocos';
 import type { Bloco } from '../../nucleo/tipos';
 import { Conteudo } from '../blocos/Conteudo';
 import { classes } from '../comum/classes';
@@ -33,7 +33,7 @@ function sairDoTexto(e: KeyboardEvent) {
 /** A moldura do bloco, em milímetros verdadeiros. É a mesma caixa que o PDF tem, e a folha a reduz por escala. */
 export const Moldura = memo(function Moldura({ bloco }: { bloco: Bloco }) {
   const m = bloco.moldura!, caixa = useRef<HTMLDivElement>(null), conteudo = usarConteudo(bloco), editando = usarInterface(s => s.editando === bloco.id);
-  const resultado = usarResultados(s => bloco.tipo === 'codigo' ? s.porBloco[bloco.id] : undefined);
+  const resultado = usarResultados(s => rodaR(bloco) ? s.porBloco[bloco.id] : undefined);
   // O gráfico foi desenhado para esta medida. Até o R desenhar de novo, a imagem antiga estica (seção 9.7).
   const medida = `${m.largura}×${m.alturaAutomatica ? '' : m.altura}`, desenhado = useRef({ resultado, medida });
   if (desenhado.current.resultado !== resultado) desenhado.current = { resultado, medida };

@@ -46,17 +46,15 @@ Cada página tem um de dois modos:
 
 ### Cores
 
-O seletor de cor vale para blocos, textos e folhas. **Redefinir** tira a cor ou o gradiente que você escolheu e volta ao que era antes. Para mudar a cor de uma página, use o círculo na barra dela. Para mudar a de todas, use **Cor das folhas** em **Prévia**.
+O seletor de cor vale para blocos, textos e formas. **Redefinir** tira a cor ou o gradiente que você escolheu e volta ao que era antes. Para mudar a cor de uma página, use o círculo na barra dela. Para mudar a de todas, use **Cor das folhas** em **Prévia**.
 
 ### Fontes
 
 Clique em **Fonte**, no painel do texto, para ver a lista com amostras e buscar pelo nome. **Importar fonte…** aceita arquivos TTF, OTF, WOFF e WOFF2. A fonte é copiada para a pasta do projeto e vai junto quando você compartilha a pasta. Confira se a licença dela permite isso.
 
-### Folhas e modelos de página
+### Modelos de página
 
-O item **Folhas**, na paleta da página livre, desenha plantas sorteadas. **Gerar outra** sorteia de novo, e o mesmo número repete o desenho.
-
-**Página de um modelo**, embaixo da última página, traz a capa com folhas, a abertura de capítulo e os seus modelos. Para criar o seu, clique em **Salvar página como modelo** na barra da página. Cada página feita com um modelo ganha folhas novas.
+Para guardar uma página, clique em **Salvar página como modelo**, na barra dela. Para usar, clique em **Página de um modelo**, embaixo da última página.
 
 ## Código R
 
@@ -70,6 +68,29 @@ Os blocos rodam na ordem do documento, e as variáveis passam de um para o outro
 ## Elementos
 
 Elementos são peças prontas, como uma caixa de destaque. Use as que vêm com o app, crie outras com HTML e CSS ou importe arquivos.
+
+### Itens feitos com R
+
+Se você sabe R, crie itens novos para a paleta. Clique em **Criar item**, escreva uma função e veja o resultado na hora. Cada parâmetro vira um ajuste no painel:
+
+```r
+definicao <- function(
+  titulo = "Definição",
+  texto = "Média é a soma dos valores\ndividida pela quantidade deles.",
+  cor = "#1f5fbf"
+) {
+  caixa(titulo, texto, cor = cor)
+}
+```
+
+- **Texto, número, cor, `TRUE` e listas com `c("a", "b")`** viram o controle certo. Um parâmetro sem valor pede uma variável do documento.
+- **`# Rótulo [0 a 12]`** depois de um número dá o nome e os limites do controle.
+- **`sorteio = 1L`** cria o botão **Gerar outro**. **`largura`** e **`altura`**, sem valor, recebem o tamanho do bloco em milímetros.
+- A função pode terminar com um desenho, um texto, uma tabela (`data.frame`), uma `caixa()` ou várias partes com `juntar()`.
+
+Na biblioteca, **Exportar** grava o item em um arquivo `.R`. Quem importa vê o código antes de ele rodar.
+
+### Cópias
 
 Cada uso guarda uma cópia no documento. Mudar o elemento na biblioteca não altera os outros documentos.
 

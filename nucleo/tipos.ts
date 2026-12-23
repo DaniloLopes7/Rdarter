@@ -58,19 +58,19 @@ export interface CopiaDeElemento { html: string; css: string; exemplo?: Record<s
 export interface BlocoElemento extends BlocoBase { tipo: 'elemento'; modelo: string; campos: Record<string, string>; copia?: CopiaDeElemento }
 export interface BlocoForma extends BlocoBase { tipo: 'forma'; forma: 'retangulo' | 'oval' | 'linha'; cantos?: number; opacidade?: number }
 
-/** Medidas em pontos; a última coluna e a última linha podem ficar cortadas. `pontos`: um bit por casa, linha a linha, em base64. */
-export interface DesenhoDePontos { largura: number; altura: number; pontos: string }
-export interface BlocoFolhas extends BlocoBase {
-  tipo: 'folhas'; composicao: 'capa' | 'capitulo';
-  /** A mesma semente, com a mesma medida, dá o mesmo desenho. */
-  semente: number;
-  /** De 0 a 0,9: quanto da altura fica livre acima das plantas. */
-  topo: number;
-  /** Guardado no projeto: o documento não muda se o gerador mudar. */
-  desenho?: DesenhoDePontos;
+export type ValorDeAjuste = string | number | boolean;
+/** Feito por uma função em R. O bloco guarda uma cópia dela: a da biblioteca pode mudar sem mexer no documento. */
+export interface BlocoItem extends BlocoBase {
+  tipo: 'item';
+  /** Nome do item na biblioteca. */
+  modelo: string; rotulo: string; r: string;
+  /** Só os ajustes que a pessoa mudou. Os outros valem o que a função diz. */
+  valores: Record<string, ValorDeAjuste>;
+  /** Em milímetros, só em fluxo. Sem ela, 62% da largura. */
+  alturaDoDesenho?: number;
 }
 
-export type Bloco = BlocoTexto | BlocoCodigo | BlocoTabela | BlocoImagem | BlocoElemento | BlocoForma | BlocoFolhas;
+export type Bloco = BlocoTexto | BlocoCodigo | BlocoTabela | BlocoImagem | BlocoElemento | BlocoForma | BlocoItem;
 export type TipoDeBloco = Bloco['tipo'];
 
 export interface Secao { id: string; modo: ModoDePagina; rodape?: boolean; /** Cor ou gradiente da folha. Vale mais que o do documento. */ fundo?: string; blocos: Bloco[] }
@@ -100,7 +100,9 @@ export interface Projeto { formato: 'rdarter/projeto'; versao: 2; titulo: string
 interface ElementoBase { formato: 'rdarter/elemento'; versao: 2; nome: string; rotulo: string }
 export interface ElementoHtml extends ElementoBase { tipo: 'html'; campos: string[]; exemplo: Record<string, string>; html: string; css: string }
 export interface ElementoDeBloco extends ElementoBase { tipo: 'bloco'; bloco: Bloco }
-export type Elemento = ElementoHtml | ElementoDeBloco;
+/** Item da paleta. `conferir`: veio de fora, e a pessoa ainda não viu o código. */
+export interface ElementoDeFuncao extends ElementoBase { tipo: 'funcao'; r: string; icone: string; conferir?: boolean }
+export type Elemento = ElementoHtml | ElementoDeBloco | ElementoDeFuncao;
 
 /** Uma página guardada para usar em outros documentos. */
 export interface ModeloDePagina {
@@ -121,6 +123,11 @@ export interface Configuracoes {
 
 // Resultado do R (seção 9.3)
 export interface MensagemDoR { mensagem: string; linha: number }
+/** O que a função de um item devolveu, na ordem. `numericas`: colunas alinhadas à direita. */
+export type ParteDoItem =
+  | { tipo: 'texto'; paragrafos: string[] }
+  | { tipo: 'tabela'; linhas: string[][]; numericas: boolean[] }
+  | { tipo: 'html'; html: string; css: string };
 export interface ResultadoDeBloco {
   status: 'ok' | 'erro' | 'tempo';
   saida: string[];
@@ -129,4 +136,6 @@ export interface ResultadoDeBloco {
   avisos: MensagemDoR[]; erros: MensagemDoR[];
   /** Endereços prontos para <img src>, no protocolo rdarter:. */
   graficos: string[];
+  /** Só em item. O desenho fica em `graficos` e vem antes. */
+  partes?: ParteDoItem[];
 }

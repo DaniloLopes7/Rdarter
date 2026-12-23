@@ -57,10 +57,10 @@ describe.skipIf(!r)('sessão do R', () => {
     const png = async (endereco: string) => { const b = await readFile(join(s.pasta, decodeURIComponent(new URL(endereco).pathname.split('/').slice(2).join('/')))); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
     const varios = await um('plot(1:3)\nabline(h = 1)\nhist(c(1, 2, 2))\npar(mfrow = c(1, 2))\nplot(1)\nplot(2)');
     expect([varios.status, varios.graficos.length]).toEqual(['ok', 3]);
-    expect(await png(varios.graficos[0]!)).toEqual([1370, 849]);
+    expect(await png(varios.graficos[0]!)).toEqual([2055, 1274]);
     const mini = await um('barplot(c(a = 1, b = 2))', { moldura: { x: 0, y: 0, largura: 30, altura: 25, alturaAutomatica: false }, mostrarCodigo: false });
     expect([mini.status, mini.graficos.length]).toEqual(['ok', 1]);
-    expect(await png(mini.graficos[0]!)).toEqual([236, 196]);
+    expect(await png(mini.graficos[0]!)).toEqual([354, 295]);
   }, 30000);
 
   it('quit() é erro só daquele bloco, e o teste seguinte abre outra sessão', async () => {

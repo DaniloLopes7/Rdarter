@@ -9,7 +9,7 @@ export function abrirMenuDoElemento(e: MouseEvent<HTMLElement>, elemento: Elemen
   e.preventDefault(); e.stopPropagation();
   const janela = e.currentTarget.closest('.rd-janela')?.getBoundingClientRect(), r = e.currentTarget.getBoundingClientRect();
   if (!janela) return;
-  const teclado = !e.clientX && !e.clientY, altura = elemento.tipo === 'html' ? 146 : 108;
+  const teclado = !e.clientX && !e.clientY, altura = elemento.tipo === 'funcao' ? 184 : elemento.tipo === 'html' ? 146 : 108;
   abrirMenu({
     tipo: 'elemento', nome: elemento.nome,
     x: prender((teclado ? r.left + 12 : e.clientX) - janela.left, 8, janela.width - 258), y: prender((teclado ? r.bottom : e.clientY) - janela.top, 8, janela.height - altura - 8),

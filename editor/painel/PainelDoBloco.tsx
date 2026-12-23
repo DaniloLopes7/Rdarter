@@ -1,4 +1,4 @@
-import { soLivre, todosOsBlocos } from '../../nucleo/blocos';
+import { rodaR, soLivre, todosOsBlocos } from '../../nucleo/blocos';
 import type { Bloco, Projeto } from '../../nucleo/tipos';
 import { AtualizarElemento } from '../blocos/AtualizarElemento';
 import { Separador } from '../comum/Separador';
@@ -12,8 +12,8 @@ import { EstiloDoBloco } from './EstiloDoBloco';
 import { Forma } from './Forma';
 import { ImagemDoBloco } from './ImagemDoBloco';
 import { PosicaoETamanho } from './PosicaoETamanho';
-import { PropriedadesDasFolhas } from './PropriedadesDasFolhas';
 import { PropriedadesDoCodigo } from './PropriedadesDoCodigo';
+import { PropriedadesDoItem } from './PropriedadesDoItem';
 import { PropriedadesDoTexto } from './PropriedadesDoTexto';
 import { TopoDoPainel } from './TopoDoPainel';
 import { TrechoDoTexto } from './TrechoDoTexto';
@@ -22,18 +22,18 @@ import { TrechoDoTexto } from './TrechoDoTexto';
 function lugarDoBloco(p: Projeto, b: Bloco): string {
   const todos = todosOsBlocos(p), pagina = p.secoes.findIndex(s => s.blocos.some(q => q.id === b.id));
   if (p.secoes[pagina]?.modo !== 'livre') return `Bloco ${todos.findIndex(q => q.id === b.id) + 1} de ${todos.length}`;
-  return `Página ${pagina + 1}, livre${b.tipo === 'codigo' ? `. Roda em ${todos.filter(q => q.tipo === 'codigo').findIndex(q => q.id === b.id) + 1}º lugar` : ''}`;
+  return `Página ${pagina + 1}, livre${rodaR(b) ? `. Roda em ${todos.filter(rodaR).findIndex(q => q.id === b.id) + 1}º lugar` : ''}`;
 }
 
 export function PainelDoBloco({ bloco: b }: { bloco: Bloco }) {
   const lugar = usarDocumento(s => s.projeto ? lugarDoBloco(s.projeto, b) : ''), secao = usarDocumento(s => s.projeto?.secoes.find(q => q.blocos.some(x => x.id === b.id))?.id ?? '');
   usarBiblioteca(s => s.elementos);
-  const livre = !!b.moldura, titulo = b.tipo === 'elemento' ? acharElemento(b.modelo)?.rotulo ?? 'Elemento' : b.tipo === 'forma' ? NOMES_DAS_FORMAS[b.forma] : NOMES_DOS_BLOCOS[b.tipo];
+  const livre = !!b.moldura, titulo = b.tipo === 'elemento' ? acharElemento(b.modelo)?.rotulo ?? 'Elemento' : b.tipo === 'item' ? b.rotulo : b.tipo === 'forma' ? NOMES_DAS_FORMAS[b.forma] : NOMES_DOS_BLOCOS[b.tipo];
   return <>
     <TopoDoPainel icone={iconeDoBloco(b)} titulo={titulo} lugar={lugar} />
     {livre && <PosicaoETamanho secao={secao} blocos={[b]} />}
     {b.tipo === 'forma' && <Forma bloco={b} />}
-    {b.tipo === 'folhas' && <PropriedadesDasFolhas bloco={b} />}
+    {b.tipo === 'item' && <PropriedadesDoItem bloco={b} />}
     {b.tipo === 'elemento' && <><CamposDoBloco bloco={b} /><AtualizarElemento bloco={b} /><Separador /></>}
     {b.tipo === 'imagem' && <><ImagemDoBloco bloco={b} /><Separador /></>}
     {b.tipo === 'codigo' && <>

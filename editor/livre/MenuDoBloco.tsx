@@ -1,4 +1,4 @@
-import { soLivre } from '../../nucleo/blocos';
+import { rodaR, soLivre } from '../../nucleo/blocos';
 import { ordenarPelaLeitura, rodarAntes, rodarDepois } from '../../nucleo/livre';
 import type { Bloco } from '../../nucleo/tipos';
 import { Menu } from '../comum/Menu';
@@ -7,7 +7,7 @@ import { mudarDocumento } from '../estado/documento';
 import { fecharMenu } from '../estado/interface';
 import { agruparBlocos, desagruparBlocos, editarBloco, estaoAgrupados, excluir, levarParaPaginaEmFluxo, paraCamada, travar } from './acoes';
 
-const EDITAR: Partial<Record<Bloco['tipo'], string>> = { texto: 'Editar texto', tabela: 'Editar células', codigo: 'Editar código', elemento: 'Editar campos' };
+const EDITAR: Partial<Record<Bloco['tipo'], string>> = { texto: 'Editar texto', tabela: 'Editar células', codigo: 'Editar código', elemento: 'Editar campos', item: 'Editar ajustes' };
 
 /** Menu do bloco, ou dos blocos selecionados, em página livre. */
 export function MenuDoBloco({ blocos, secao }: { blocos: readonly Bloco[]; secao: string }) {
@@ -27,7 +27,7 @@ export function MenuDoBloco({ blocos, secao }: { blocos: readonly Bloco[]; secao
             : !um && { texto: 'Agrupar', icone: 'agrupar', atalho: 'Ctrl G', aoEscolher: () => agruparBlocos(ids) },
           { texto: travados ? 'Destravar' : 'Travar', icone: 'travar', aoEscolher: () => travar(ids, !travados) },
         ],
-        um?.tipo === 'codigo' ? [
+        um && rodaR(um) ? [
           { texto: 'Rodar antes', icone: 'subir', aoEscolher: () => mudarDocumento(p => rodarAntes(p, um.id)) },
           { texto: 'Rodar depois', icone: 'descer', aoEscolher: () => mudarDocumento(p => rodarDepois(p, um.id)) },
           { texto: 'Ordenar pela leitura', icone: 'entrelinha', aoEscolher: () => mudarDocumento(p => ordenarPelaLeitura(p, secao)) },

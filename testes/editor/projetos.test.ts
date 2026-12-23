@@ -141,12 +141,12 @@ it('preserva os grupos, os gráficos e as cópias sem par na biblioteca',()=>{
   expect(modelosProntos.map(m=>m.grupo)).toEqual(['Básicos','Profissionais','Artísticos'].flatMap(g=>Array(g==='Artísticos'?10:4).fill(g)));
   for(const {projeto,resultados,chave} of modelosProntos){
     const html=corpoDoDocumento({projeto,resultados,elementos:[],pasta:null},[0]);
-    if(!['branco','exercicios','proposta','revista'].includes(chave)) expect(html).toContain('.png');
+    if(!['branco','artigo','exercicios','proposta','revista'].includes(chave)) expect(html).toContain('.png');
     expect(blocosDesatualizados(projeto,ELEMENTOS_DO_APP)).toEqual([]);
     for(const b of projeto.secoes.flatMap(s=>s.blocos)) if(b.tipo==='elemento' && b.modelo.startsWith('rdarter-')){
       expect(limparBloco(b)).toEqual(b);
       expect(limparCss(b.copia!.css)).toEqual(b.copia!.css);
-      expect(corpoDoDocumento({projeto,resultados,elementos:[],pasta:null})).toContain(escapar(b.campos.titulo!));
+      for(const valor of Object.values(b.campos)) expect(corpoDoDocumento({projeto,resultados,elementos:[],pasta:null})).toContain(escapar(valor));
     }
   }
 });

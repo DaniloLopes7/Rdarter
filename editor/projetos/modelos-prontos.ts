@@ -5,13 +5,10 @@ import type { ResultadoDeBloco } from '../../nucleo/tipos';
 
 /** Saída dos códigos dos modelos. São fixos: guardar evita abrir o R só para mostrar a miniatura. */
 export const SAIDAS_DOS_MODELOS: Readonly<Record<string, string>> = {
-  'vendas <- c(Jan = 10, Fev = 20, Mar = 35)\nsum(vendas)': '[1] 65',
-  'round(100 * diff(vendas) / head(vendas, -1))': 'Fev Mar \n100  75 ',
-  'notas <- c(6, 7.5, 9, 8, 4.5, 7)\nlength(notas)': '[1] 6',
+  'tapply(semana, factor(mes, unique(mes)), sum)': '  Janeiro Fevereiro     Março \n      276       352       572 ',
   'mean(notas)': '[1] 7',
   'median(notas)': '[1] 7.25',
-  'sum(notas >= 7)\nround(100 * mean(notas >= 7))': '[1] 4\n[1] 67',
-  'max(livros) - livros[["Mar"]]': '[1] 12',
+  'mean(notas >= 7)': '[1] 0.6666667',
   'tapply(altura, horas, mean)': ' 2  3  4  5  6 \n 7  9 11 13 15 ',
 };
 

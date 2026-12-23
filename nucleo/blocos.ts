@@ -1,4 +1,4 @@
-import type { Bloco, Estilo, Pagina, Projeto, Elemento } from './tipos';
+import type { Bloco, BlocoCodigo, BlocoItem, Estilo, Pagina, Projeto, Elemento } from './tipos';
 export const ESTILO_PADRAO: Required<
   Pick<Estilo, 'tema' | 'fonte' | 'tamanho' | 'entrelinha' | 'alinhamento' | 'recuo' | 'tamanhoCodigo'>
 > = {
@@ -17,8 +17,10 @@ export const PAGINA_PADRAO: Pagina = {
   margemLateral: 18,
   rodape: { numero: true, titulo: true, data: false },
 };
-/** Desenhos que ficam atrás ou em volta do conteúdo: só fazem sentido com posição na folha. */
-export const soLivre = (tipo: unknown) => tipo === 'forma' || tipo === 'folhas';
+/** Só faz sentido com posição na folha. */
+export const soLivre = (tipo: unknown) => tipo === 'forma';
+/** O R roda estes blocos, na ordem do documento. */
+export const rodaR = (b: Bloco): b is BlocoCodigo | BlocoItem => b.tipo === 'codigo' || b.tipo === 'item';
 export const todosOsBlocos = (p: Projeto) => p.secoes.flatMap((s) => s.blocos);
 export function novoId(p: Projeto, usados: Iterable<string> = []) {
   // O nome de um grupo sai daqui também, e reaproveitá-lo juntaria blocos que nada têm em comum.
@@ -34,7 +36,7 @@ export function acharBloco(p: Projeto, id: string) {
   }
   return null;
 }
-export function novoBloco(tipo: Exclude<Bloco['tipo'], 'elemento'> | 'titulo', id: string): Bloco {
+export function novoBloco(tipo: Exclude<Bloco['tipo'], 'elemento' | 'item'> | 'titulo', id: string): Bloco {
   switch (tipo) {
     case 'titulo':
       return { tipo: 'texto', id, html: '<p>Novo título</p>', estilo: { negrito: true, tamanho: 21 } };
@@ -54,8 +56,6 @@ export function novoBloco(tipo: Exclude<Bloco['tipo'], 'elemento'> | 'titulo', i
       return { tipo, id, arquivo: '' };
     case 'forma':
       return { tipo, id, forma: 'retangulo', estilo: { tema: 'azul' }, cantos: 10, opacidade: 100 };
-    case 'folhas':
-      return { tipo, id, composicao: 'capitulo', semente: 1, topo: 0.1 };
     case 'tabela':
       return {
         tipo,
@@ -105,8 +105,8 @@ export function rotuloDoBloco(b: Bloco, elementos: Elemento[]): string {
       return 'Tabela';
     case 'imagem':
       return 'Imagem';
-    case 'folhas':
-      return 'Folhas';
+    case 'item':
+      return b.rotulo;
     case 'forma':
       return { retangulo: 'Retângulo', oval: 'Oval', linha: 'Linha' }[b.forma];
     case 'elemento': {

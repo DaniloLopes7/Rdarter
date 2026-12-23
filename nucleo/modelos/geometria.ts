@@ -41,14 +41,14 @@ for(x in seq(180,204,8)) rect(x,110,x+4,186,col="#17161a",border=NA)`;
 export const geometria = modelo('geometria', 'Geometria', 'Forma, proporção e manifesto', 'Artísticos', () =>
   edicao('Forma', [
     ...prancha('#f6f1df', estudo),
-    manchete('Forma', 132, tinta, 13, 12, 123),
+    manchete('Forma', 132, tinta, 13, 15, 120),
     linha('Nº 03', 30, tinta, 20, 148, 47, { alinhamento: 'right', negrito: true }),
     linha('Cor e ritmo', 19, tinta, 35, 148, 47, { alinhamento: 'right' }),
     linha('Estudos de composição', 29, tinta, 261, 15, 126, { negrito: true }),
     linha('6 × 6', 29, tinta, 261, 145, 50, { alinhamento: 'right' }),
   ], [
     ...prancha('#f6f1df', moldura),
-    manchete('Medida', 104, tinta, 14, 12, 140),
+    manchete('Medida', 104, tinta, 14, 15, 137),
     linha('Quanto cada cor ocupa na composição da página anterior', 24, tinta, 52, 15, 130),
     grafico(proporcao, 15, 78, 180, 122),
     linha('O vermelho domina', 25, tinta, 213, 15, 84, { negrito: true }),
@@ -58,8 +58,8 @@ export const geometria = modelo('geometria', 'Geometria', 'Forma, proporção e 
     linha('Área visível dentro da grade, sem contar a linha diagonal.', 16, tinta, 268, 15, 180),
   ], [
     ...prancha('#e7301b', cartazete),
-    manchete('Menos cor.', 116, '#ffffff', 16, 12, 190),
-    manchete('Mais corte.', 116, tinta, 52, 12, 190),
+    manchete('Menos cor.', 116, '#ffffff', 16, 15, 187),
+    manchete('Mais corte.', 116, tinta, 52, 15, 187),
     ...[
       'Comece pela grade. Ela decide antes de você.',
       'Use três formas. A quarta pede uma razão.',
@@ -70,4 +70,5 @@ export const geometria = modelo('geometria', 'Geometria', 'Forma, proporção e 
       linha(t, 25, '#ffffff', 199 + i * 20, 36, 156, { negrito: true }),
     ]),
   ]),
+  'DM Sans',
 );
