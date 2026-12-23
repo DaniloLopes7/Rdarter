@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/vers%C3%A3o-0.2_beta-d9363e?style=flat-square&labelColor=3b4048" alt="Versão 0.2 beta">
+  <a href="https://github.com/DaniloLopes7/Rdarter/releases/latest"><img src="https://img.shields.io/github/v/release/DaniloLopes7/Rdarter?style=flat-square&label=baixar&labelColor=3b4048&color=2ea44f" alt="Baixar a versão mais nova"></a>
   <img src="https://img.shields.io/badge/Linux_e_Windows-3b4048?style=flat-square" alt="Linux e Windows">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licen%C3%A7a-MIT-3b4048?style=flat-square&labelColor=3b4048" alt="Licença MIT"></a>
 </p>
@@ -50,6 +50,14 @@ A Prévia mostra as páginas com os resultados e permite mudar papel, margens e 
 
 <br>
 
+## Claro ou escuro, a folha não muda
+
+Escolha o tema claro, o escuro ou o mesmo do seu sistema. Só a interface muda: a folha continua com as cores que vão sair no PDF.
+
+<img src="docs/imagens/escuro.webp" alt="Editor no tema escuro com a capa amarela de uma revista de dados. O título está selecionado, e o painel mostra o campo dele com o botão que escolhe a fonte." width="100%">
+
+<br>
+
 ## 18 modelos para começar
 
 Relatório executivo, artigo científico, painel de indicadores, proposta comercial, revista, pôster e outros. Todos são editáveis, e os gráficos são feitos em R. As páginas abaixo saíram do próprio RDarter.
@@ -64,11 +72,10 @@ Relatório executivo, artigo científico, painel de indicadores, proposta comerc
 |:--|:--|
 | **Abre o que você já tem** | Importa arquivos `.R`, `.Rmd` e `.qmd` sem alterar o original. |
 | **Não prende o seu trabalho** | Salva em PDF, Word, página da web, imagens ou `.qmd`, para você continuar no RStudio ou no Quarto. |
-| **Itens feitos com R** | Escreva uma função, e ela entra em Meus elementos com os próprios ajustes. |
-| **Letras** | 29 fontes, e você pode importar a sua. |
-| **Peças reutilizáveis** | Crie elementos com HTML e CSS e use-os em qualquer documento. |
+| **Elementos seus** | Crie peças com HTML e CSS ou com uma função em R. Todas ficam em Meus elementos, prontas para qualquer documento. |
+| **Letras** | 29 fontes, e você pode importar a sua. Cada campo de um elemento pode ter a própria fonte. |
+| **Recentes à mão** | Os quatro últimos documentos ficam na barra lateral, e uma busca encontra os outros. |
 | **Vários papéis** | A4, A5, A3, Carta e Ofício, em retrato ou paisagem. |
-| **Tema claro e escuro** | Muda a interface e deixa a folha como no papel. |
 | **Teclado completo** | Desfazer, duplicar, alinhar e mover com precisão de 0,1 mm. |
 | **Proteção contra código desconhecido** | Pergunta antes de rodar o R de um projeto que veio de fora. |
 
@@ -78,12 +85,14 @@ Relatório executivo, artigo científico, painel de indicadores, proposta comerc
 
 | Sistema | Baixe |
 |:--|:--|
-| Ubuntu e Debian | [Instalador `.deb`](https://github.com/DaniloLopes7/Rdarter/releases/download/v0.3.0/RDarter-0.3.0-linux-amd64.deb) |
-| Windows | [Instalador `.exe`](https://github.com/DaniloLopes7/Rdarter/releases/download/v0.3.0/RDarter-0.3.0-win-x64.exe) |
-| Outras distribuições Linux | [`.AppImage`](https://github.com/DaniloLopes7/Rdarter/releases/download/v0.3.0/RDarter-0.3.0-linux-x86_64.AppImage), se o sistema permitir o isolamento de segurança do app |
+| Ubuntu e Debian | [Instalador `.deb`](https://github.com/DaniloLopes7/Rdarter/releases/latest/download/RDarter-linux-amd64.deb) |
+| Windows | [Instalador `.exe`](https://github.com/DaniloLopes7/Rdarter/releases/latest/download/RDarter-win-x64.exe) |
+| Outras distribuições Linux | [`.AppImage`](https://github.com/DaniloLopes7/Rdarter/releases/latest/download/RDarter-linux-x86_64.AppImage), se o sistema permitir o isolamento de segurança do app |
+
+Os links baixam sempre a versão mais nova. O que mudou em cada uma está na [página de versões](https://github.com/DaniloLopes7/Rdarter/releases/).
 
 > [!IMPORTANT]
-> A 0.2 é uma versão beta, testada no Ubuntu e no Windows. O instalador do Windows não tem assinatura digital, então o sistema pode mostrar um aviso ao abrir. Encontrou um problema? [Conte para nós](https://github.com/DaniloLopes7/Rdarter/issues).
+> O RDarter ainda é beta e foi testado no Ubuntu e no Windows. O instalador do Windows não tem assinatura digital, então o sistema pode mostrar um aviso ao abrir. Encontrou um problema? [Conte para nós](https://github.com/DaniloLopes7/Rdarter/issues).
 
 Você também precisa do [R](https://cran.r-project.org) com os pacotes `knitr`, `evaluate`, `callr` e `jsonlite`. Na primeira abertura, o RDarter confere o que falta e ajuda a instalar os pacotes.
 

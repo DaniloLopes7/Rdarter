@@ -2,7 +2,8 @@ appId: br.rdarter.app
 productName: RDarter
 copyright: Danilo Lopes
 directories: { output: instaladores, buildResources: recursos }
-artifactName: RDarter-${version}-${os}-${arch}.${ext}
+# Sem a versão no nome, os links do README levam sempre ao instalador mais novo.
+artifactName: RDarter-${os}-${arch}.${ext}
 # O código já vai empacotado em dist/. De node_modules só entram as fontes do PDF.
 files:
   - dist/**
