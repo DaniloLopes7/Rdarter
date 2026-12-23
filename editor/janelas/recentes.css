@@ -1,0 +1,9 @@
+/* Janela com todos os documentos recentes */
+.rd-todos-os-recentes { display: flex; flex-direction: column; width: min(560px, 100%); min-height: 300px; max-height: min(640px, 100%); padding: 24px 12px 12px; border-radius: var(--raio-dialogo); background: var(--superficie-alta); box-shadow: var(--sombra-dialogo); outline: 0; }
+.rd-todos-os-recentes__topo { display: flex; align-items: center; justify-content: space-between; padding: 0 var(--esp-12) var(--esp-14) var(--esp-16); }
+.rd-todos-os-recentes__topo > h2 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
+.rd-todos-os-recentes > .rd-busca { margin: 0 var(--esp-12) var(--esp-12); }
+.rd-app .rd-todos-os-recentes .rd-entrada { background: var(--fundo-janela); }
+.rd-todos-os-recentes__lista { flex: 0 1 auto; min-height: 0; margin: 0; padding: 2px; overflow: auto; list-style: none; scrollbar-width: thin; scrollbar-color: var(--rolagem) transparent; }
+.rd-todos-os-recentes > p { margin: 0 var(--esp-16); color: var(--tinta-suave); }
+.rd-todos-os-recentes > p:not(:empty) { padding-bottom: var(--esp-12); }

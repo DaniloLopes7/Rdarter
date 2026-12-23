@@ -1,3 +1,4 @@
+import { copiaDoElemento, mesmaCopia } from '../../nucleo/elemento';
 import { trocarBloco } from '../../nucleo/secoes';
 import { valoresQueServem } from '../../nucleo/item';
 import type { Bloco, BlocoElemento, BlocoItem, Elemento, ElementoDeFuncao, ElementoHtml, Projeto } from '../../nucleo/tipos';
@@ -10,12 +11,12 @@ import { avisar, avisarSozinho } from './interface';
  * Quando as duas diferem, a pessoa decide se atualiza.
  */
 
-/** Modelo da biblioteca com HTML ou CSS diferente da cópia do bloco, ou `null` se não há o que atualizar. */
+/** Modelo da biblioteca com HTML, CSS ou fontes diferentes da cópia do bloco, ou `null` se não há o que atualizar. */
 export function modeloDiferente(bloco: BlocoElemento | BlocoItem, elementos: readonly Elemento[]): ElementoHtml | ElementoDeFuncao | null {
   const modelo = elementos.find(e => e.nome === bloco.modelo);
   if (bloco.tipo === 'item') return modelo?.tipo === 'funcao' && !modelo.conferir && modelo.r !== bloco.r ? modelo : null;
   if (modelo?.tipo !== 'html' || !bloco.copia) return null;
-  return modelo.html !== bloco.copia.html || modelo.css !== bloco.copia.css ? modelo : null;
+  return mesmaCopia(modelo, bloco.copia) ? null : modelo;
 }
 
 export const blocosDesatualizados = (p: Projeto, elementos: readonly Elemento[]): BlocoElemento[] =>
@@ -27,7 +28,7 @@ export function atualizarCopias(ids: readonly string[]) {
   const atualizar = (b: Bloco): Bloco => {
     const modelo = b.tipo === 'elemento' || b.tipo === 'item' ? modeloDiferente(b, elementos) : null;
     if (modelo?.tipo === 'funcao' && b.tipo === 'item') return { ...b, r: modelo.r, rotulo: modelo.rotulo, valores: valoresQueServem(modelo.r, b.valores) };
-    return modelo?.tipo === 'html' ? { ...b, copia: { html: modelo.html, css: modelo.css, exemplo: { ...modelo.exemplo } } } as BlocoElemento : b;
+    return modelo?.tipo === 'html' ? { ...b, copia: copiaDoElemento(modelo) } as BlocoElemento : b;
   };
   const antes = usarDocumento.getState().projeto;
   mudarDocumento(p => ids.reduce((q, id) => trocarBloco(q, id, atualizar), p));

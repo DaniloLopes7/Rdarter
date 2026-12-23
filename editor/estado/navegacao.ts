@@ -34,7 +34,7 @@ export function irPara(tela: Tela, { forcar = false, depois }: { forcar?: boolea
   fecharPdf();
   // Um aviso com prazo de Desfazer continua valendo na outra tela.
   if (aviso && !aviso.aoExpirar) void dispensarAviso();
-  usarInterface.setState(s => ({ tela, menu: null, seletor: null, editando: null, lugar: null, selecao: s.selecao.length > 1 ? s.selecao.slice(0, 1) : s.selecao }));
+  usarInterface.setState(s => ({ tela, recentes: false, menu: null, seletor: null, editando: null, lugar: null, selecao: s.selecao.length > 1 ? s.selecao.slice(0, 1) : s.selecao }));
   depois?.();
 }
 

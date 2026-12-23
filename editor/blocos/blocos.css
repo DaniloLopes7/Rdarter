@@ -26,7 +26,7 @@
 .rd-erro-do-r__texto > p { margin: 4px 0 0; font-weight: 400; white-space: normal; }
 .rd-erro-do-r__texto code { font: 500 13px/20px var(--font-codigo); }
 .rd-app .rd-erro-do-r__texto > button { display: block; height: var(--altura-opcao); margin-top: var(--esp-8); padding: 0 13px; border-radius: 11px; background: var(--superficie); color: var(--tinta); font-size: 13px; font-weight: 500; box-shadow: var(--sombra-contorno); }
-.rd-app .rd-erro-do-r__texto > button:hover { filter: brightness(.965); }
+.rd-app .rd-erro-do-r__texto > button:hover { filter: var(--realce); }
 .rd-grafico { margin-top: 6px; }
 .rd-grafico > img { display: block; width: 100%; }
 .rd-caixa--livre > .rd-grafico { flex: 1 1 60px; min-height: 0; }

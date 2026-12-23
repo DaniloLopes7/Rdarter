@@ -6,8 +6,8 @@ interface Props {
   nome: string;
   ligado: boolean;
   aoClicar: (e: MouseEvent<HTMLButtonElement>) => void;
-  /** Classe de cor: azul, verde, amarelo ou seletor. */
-  cor?: 'azul' | 'verde' | 'amarelo' | 'seletor';
+  /** Classe de cor: branco, azul, verde, amarelo ou seletor. */
+  cor?: 'branco' | 'azul' | 'verde' | 'amarelo' | 'seletor';
   style?: CSSProperties;
   children: ReactNode;
 }

@@ -21,7 +21,8 @@ export async function mudarConfiguracoes(f: (c: Configuracoes) => Configuracoes)
   const antes = usarConfiguracoes.getState(), depois = f(antes);
   usarConfiguracoes.setState(depois, true);
   const r = await pedir(ponte().configuracoes.salvar(depois));
-  if (r.ok) { if (usarConfiguracoes.getState() === depois) usarConfiguracoes.setState(r.valor, true); return; }
+  // Os recentes daqui são os mais novos: o editor acompanha a abertura sem esperar o disco.
+  if (r.ok) { if (usarConfiguracoes.getState() === depois) usarConfiguracoes.setState({ ...r.valor, recentes: depois.recentes }, true); return; }
   if (usarConfiguracoes.getState() === depois) usarConfiguracoes.setState(antes, true);
   avisar(r.mensagem, 'Fechar');
 }

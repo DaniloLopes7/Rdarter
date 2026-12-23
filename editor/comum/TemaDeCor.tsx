@@ -20,7 +20,7 @@ export function TemaDeCor({ atual, corPropria, semFundo, aoEscolher, aoAbrirSele
   return (
     <div className="rd-temas">
       {TEMAS.map(([tema, nome]) => (
-        <LadrilhoDeTema key={tema} nome={semFundo && tema === 'branco' ? 'Sem fundo' : nome} cor={tema === 'branco' ? undefined : tema} ligado={!corPropria && atual === tema} aoClicar={() => aoEscolher(tema)}>Aa</LadrilhoDeTema>
+        <LadrilhoDeTema key={tema} nome={semFundo && tema === 'branco' ? 'Sem fundo' : nome} cor={tema} ligado={!corPropria && atual === tema} aoClicar={() => aoEscolher(tema)}>Aa</LadrilhoDeTema>
       ))}
       <LadrilhoDeTema nome="Escolher cor ou gradiente" cor="seletor" ligado={!!corPropria} style={corPropria && corPropria !== 'transparent' ? { background: corPropria } : undefined} aoClicar={aoAbrirSeletor}>
         <span><Icone nome="conta-gotas" tamanho={18} /></span>

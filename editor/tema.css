@@ -1,6 +1,7 @@
 /* RDarter: valores do design system. */
-:root {
-  /* Cores */
+
+/* Cores claras. O papel repete todas: no tema escuro, a folha e o que está nela continuam com as cores do PDF. */
+:root, .rd-papel, .rd-folha, .rd-folha-pdf, .rd-mini-folha, .rd-miniatura, .rd-previa-viva__fundo {
   --tinta: #17181a;
   --tinta-media: #3b4048;
   --tinta-suave: #5c626b;
@@ -64,9 +65,50 @@
   --doc-amarelo-texto: #775a00;
   --doc-amarelo-borda: #efe09a;
 
+  /* Peças que não acompanham `superficie` e `tinta` no tema escuro */
+  --superficie-alta: #ffffff;
+  --fundo-mesa: #e9ebef;
+  --emblema: #17181a;
+  --emblema-tinta: #ffffff;
+  --torrada: #17181a;
+  --torrada-tinta: #ffffff;
+  --sobre-cor: #ffffff;
+  --erro-botao: #b3232b;
+  --doc-branco: #ffffff;
+  --doc-tinta: #17181a;
+  --pino: #ffffff;
+  --xadrez-cinza: #d3d7dc;
+  --opcao-ligada: #ffffff;
+  --realce-de-menu: #f4f5f7;
+  --arte: #17181a;
+  /* Canais do fio que contorna amostras de cor: rgb(var(--aresta) / .1) */
+  --aresta: 22 24 27;
+  --realce: brightness(.965);
+  --realce-forte: brightness(.93);
+  --realce-principal: brightness(1.25);
+
   --tinta-saida: #3f444c;
   --tinta-rodape: #646a73;
   --linha-da-tabela: #dfe2e6;
+
+  /* Sombras */
+  --sombra-contorno: 0 0 0 1px rgba(22, 24, 27, 0.06), 0 1px 3px rgba(22, 24, 27, 0.06);
+  --sombra-opcao: 0 0 0 1px rgba(22, 24, 27, 0.06), 0 1px 3px rgba(22, 24, 27, 0.12);
+  --sombra-item: 0 0 0 1px rgba(22, 24, 27, 0.05), 0 1px 3px rgba(22, 24, 27, 0.06);
+  --sombra-primaria: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 1px 3px rgba(22, 24, 27, 0.3);
+  --sombra-ferramenta: 0 1px 3px rgba(22, 24, 27, 0.07);
+  --sombra-campo: 0 0 0 1px rgba(22, 24, 27, 0.08);
+  --sombra-foco: 0 0 0 2px #7c5cc4;
+  --sombra-cartao: 0 0 0 1px rgba(22, 24, 27, 0.04), 0 1px 2px rgba(22, 24, 27, 0.04), 0 12px 32px rgba(22, 24, 27, 0.035);
+  --sombra-cartao-sobre: 0 0 0 1px rgba(22, 24, 27, 0.09), 0 18px 44px rgba(22, 24, 27, 0.1);
+  --sombra-menu: 0 0 0 1px rgba(22, 24, 27, 0.07), 0 24px 60px rgba(22, 24, 27, 0.2);
+  --sombra-seletor: 0 0 0 1px rgba(22, 24, 27, 0.07), 0 30px 80px rgba(22, 24, 27, 0.26);
+  --sombra-aviso: 0 20px 50px rgba(22, 24, 27, 0.32);
+  --sombra-dialogo: 0 40px 100px rgba(22, 24, 27, 0.28);
+}
+
+:root {
+  color-scheme: light;
 
   /* Fontes */
   --font-interface: Inter, system-ui, sans-serif;
@@ -98,16 +140,7 @@
   --raio-dialogo: 26px;
   --raio-redondo: 99px;
 
-  /* Sombras */
-  --sombra-contorno: 0 0 0 1px rgba(22, 24, 27, 0.06), 0 1px 3px rgba(22, 24, 27, 0.06);
-  --sombra-opcao: 0 0 0 1px rgba(22, 24, 27, 0.06), 0 1px 3px rgba(22, 24, 27, 0.12);
-  --sombra-item: 0 0 0 1px rgba(22, 24, 27, 0.05), 0 1px 3px rgba(22, 24, 27, 0.06);
-  --sombra-primaria: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 1px 3px rgba(22, 24, 27, 0.3);
-  --sombra-ferramenta: 0 1px 3px rgba(22, 24, 27, 0.07);
-  --sombra-campo: 0 0 0 1px rgba(22, 24, 27, 0.08);
-  --sombra-foco: 0 0 0 2px #7c5cc4;
-  --sombra-cartao: 0 0 0 1px rgba(22, 24, 27, 0.04), 0 1px 2px rgba(22, 24, 27, 0.04), 0 12px 32px rgba(22, 24, 27, 0.035);
-  --sombra-cartao-sobre: 0 0 0 1px rgba(22, 24, 27, 0.09), 0 18px 44px rgba(22, 24, 27, 0.1);
+  /* Sombras do papel sobre a mesa */
   --sombra-folha: 0 0 0 1px rgba(22, 24, 27, 0.05), 0 1px 2px rgba(22, 24, 27, 0.05), 0 18px 48px rgba(22, 24, 27, 0.08);
   --sombra-folha-destaque: 0 0 0 1px rgba(22, 24, 27, 0.05), 0 18px 44px rgba(22, 24, 27, 0.16);
   --sombra-folha-previa: 0 0 0 1px rgba(22, 24, 27, 0.05), 0 20px 50px rgba(22, 24, 27, 0.12);
@@ -116,10 +149,6 @@
   --sombra-folha-modelo: 0 6px 20px rgba(22, 24, 27, 0.12);
   --sombra-folha-lista: 0 0 0 1px rgba(22, 24, 27, 0.09);
   --sombra-papel: 0 0 0 1px rgba(22, 24, 27, 0.035), 0 1px 2px rgba(22, 24, 27, 0.05), 0 18px 48px rgba(22, 24, 27, 0.06);
-  --sombra-menu: 0 0 0 1px rgba(22, 24, 27, 0.07), 0 24px 60px rgba(22, 24, 27, 0.2);
-  --sombra-seletor: 0 0 0 1px rgba(22, 24, 27, 0.07), 0 30px 80px rgba(22, 24, 27, 0.26);
-  --sombra-aviso: 0 20px 50px rgba(22, 24, 27, 0.32);
-  --sombra-dialogo: 0 40px 100px rgba(22, 24, 27, 0.28);
 
   /* Medidas */
   --largura-lateral: 264px;
@@ -143,6 +172,101 @@
   --camada-veu: 40;
   --camada-pergunta: 50;
 }
+
+/* Tema escuro. Cinza quase neutro, em quatro alturas: trilho, janela, superfície e o que flutua. Quanto mais alto, mais claro. */
+:root[data-tema=escuro], :root[data-tema=escuro] .rd-menu {
+  --tinta: #f2f2f4;
+  --tinta-media: #cbcdd3;
+  --tinta-suave: #a0a3ad;
+  --tinta-fraca: #9296a1;
+  --tinta-inativa: #5f626c;
+  --tinta-desligada: #565963;
+  --tinta-item: #b9bbc3;
+  --superficie: #1c1d21;
+  --superficie-alta: #25262b;
+  --fundo-janela: #131417;
+  --fundo-previa: #26282d;
+  --fundo-mesa: #0d0e10;
+  --fundo-trilho: #0d0e10;
+  --fundo-externo: #0a0b0c;
+  --fundo-dica: #1a1b1f;
+  --linha: #232429;
+  --linha-suave: #2b2d32;
+  --linha-pontilhada: #34363c;
+  --linha-forte: #2d2f35;
+  --linha-soltar: #44474f;
+  --linha-letra: #474a52;
+  --tinta-letra: #e4e5e9;
+  --rolagem: #41444c;
+  --controle-desligado: #4b4e57;
+  --nivel: #33353c;
+  --marca: #e5484f;
+  --selecao: #9d82ee;
+  --selecao-suave: #5b4a8c;
+  --selecao-fundo: #2f2748;
+  --selecao-tinta: #cdbdff;
+  --selecao-media: rgba(157, 130, 238, 0.6);
+  --selecao-margem: rgba(157, 130, 238, 0.3);
+  --erro: #ff9fa3;
+  --erro-fundo: #35191c;
+  --erro-linha: #46201f;
+  --erro-acao: #ff8d92;
+  --erro-forte: #cf3f47;
+  --erro-botao: #c23740;
+  --certo: #83d79a;
+  --certo-fundo: #17301e;
+  --certo-ponto: #45c466;
+  --aviso: #f1c673;
+  --aviso-fundo: #322610;
+  --aviso-tinta: #f0cf94;
+  --aviso-forte: #dc9a3a;
+  --andamento: #e3b341;
+  --campo: #f0b37a;
+  --sintaxe-numero: #82bbf7;
+  --sintaxe-texto: #8ad6a0;
+  --sintaxe-atribuicao: #d3a8f3;
+  --sintaxe-comentario: #9296a1;
+  --veu: rgba(4, 5, 6, 0.66);
+  --emblema: #2c2e34;
+  --emblema-tinta: #f2f2f4;
+  --torrada: #303238;
+  --torrada-tinta: #f7f7f8;
+  --opcao-ligada: #33353b;
+  --realce-de-menu: #313339;
+  --arte: #1c1d21;
+  --aresta: 255 255 255;
+  --realce: brightness(1.18);
+  --realce-forte: brightness(1.32);
+  --realce-principal: brightness(.88);
+  /* O fio claro em cima é a luz batendo na borda da peça. */
+  --sombra-contorno: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 0 0 1px rgba(255, 255, 255, 0.075), 0 1px 3px rgba(0, 0, 0, 0.35);
+  --sombra-opcao: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.08), 0 1px 3px rgba(0, 0, 0, 0.5);
+  --sombra-item: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 0 0 1px rgba(255, 255, 255, 0.07), 0 1px 3px rgba(0, 0, 0, 0.35);
+  --sombra-primaria: 0 1px 3px rgba(0, 0, 0, 0.5);
+  --sombra-ferramenta: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 0 0 1px rgba(255, 255, 255, 0.065), 0 1px 3px rgba(0, 0, 0, 0.35);
+  --sombra-campo: 0 0 0 1px rgba(255, 255, 255, 0.1);
+  --sombra-foco: 0 0 0 2px #9d82ee;
+  --sombra-cartao: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 0 0 1px rgba(255, 255, 255, 0.055), 0 12px 32px rgba(0, 0, 0, 0.22);
+  --sombra-cartao-sobre: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 0 0 1px rgba(255, 255, 255, 0.15), 0 18px 44px rgba(0, 0, 0, 0.42);
+  --sombra-menu: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 0 0 1px rgba(255, 255, 255, 0.09), 0 24px 60px rgba(0, 0, 0, 0.6);
+  --sombra-seletor: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 0 0 1px rgba(255, 255, 255, 0.09), 0 30px 80px rgba(0, 0, 0, 0.66);
+  --sombra-aviso: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 0 0 1px rgba(255, 255, 255, 0.08), 0 20px 50px rgba(0, 0, 0, 0.6);
+  --sombra-dialogo: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 0 0 1px rgba(255, 255, 255, 0.08), 0 40px 100px rgba(0, 0, 0, 0.7);
+  color-scheme: dark;
+}
+:root[data-tema=escuro] {
+  --sombra-folha: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 18px 48px rgba(0, 0, 0, 0.45);
+  --sombra-folha-destaque: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 18px 44px rgba(0, 0, 0, 0.55);
+  --sombra-folha-previa: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 20px 50px rgba(0, 0, 0, 0.55);
+  --sombra-folha-pdf: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 20px 50px rgba(0, 0, 0, 0.6);
+  --sombra-folha-lateral: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 4px 14px rgba(0, 0, 0, 0.5);
+  --sombra-folha-modelo: 0 6px 20px rgba(0, 0, 0, 0.5);
+  --sombra-folha-lista: 0 0 0 1px rgba(255, 255, 255, 0.12);
+  --sombra-papel: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 18px 48px rgba(0, 0, 0, 0.45);
+}
+:root[data-tema=escuro] :is(.rd-papel, .rd-folha, .rd-folha-pdf, .rd-mini-folha, .rd-miniatura, .rd-previa-viva__fundo) { color: var(--tinta); color-scheme: light; }
+/* Antes de o app ler a configuração, a janela já nasce no tom certo. */
+@media (prefers-color-scheme: dark) { :root:not([data-tema]) { --fundo-janela: #131417; --tinta-suave: #a0a3ad; } }
 
 /* Letras */
 .titulo-inicio { font: 600 46px/1.04 var(--font-interface); letter-spacing: -0.045em; }

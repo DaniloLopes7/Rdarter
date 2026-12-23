@@ -54,8 +54,10 @@ export interface BlocoImagem extends BlocoBase {
   /** Só em fluxo: porcentagem da largura útil, de 10 a 100. */
   larguraPorcento?: number; legenda?: string;
 }
-export interface CopiaDeElemento { html: string; css: string; exemplo?: Record<string, string> }
-export interface BlocoElemento extends BlocoBase { tipo: 'elemento'; modelo: string; campos: Record<string, string>; copia?: CopiaDeElemento }
+/** Nome do campo e nome da fonte. O campo que não está aqui segue a fonte do elemento. */
+export type FontesDosCampos = Record<string, string>;
+export interface CopiaDeElemento { html: string; css: string; exemplo?: Record<string, string>; fontes?: FontesDosCampos }
+export interface BlocoElemento extends BlocoBase { tipo: 'elemento'; modelo: string; campos: Record<string, string>; /** Só neste uso. Vale mais que as da cópia. */ fontes?: FontesDosCampos; copia?: CopiaDeElemento }
 export interface BlocoForma extends BlocoBase { tipo: 'forma'; forma: 'retangulo' | 'oval' | 'linha'; cantos?: number; opacidade?: number }
 
 export type ValorDeAjuste = string | number | boolean;
@@ -98,9 +100,9 @@ export interface FonteDoProjeto {
 export interface Projeto { formato: 'rdarter/projeto'; versao: 2; titulo: string; pagina: Pagina; fontes?: FonteDoProjeto[]; secoes: Secao[] }
 
 interface ElementoBase { formato: 'rdarter/elemento'; versao: 2; nome: string; rotulo: string }
-export interface ElementoHtml extends ElementoBase { tipo: 'html'; campos: string[]; exemplo: Record<string, string>; html: string; css: string }
+export interface ElementoHtml extends ElementoBase { tipo: 'html'; campos: string[]; exemplo: Record<string, string>; fontes?: FontesDosCampos; html: string; css: string }
 export interface ElementoDeBloco extends ElementoBase { tipo: 'bloco'; bloco: Bloco }
-/** Item da paleta. `conferir`: veio de fora, e a pessoa ainda não viu o código. */
+/** Item feito com uma função em R. `conferir`: veio de fora, e a pessoa ainda não viu o código. */
 export interface ElementoDeFuncao extends ElementoBase { tipo: 'funcao'; r: string; icone: string; conferir?: boolean }
 export type Elemento = ElementoHtml | ElementoDeBloco | ElementoDeFuncao;
 
@@ -112,8 +114,12 @@ export interface ModeloDePagina {
   arquivos?: Record<string, string>;
 }
 
+/** `sistema` acompanha o computador. */
+export type TemaDoApp = 'claro' | 'escuro' | 'sistema';
 export interface Configuracoes {
   versao: 2;
+  /** Sem ele, vale `sistema`. */
+  tema?: TemaDoApp;
   r: { caminho: string | null; idioma: string };
   execucao: { testarEnquantoEscrevo: boolean; esperaSegundos: number; tempoLimitePadrao: number };
   seguranca: { avisarProjetoDesconhecido: boolean; pastasConfiaveis: string[] };

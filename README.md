@@ -64,10 +64,11 @@ Relatório executivo, artigo científico, painel de indicadores, proposta comerc
 |:--|:--|
 | **Abre o que você já tem** | Importa arquivos `.R`, `.Rmd` e `.qmd` sem alterar o original. |
 | **Não prende o seu trabalho** | Salva em PDF, Word, página da web, imagens ou `.qmd`, para você continuar no RStudio ou no Quarto. |
-| **Itens feitos com R** | Escreva uma função, e ela vira um item da paleta com os próprios ajustes. |
+| **Itens feitos com R** | Escreva uma função, e ela entra em Meus elementos com os próprios ajustes. |
 | **Letras** | 29 fontes, e você pode importar a sua. |
 | **Peças reutilizáveis** | Crie elementos com HTML e CSS e use-os em qualquer documento. |
 | **Vários papéis** | A4, A5, A3, Carta e Ofício, em retrato ou paisagem. |
+| **Tema claro e escuro** | Muda a interface e deixa a folha como no papel. |
 | **Teclado completo** | Desfazer, duplicar, alinhar e mover com precisão de 0,1 mm. |
 | **Proteção contra código desconhecido** | Pergunta antes de rodar o R de um projeto que veio de fora. |
 

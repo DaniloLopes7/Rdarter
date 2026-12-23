@@ -1,5 +1,5 @@
 /* Janela Gerar PDF */
-.rd-gerar { display: grid; grid-template-columns: 320px minmax(0, 1fr); width: min(780px, 100%); max-height: 100%; overflow: auto; border-radius: var(--raio-dialogo); background: var(--superficie); box-shadow: var(--sombra-dialogo); outline: 0; }
+.rd-gerar { display: grid; grid-template-columns: 320px minmax(0, 1fr); width: min(780px, 100%); max-height: 100%; overflow: auto; border-radius: var(--raio-dialogo); background: var(--superficie-alta); box-shadow: var(--sombra-dialogo); outline: 0; }
 .rd-gerar__folha { position: relative; min-height: 440px; overflow: hidden; background: var(--fundo-trilho); }
 .rd-gerar__folha > div { position: absolute; top: 38px; left: 36px; border-radius: 5px; overflow: hidden; box-shadow: var(--sombra-folha-pdf); }
 .rd-gerar__texto { display: flex; flex-direction: column; min-width: 0; padding: 34px 34px 28px; }

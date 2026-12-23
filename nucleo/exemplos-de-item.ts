@@ -1,4 +1,4 @@
-/** Pontos de partida da tela "Criar item": um para cada tipo de resultado. */
+/** Pontos de partida da tela Criar elemento, em Função em R: um para cada tipo de resultado. */
 export const EXEMPLOS_DE_ITEM = [
   {
     nome: 'Desenho', icone: 'grafico',

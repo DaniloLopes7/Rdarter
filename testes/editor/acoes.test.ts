@@ -136,7 +136,7 @@ describe('elementos', () => {
   it('salva um bloco comum na biblioteca', async () => {
     await salvarBlocoComoElemento('b7');
     expect(usarBiblioteca.getState().elementos.at(-1)).toMatchObject({ tipo: 'bloco', bloco: { tipo: 'codigo' } });
-    expect(ui().aviso?.texto).toBe('Elemento salvo na barra lateral');
+    expect(ui().aviso?.texto).toBe('Elemento salvo em Meus elementos');
   });
 });
 

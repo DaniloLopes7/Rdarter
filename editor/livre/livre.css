@@ -35,7 +35,7 @@
 .rd-selecao--fina { outline: 1px solid var(--selecao-media); }
 .rd-selecao--travada { outline-color: var(--selecao-travada); }
 .rd-app .rd-livre__mais { position: absolute; display: grid; place-items: center; width: 34px; height: 28px; border-radius: 9px; background: var(--tinta); color: var(--superficie); box-shadow: 0 2px 8px rgba(22, 24, 27, .25); transform: translate(-100%, calc(-100% - 11px)); transition: filter .12s; }
-.rd-app .rd-livre__mais:hover { filter: brightness(1.25); }
+.rd-app .rd-livre__mais:hover { filter: var(--realce-principal); }
 .rd-app .rd-livre__mais--dentro { transform: translate(calc(-100% - 8px), 8px); }
 .rd-livre__menu { position: absolute; z-index: var(--camada-menu); scroll-margin: var(--esp-12); }
 .rd-laco { position: absolute; background: color-mix(in srgb, var(--selecao) 12%, transparent); outline: 1px solid var(--selecao); pointer-events: none; }

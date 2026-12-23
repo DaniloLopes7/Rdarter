@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { corParaR } from '../../editor/cor/origem';
 import type { PonteDeMemoria } from '../../editor/dev/ponte-de-memoria';
-import { adicionarPagina, editarElemento, editarFuncaoDoBloco, excluirDaBiblioteca, exportarItem, importar, inserirElemento, novoItem, salvarElementoEmEdicao } from '../../editor/estado/acoes';
+import { adicionarPagina, editarElemento, editarFuncaoDoBloco, excluirDaBiblioteca, exportarItem, importar, inserirElemento, novoElemento, salvarElementoEmEdicao } from '../../editor/estado/acoes';
 import { carregarBiblioteca, usarBiblioteca } from '../../editor/estado/biblioteca';
 import { desfazer, mudarDocumento } from '../../editor/estado/documento';
 import { experimentar, itemDoRascunho, usarExperimento } from '../../editor/estado/experimento';
@@ -18,6 +18,7 @@ import { escreverR, passar, preparar, projeto } from './base';
 
 const ondas: ElementoDeFuncao = { formato: 'rdarter/elemento', versao: 2, tipo: 'funcao', nome: 'ondas', rotulo: 'Ondas', icone: 'grafico', r: 'ondas <- function(cor = "#1f5fbf", sorteio = 1L) plot(1)' };
 const arquivo = (nome: string, texto: string) => ({ name: nome, arrayBuffer: async () => new TextEncoder().encode(texto).buffer }) as unknown as File;
+const novoItem = () => { novoElemento(); usarRascunho.setState({ modo: 'funcao' }); };
 let ponte: PonteDeMemoria, parar: () => void;
 const ui = () => usarInterface.getState(), aviso = () => ui().aviso?.texto, itens = () => projeto().secoes.flatMap(s => s.blocos).filter((b): b is BlocoItem => b.tipo === 'item');
 const res = () => usarResultados.getState(), pedidos = () => ponte.fingir.testesPedidos();
@@ -145,14 +146,14 @@ describe('importado de um arquivo', () => {
 });
 
 describe('tela Criar item', () => {
-  it('abre com um exemplo que funciona e salva na paleta', async () => {
+  it('abre com um exemplo que funciona e salva em Meus elementos', async () => {
     novoItem();
     const pronto = experimentar(); await passar(20); await pronto;
     expect(usarExperimento.getState().resultado?.graficos).toHaveLength(1);
     mudarRascunho({ rotulo: 'Minhas ondas', icone: 'planta' });
     await salvarElementoEmEdicao();
     expect(usarBiblioteca.getState().elementos.at(-1)).toMatchObject({ tipo: 'funcao', nome: 'minhas-ondas', icone: 'planta' });
-    expect(aviso()).toBe('Item salvo na paleta');
+    expect(aviso()).toBe('Item salvo em Meus elementos');
   });
   it('dá um exemplo ao ajuste que pede uma variável, e a pessoa pode apagar', () => {
     novoItem();

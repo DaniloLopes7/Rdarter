@@ -6,6 +6,7 @@ type Dados = Record<string, unknown>;
 export const objeto = (x: unknown): x is Dados => typeof x === 'object' && x !== null && !Array.isArray(x);
 const texto = (v: unknown): v is string => typeof v === 'string';
 const textos = (v: unknown) => objeto(v) && Object.values(v).every(texto);
+const fontesDosCampos = (v: unknown) => objeto(v) && Object.values(v).every(nomeDeFonteValido);
 const simNao = (v: unknown) => typeof v === 'boolean';
 const entre = (v: unknown, min: number, max = Infinity) =>
   typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
@@ -80,7 +81,8 @@ function dadosDoBloco(b: Dados) {
       return (
         texto(b.modelo) &&
         textos(b.campos) &&
-        opcional(b.copia, (v) => objeto(v) && texto(v.html) && texto(v.css) && opcional(v.exemplo, textos))
+        opcional(b.copia, (v) => objeto(v) && texto(v.html) && texto(v.css) && opcional(v.exemplo, textos) && opcional(v.fontes, fontesDosCampos)) &&
+        opcional(b.fontes, fontesDosCampos)
       );
     case 'forma':
       return (
@@ -227,7 +229,8 @@ export function validarElemento(
       texto(x.css) &&
       Array.isArray(x.campos) &&
       x.campos.every(texto) &&
-      textos(x.exemplo)
+      textos(x.exemplo) &&
+      opcional(x.fontes, fontesDosCampos)
     )
       return {
         ok: true,
@@ -238,6 +241,7 @@ export function validarElemento(
           css: x.css,
           campos: x.campos,
           exemplo: x.exemplo as Record<string, string>,
+          ...(objeto(x.fontes) && { fontes: x.fontes as Record<string, string> }),
         },
       };
   }

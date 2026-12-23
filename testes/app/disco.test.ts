@@ -39,6 +39,12 @@ it('configuração estragada não impede abrir e fica guardada', async () => {
   expect((await iniciar(dados)).obter().execucao.tempoLimitePadrao).toBe(10);
   expect(await readFile(join(dados, 'configuracoes.anterior.json'), 'utf8')).toBe('{"versao":2');
 });
+it('o tema é opcional, fica gravado e só aceita os três valores', async () => {
+  const d = await iniciar();
+  expect(await d.configuracoes.ler()).not.toHaveProperty('tema');
+  expect(valor(await d.configuracoes.salvar({ ...await d.configuracoes.ler(), tema: 'escuro' })).tema).toBe('escuro');
+  expect((await d.configuracoes.salvar({ ...await d.configuracoes.ler(), tema: 'roxo' as never })).ok).toBe(false);
+});
 it('mudanças juntas na configuração não se perdem', async () => {
   const d = await iniciar();
   await Promise.all([d.definirR('/r/Rscript'), d.projeto.criar(projeto()), d.projeto.criar(projeto())]);

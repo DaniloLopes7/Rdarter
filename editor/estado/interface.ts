@@ -69,6 +69,8 @@ export interface EstadoDaInterface {
   pdf: JanelaDoPdf | null;
   /** Janela dos modelos de página aberta. */
   modelos: boolean;
+  /** Janela com todos os documentos recentes. */
+  recentes: boolean;
   aviso: Aviso | null;
   pergunta: Pergunta | null;
   grade: boolean;
@@ -82,7 +84,7 @@ export interface EstadoDaInterface {
 }
 
 export const usarInterface = create<EstadoDaInterface>()(() => ({
-  tela: 'projetos', selecao: [], secaoEmUso: null, editando: null, menu: null, seletor: null, pdf: null, modelos: false, aviso: null, pergunta: null,
+  tela: 'projetos', selecao: [], secaoEmUso: null, editando: null, menu: null, seletor: null, pdf: null, modelos: false, recentes: false, aviso: null, pergunta: null,
   grade: false, zoomDaFolha: 1, zoomDaPrevia: 1, porcentagemDaPrevia: null, lugar: null,
 }));
 
@@ -99,6 +101,8 @@ export const editar = (id: string | null) => mudar({ editando: id });
 export const abrirMenu = (menu: MenuAberto) => mudar({ menu, seletor: null });
 export const fecharMenu = () => mudar({ menu: null });
 export const fecharSeletor = () => mudar({ seletor: null });
+export const abrirRecentes = () => mudar({ recentes: true, menu: null, seletor: null });
+export const fecharRecentes = () => mudar({ recentes: false });
 export const alternarGrade = () => mudar(s => ({ grade: !s.grade }));
 
 const ZOOMS = [0.6, 0.8, 1, 1.25, 1.5, 2, 2.5];

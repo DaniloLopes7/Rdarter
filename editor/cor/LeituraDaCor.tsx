@@ -10,7 +10,7 @@ export function LeituraDaCor({ texto, fundo, ajustar, aoMudarAjuste }: { texto: 
   const numero = (Math.floor(razao * 10) / 10).toFixed(1).replace('.', ',');
   return (
     <div className="rd-cor__leitura">
-      <span aria-hidden="true" style={{ background: fundo || 'var(--superficie)', color: texto || 'var(--tinta)' }}>Aa</span>
+      <span aria-hidden="true" style={{ background: fundo || 'var(--doc-branco)', color: texto || 'var(--doc-tinta)' }}>Aa</span>
       <span role="status" className={`rd-cor__contraste rd-cor__contraste--${nivel}`}><strong>Contraste {numero}:1</strong><span>{TEXTOS[nivel]}</span></span>
       {aoMudarAjuste && <><span className="rd-cor__ajustar">Ajustar texto</span><Chave tamanho="pequena" ligada={ajustar} aoMudar={aoMudarAjuste} rotulo="Ajustar a cor do texto para manter a leitura" title="Troca a cor do texto quando o fundo dificulta a leitura" /></>}
     </div>

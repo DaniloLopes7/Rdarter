@@ -7,6 +7,7 @@ interface Props {
   css: string;
   campos?: Readonly<Record<string, string>>;
   exemplo?: Readonly<Record<string, string>>;
+  fontes?: Readonly<Record<string, string>>;
   /** Estica o elemento até a altura de quem o contém. */
   cheio?: boolean;
 }
@@ -18,10 +19,10 @@ function prenderLink(e: Event) {
 }
 
 /** Único lugar da janela que desenha HTML de elemento: limpo, com os campos escapados e dentro de um shadow root. */
-export const ElementoIsolado = memo(function ElementoIsolado({ html, css, campos, exemplo, cheio }: Props) {
+export const ElementoIsolado = memo(function ElementoIsolado({ html, css, campos, exemplo, fontes, cheio }: Props) {
   const lugar = useRef<HTMLDivElement>(null);
   // Preenche antes de limpar: um campo dentro de um endereço também passa pela limpeza.
-  const conteudo = useMemo(() => montarSombra(limparHtml(preencher(html, campos ?? {}, exemplo)), css), [html, css, campos, exemplo]);
+  const conteudo = useMemo(() => montarSombra(limparHtml(preencher(html, campos ?? {}, exemplo, fontes)), css), [html, css, campos, exemplo, fontes]);
   useLayoutEffect(() => {
     const el = lugar.current;
     if (!el) return;

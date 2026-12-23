@@ -1,5 +1,6 @@
 import type { Elemento } from './tipos';
 import { PAGINA_PADRAO } from './blocos';
+import { copiaDoElemento } from './elemento';
 import { objeto } from './validar';
 function converterBloco(valor: unknown, elementos: Elemento[]) {
   if (!objeto(valor)) return valor;
@@ -16,7 +17,7 @@ function converterBloco(valor: unknown, elementos: Elemento[]) {
   }
   if (b.tipo === 'elemento' && !b.copia) {
     const e = elementos.find((e) => e.nome === b.modelo);
-    if (e?.tipo === 'html') b.copia = { html: e.html, css: e.css, exemplo: { ...e.exemplo } };
+    if (e?.tipo === 'html') b.copia = copiaDoElemento(e);
   }
   return b;
 }
