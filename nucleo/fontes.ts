@@ -1,4 +1,4 @@
-import type { FonteDoProjeto, Projeto } from './tipos';
+import type { Bloco, FonteDoProjeto, Projeto } from './tipos';
 import { todosOsBlocos } from './blocos';
 
 export type GeneroDaFonte = 'serifa' | 'sem-serifa' | 'codigo' | 'destaque';
@@ -70,6 +70,8 @@ export function pesosDaFonte(nome: string | undefined, doProjeto: readonly Fonte
   );
   return [...new Set(pesos)].sort((a, b) => a - b);
 }
+/** Fontes escolhidas para um campo só, no elemento ou neste uso. */
+export const fontesDoElemento = (b: Bloco) => (b.tipo === 'elemento' ? [...Object.values(b.copia?.fontes ?? {}), ...Object.values(b.fontes ?? {})] : []);
 /** Fontes do app que o documento usa, com as três que o próprio estilo do documento pede. */
 export function fontesUsadas(p: Projeto): FonteDoApp[] {
   const nomes = new Set(['Times New Roman', 'Inter', 'JetBrains Mono']);
@@ -81,6 +83,7 @@ export function fontesUsadas(p: Projeto): FonteDoApp[] {
     if (b.tipo === 'texto' && b.html.includes('<code')) nomes.add('JetBrains Mono');
     // A função pode pedir a letra no estilo de uma caixa ou receber o nome dela em um ajuste.
     if (b.tipo === 'item') css += b.r + Object.values(b.valores).join();
+    for (const n of fontesDoElemento(b)) nomes.add(n);
     if (b.tipo === 'elemento') css += (b.copia?.css ?? '') + (b.copia?.html ?? '');
   }
   return FONTES_DO_APP.filter((f) => nomes.has(f.nome) || css.includes(f.nome));

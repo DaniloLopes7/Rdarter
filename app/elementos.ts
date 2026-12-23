@@ -77,7 +77,7 @@ export function criarElementos(d:Dependencias,obter:()=>Configuracoes){
       const rotulo=typeof dado.rotulo==='string'?dado.rotulo:typeof dado.nome==='string'?dado.nome:base(f);
       const nome=nomeDoElemento(rotulo,usados);
       const e=await salvar({formato:'rdarter/elemento',versao:2,nome,rotulo,tipo:'html',html:dado.html,
-        css:dado.css??'',campos:camposDoHtml(dado.html),exemplo:dado.exemplo??{}},true);
+        css:dado.css??'',campos:camposDoHtml(dado.html),exemplo:dado.exemplo??{},...(dado.fontes!==undefined&&{fontes:dado.fontes})},true);
       usados.push(e.nome);
       resposta.importados.push(e);
     }

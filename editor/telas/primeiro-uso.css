@@ -15,7 +15,7 @@
 .rd-app .rd-inicio__acoes > .rd-botao--principal { padding: 0 24px; }
 .rd-app .rd-inicio__acoes > .rd-botao--principal[aria-disabled=true] { color: var(--superficie); }
 .rd-inicio__pe { margin: 0; font-size: 13px; color: var(--tinta-suave); }
-.rd-inicio__arte { position: relative; min-height: 320px; overflow: hidden; border-radius: 18px; background: var(--tinta); }
+.rd-inicio__arte { position: relative; min-height: 320px; overflow: hidden; border-radius: 18px; background: var(--arte); }
 .rd-inicio__arte > img { position: absolute; left: -24%; bottom: -14%; width: 118%; }
 
 .rd-progresso { height: 6px; margin-bottom: 26px; overflow: hidden; border-radius: 3px; background: var(--linha-forte); }

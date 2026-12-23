@@ -1,6 +1,7 @@
 import purificar from 'dompurify';
 import postcss from 'postcss';
-import type { Bloco, Elemento, ElementoDeBloco } from './tipos';
+import type { Bloco, CopiaDeElemento, Elemento, ElementoDeBloco, ElementoHtml, FontesDosCampos } from './tipos';
+import { familiaCss, nomeDeFonteValido } from './fontes';
 import { PECAS } from './pecas';
 export { PECAS };
 const campo = /\{\{\s*([\p{L}\d_]+)\s*\}\}/gu;
@@ -45,11 +46,38 @@ function campoPermitido(antes: string, valor: string) {
     return !/^(?!https?:|mailto:)[a-z][a-z\d+.-]*:/i.test(inteiro.replace(/[\0-\x20]/g, ''));
   return /srcset/i.test(m[1]!) ? candidatosLocais(inteiro) : enderecoLocal(inteiro);
 }
+/** Anda pelo HTML e diz se o próximo ponto é texto que a página mostra, em que cabe uma etiqueta com a fonte. */
+function criarLeitor(html: string) {
+  let i = 0, dentro = false, aspas = '', nome = '', desenho = 0, comentario = false;
+  return (ate: number): 'texto' | 'desenho' | null => {
+    for (; i < ate; i++) {
+      const c = html[i]!;
+      if (comentario) { if (html.startsWith('-->', i)) { comentario = false; i += 2; } }
+      else if (aspas) { if (c === aspas) aspas = ''; }
+      else if (dentro) {
+        if (c === '"' || c === "'") aspas = c;
+        else if (c === '>') { dentro = false; if (html[i - 1] === '/' && nome === 'svg') desenho--; }
+      } else if (html.startsWith('<!--', i)) { comentario = true; i += 3; }
+      else if (c === '<') {
+        const m = /^<(\/?)([a-z][\w-]*)/i.exec(html.slice(i, i + 40));
+        if (!m) continue;
+        dentro = true;
+        nome = m[1] ? '' : m[2]!.toLowerCase();
+        if (m[2]!.toLowerCase() === 'svg') desenho += m[1] ? -1 : 1;
+      }
+    }
+    // Nestas etiquetas o navegador mostraria a marcação como texto, ou a jogaria fora.
+    if (dentro || comentario || /^(?:textarea|title|option|style|script)$/.test(nome)) return null;
+    return desenho > 0 ? 'desenho' : 'texto';
+  };
+}
 export function preencher(
   html: string,
   campos: Record<string, string>,
   exemplo: Record<string, string> = {},
+  fontes: FontesDosCampos = {},
 ) {
+  const lugar = criarLeitor(html);
   let saida = '',
     fim = 0;
   for (const m of html.matchAll(campo)) {
@@ -59,7 +87,12 @@ export function preencher(
       (Object.hasOwn(exemplo, nome) && exemplo[nome]) ||
       rotuloDoCampo(nome);
     saida += html.slice(fim, m.index);
-    if (campoPermitido(saida, valor)) saida += escapar(valor);
+    if (campoPermitido(saida, valor)) {
+      const fonte = Object.hasOwn(fontes, nome) ? fontes[nome] : undefined, onde = nomeDeFonteValido(fonte) ? lugar(m.index) : null;
+      // `font`, e não `span`: o CSS do elemento costuma ter regras para `span`, que mudariam o campo.
+      const etiqueta = onde === 'desenho' ? 'tspan' : 'font';
+      saida += onde ? `<${etiqueta} style="font-family: ${escapar(familiaCss(fonte!))}">${escapar(valor)}</${etiqueta}>` : escapar(valor);
+    }
     fim = m.index + m[0].length;
   }
   return saida + html.slice(fim);
@@ -220,16 +253,28 @@ export function separarHtml(texto: string, janela: Window) {
     css: limparCss(css),
   };
 }
+/** O que cada uso de um elemento guarda. */
+export const copiaDoElemento = ({ html, css, exemplo, fontes }: ElementoHtml): CopiaDeElemento => ({
+  html, css, exemplo: { ...exemplo }, ...(fontes && Object.keys(fontes).length && { fontes: { ...fontes } }),
+});
+const emOrdem = (f: FontesDosCampos = {}) => JSON.stringify(Object.entries(f).sort(([a], [b]) => (a < b ? -1 : 1)));
+/** O exemplo não conta: ele não muda um documento pronto. */
+export const mesmaCopia = (e: ElementoHtml, c: CopiaDeElemento) => e.html === c.html && e.css === c.css && emOrdem(e.fontes) === emOrdem(c.fontes);
+/** Troca ou tira (`null`) a fonte de um campo. Sem nenhuma, devolve `undefined`, para o arquivo não guardar um mapa vazio. */
+export function comFonteNoCampo(fontes: FontesDosCampos | undefined, campo: string, fonte: string | null): FontesDosCampos | undefined {
+  const { [campo]: _, ...outras } = fontes ?? {};
+  const novas = fonte ? { ...outras, [campo]: fonte } : outras;
+  return Object.keys(novas).length ? novas : undefined;
+}
 export function elementoParaBloco(e: Elemento, id: string): Bloco {
   if (e.tipo === 'bloco') return { ...structuredClone(e.bloco), id };
   if (e.tipo === 'funcao') return { tipo: 'item', id, modelo: e.nome, rotulo: e.rotulo, r: e.r, valores: {} };
-  const { html, css, exemplo } = e;
   return {
     tipo: 'elemento',
     id,
     modelo: e.nome,
-    campos: { ...exemplo },
-    copia: { html, css, exemplo: { ...exemplo } },
+    campos: { ...e.exemplo },
+    copia: copiaDoElemento(e),
   };
 }
 export function blocoParaElemento(b: Bloco, rotulo: string, usados: string[]): ElementoDeBloco {

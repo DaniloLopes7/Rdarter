@@ -32,6 +32,10 @@ export function resumoDoAberto(pasta: string, projeto: Projeto, { porBloco, alte
   };
 }
 
+/** `pastas` vem do último aberto para o mais antigo. O que saiu do disco não aparece. */
+export const recentesDe = (pastas: readonly string[], lista: readonly ResumoDeProjeto[], aberto: ResumoDeProjeto | null): ResumoDeProjeto[] =>
+  pastas.flatMap(pasta => (aberto?.pasta === pasta ? aberto : lista.find(p => p.pasta === pasta)) ?? []);
+
 const simples = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 /** Ignora acentos e maiúsculas. */
 export const filtrarPorTitulo = <T extends { titulo: string }>(lista: readonly T[], busca: string): readonly T[] => {

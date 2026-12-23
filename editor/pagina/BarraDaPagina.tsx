@@ -15,7 +15,7 @@ export const BarraDaPagina = memo(function BarraDaPagina({ secao, indice, modo, 
   const grade = usarInterface(s => s.grade), junta = usarDocumento(s => !!s.projeto && podeJuntar(s.projeto, indice));
   // A primeira página em fluxo só sai se a seguinte for livre: entre duas em fluxo, o botão fica na segunda.
   const sai = usarDocumento(s => !!s.projeto && s.projeto.secoes.length > 1 && (indice > 0 || modo === 'livre' || s.projeto.secoes[1]?.modo === 'livre'));
-  const fundo = usarDocumento(s => s.projeto?.secoes[indice]?.fundo ?? s.projeto?.pagina.fundo ?? 'var(--superficie)');
+  const fundo = usarDocumento(s => s.projeto?.secoes[indice]?.fundo ?? s.projeto?.pagina.fundo ?? 'var(--doc-branco)');
   const trocarRodape = () => mudarDocumento(p => ({
     ...p,
     // Com tudo desligado no documento, ligar aqui precisa mostrar alguma coisa: o número da página.

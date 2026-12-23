@@ -549,7 +549,7 @@ export async function criarDisco(d: Dependencias) {
     projeto, elemento, modelo, configuracoes, sugerirDestino, escolherPasta, resolverDestino, exportarQmd, obter, definirR, exigir, garantirFiguras, listarElementos, lerResultados, guardarResultados, destinoPdf, registrarPdf,
     servir: (endereco: string) => servirImagem(endereco, visiveis),
     exportado: (arquivo: string) => exportados.has(arquivo),
-    /** Onde a tela "Criar item" roda a função, fora de qualquer documento. */
+    /** Onde a tela Criar elemento, em Função em R roda a função, fora de qualquer documento. */
     async lugarDeExperimentar() {
       await mkdir(join(d.dados, 'experimento'), { recursive: true });
       const pasta = await realpath(join(d.dados, 'experimento'));

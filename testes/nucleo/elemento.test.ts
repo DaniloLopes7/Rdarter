@@ -91,3 +91,24 @@ it('o valor de um campo não vira endereço de fora nem código', () => {
   expect(p('<a href="{{x}}">', 'https://bom.com')).toBe('<a href="https://bom.com">');
   expect(p('<img src="{{x}}"><p title="{{x}}">', 'imagens/a.png')).toBe('<img src="imagens/a.png"><p title="imagens/a.png">');
 });
+it('a fonte de um campo entra só onde há texto', () => {
+  const fontes = { titulo: 'Lora', link: 'Lora', dica: 'Lora' }, campos = { titulo: '<b>', link: 'https://a', dica: 'oi' };
+  expect(e.preencher('<p title="{{titulo}} >">{{titulo}} {{texto}}</p>', { ...campos, texto: 'x' }, {}, fontes)).toBe(
+    '<p title="&#60;b&#62; >"><font style="font-family: &#39;Lora&#39;, Tinos, serif">&#60;b&#62;</font> x</p>',
+  );
+  expect(e.preencher('<a href={{link}}>a</a><!-- {{dica}} --><textarea>{{dica}}</textarea>', campos, {}, fontes)).not.toContain('<font');
+  expect(e.preencher('<svg><path/><text>{{dica}}</text></svg>{{dica}}', campos, {}, fontes)).toMatch(/<text><tspan style="[^"]+">oi<\/tspan><\/text><\/svg><font style="[^"]+">oi<\/font>$/);
+  // Nome fora da regra não chega ao estilo.
+  expect(e.preencher('{{dica}}', campos, {}, { dica: "x'; color: red" })).toBe('oi');
+  // A limpeza da janela roda depois e não pode tirar a etiqueta.
+  expect(e.criarLimpador(window)(e.preencher('<p>{{dica}}</p>', campos, {}, fontes))).toMatch(/^<p><font style="font-family:.*Lora/);
+});
+it('a cópia leva as fontes e difere da biblioteca quando elas mudam', () => {
+  const el = { formato: 'rdarter/elemento', versao: 2, tipo: 'html', nome: 'a', rotulo: 'A', html: '{{x}}{{y}}', css: '', campos: ['x', 'y'], exemplo: { x: '1' }, fontes: { x: 'Lora', y: 'Inter' } } as const;
+  const e1 = { ...el, campos: [...el.campos] }, copia = e.copiaDoElemento(e1);
+  expect(e.elementoParaBloco(e1, 'b1')).toMatchObject({ copia: { fontes: { x: 'Lora', y: 'Inter' } } });
+  expect(e.mesmaCopia(e1, { ...copia, fontes: { y: 'Inter', x: 'Lora' } })).toBe(true);
+  expect(e.mesmaCopia(e1, { ...copia, fontes: { x: 'Lora' } })).toBe(false);
+  expect(e.comFonteNoCampo({ x: 'Lora' }, 'x', null)).toBeUndefined();
+  expect(e.comFonteNoCampo(undefined, 'x', 'Lora')).toEqual({ x: 'Lora' });
+});

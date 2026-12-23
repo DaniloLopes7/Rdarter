@@ -20,7 +20,7 @@ interface Dependencias {
   ler:(pasta:string, projeto:Projeto)=>Promise<Resultados>;
   guardar:(pasta:string, projeto:Projeto, resultados:Resultados)=>Promise<void>;
   tempo:()=>Promise<number>;
-  /** Pasta da tela "Criar item". */
+  /** Pasta da tela Criar elemento, em Função em R. */
   lugarDeExperimentar?:()=>Promise<string>;
   emitir:(e:EventoDeResultado)=>void;
   situacao:(s:SituacaoDoR)=>void;

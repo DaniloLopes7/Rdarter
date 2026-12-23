@@ -33,7 +33,7 @@ export interface PonteDeMemoria extends PonteRDarter {
     previasPedidas(): number;
     /** O que cada teste do documento pediu: tudo (`null`), de um bloco em diante ou só alguns itens. */
     testesPedidos(): readonly (string | string[] | null)[];
-    /** Código de cada tentativa da tela "Criar item". */
+    /** Código de cada tentativa da tela Criar elemento, em Função em R. */
     experimentos(): readonly string[];
     exportado(): string | null;
   };
@@ -71,6 +71,7 @@ export function criarPonteDeMemoria({ demora = 40, etapaDoPdf = 700 }: OpcoesDaP
   let teste = 0, geracao = 0, tentativa = 0, exportado: string | null = null;
   const pedidos: (string | string[] | null)[] = [], experimentos: string[] = [];
 
+  const lembrar = (pasta: string) => { configuracoes = { ...configuracoes, recentes: [pasta, ...configuracoes.recentes.filter(p => p !== pasta)] }; };
   const novaPasta = (titulo: string) => { const base = `/exemplos/${titulo || 'Sem título'}`; let nome = base; for (let n = 2; discos.has(nome); n++) nome = `${base} ${n}`; return nome; };
   const resumir = (pasta: string, g: Guardado): ResumoDeProjeto => {
     const r = rodarR(g.projeto);
@@ -81,6 +82,7 @@ export function criarPonteDeMemoria({ demora = 40, etapaDoPdf = 700 }: OpcoesDaP
     if (!g) return falha('Este projeto não está mais na pasta.', 'nao-e-projeto');
     if (escolha === 'confiar') g.desconhecido = false;
     if (g.desconhecido && escolha === 'perguntar') return ok({ situacao: 'precisa-confirmar', arquivo: `${pasta}/projeto.json`, titulo: g.projeto.titulo, blocosR: todosOsBlocos(g.projeto).filter(rodaR).length });
+    lembrar(pasta);
     return ok({ situacao: 'aberto', aberto: { pasta, projeto: copiar(g.projeto), resultados: g.desconhecido ? {} : rodarR(g.projeto), semRodar: g.desconhecido, avisos: [], marca: g.marca } });
   };
   const ambiente = (): Ambiente => ({
@@ -98,6 +100,7 @@ export function criarPonteDeMemoria({ demora = 40, etapaDoPdf = 700 }: OpcoesDaP
       criar: async projeto => {
         const pasta = novaPasta(projeto.titulo), g: Guardado = { projeto: copiar(projeto), editadoEm: new Date().toISOString(), marca: marca(), desconhecido: false };
         const antes = [...discos]; discos.clear(); discos.set(pasta, g); for (const [k, v] of antes) discos.set(k, v);
+        lembrar(pasta);
         return ok({ pasta, projeto: copiar(projeto), resultados: {}, semRodar: false, avisos: [], marca: g.marca });
       },
       salvar: async (pasta, projeto, vista, forcar) => {

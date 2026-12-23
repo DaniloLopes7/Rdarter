@@ -1,7 +1,7 @@
 import { acharBloco } from '../nucleo/blocos';
 import { duplicarBlocos, excluirBlocos, moverUmLugar, salvarElementoEmEdicao } from './estado/acoes';
 import { cancelarArraste, desfazer, gravarAgora, refazer, usarDocumento } from './estado/documento';
-import { editar, fecharMenu, fecharSeletor, responder, selecionar, usarInterface } from './estado/interface';
+import { editar, fecharMenu, fecharRecentes, fecharSeletor, responder, selecionar, usarInterface } from './estado/interface';
 import { gerarPdf, testarTudo } from './estado/navegacao';
 import { fecharPdf } from './estado/pdf';
 import { desfazerRascunho, refazerRascunho } from './estado/rascunho';
@@ -27,6 +27,7 @@ function escapar(e: KeyboardEvent, digitando: boolean): boolean {
   if (s.pergunta) responder('fechar');
   else if (s.seletor) fecharSeletor();
   else if (s.pdf) fecharPdf();
+  else if (s.recentes) fecharRecentes();
   else if (s.menu) fecharMenu();
   else if (tratadores.some(f => f(e, digitando))) return true;
   else if (s.editando) editar(null);

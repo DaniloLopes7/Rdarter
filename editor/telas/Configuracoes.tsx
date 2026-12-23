@@ -8,6 +8,7 @@ import { Corpo } from '../comum/Corpo';
 import { LIMITES } from '../blocos/mensagens-do-r';
 import { AmbienteR } from '../configuracoes/AmbienteR';
 import { caminhoCurto } from '../configuracoes/caminho-curto';
+import { EscolhaDoTema } from '../configuracoes/EscolhaDoTema';
 import { LinhaDeChave } from '../configuracoes/LinhaDeChave';
 import { LinhaDeEscolha } from '../configuracoes/LinhaDeEscolha';
 import { Secao } from '../configuracoes/Secao';
@@ -45,6 +46,7 @@ export default function Configuracoes() {
       <Corpo tipo="largo">
         <div><div className="rd-tela-de-ajustes">
           <AmbienteR />
+          <Secao titulo="Aparência" texto="Muda só a interface. O papel e o PDF ficam como estão."><EscolhaDoTema /></Secao>
           <Secao titulo="Execução" texto="Quando o código roda e o que pede a sua confirmação.">
             <LinhaDeChave nome="Testar enquanto escrevo" texto="Roda o bloco quando você para de digitar." ligada={c.execucao.testarEnquantoEscrevo} aoMudar={testarEnquantoEscrevo => execucao({ testarEnquantoEscrevo })} />
             <LinhaDeChave nome="Avisar sobre projetos desconhecidos" texto="Pede confirmação antes de rodar o R de um arquivo aberto." ligada={c.seguranca.avisarProjetoDesconhecido}

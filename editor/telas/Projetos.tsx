@@ -6,23 +6,19 @@ import { Coluna } from '../comum/Coluna';
 import { Corpo } from '../comum/Corpo';
 import { Faixa } from '../comum/Faixa';
 import { usarConfiguracoes } from '../estado/configuracoes';
-import { usarDocumento } from '../estado/documento';
 import { abrirArquivo, criarProjeto } from '../estado/navegacao';
-import { usarErros } from '../estado/problemas';
 import { carregarProjetos, usarProjetos } from '../estado/projetos';
-import { usarResultados } from '../estado/resultados';
 import { Destaque } from '../projetos/Destaque';
 import { ListaDeProjetos } from '../projetos/ListaDeProjetos';
 import { Modelos } from '../projetos/Modelos';
 import { modelosProntos } from '../projetos/modelos-prontos';
-import { resumoDoAberto } from '../projetos/resumo';
+import { usarAberto } from '../projetos/usarAberto';
 import './projetos.css';
 
 export default function Projetos() {
   const doDisco = usarProjetos(s => s.lista), falha = usarProjetos(s => s.falha), recente = usarConfiguracoes(s => s.recentes[0]);
-  const pasta = usarDocumento(s => s.pasta), projeto = usarDocumento(s => s.projeto), porBloco = usarResultados(s => s.porBloco), alterados = usarResultados(s => s.alterados), erros = usarErros().length;
   useEffect(() => { void carregarProjetos(); }, []);
-  const aberto = useMemo(() => pasta && projeto ? resumoDoAberto(pasta, projeto, { porBloco, alterados }, erros, doDisco?.find(p => p.pasta === pasta)) : null, [pasta, projeto, porBloco, alterados, erros, doDisco]);
+  const aberto = usarAberto();
   const lista = useMemo(() => doDisco?.map(p => p.pasta === aberto?.pasta ? aberto : p), [doDisco, aberto]);
   const destaque = lista && (aberto ?? lista.find(p => p.pasta === recente) ?? lista[0]);
   return <>

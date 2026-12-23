@@ -9,8 +9,8 @@ const caminho = (v: unknown) => typeof v === 'string' && isAbsolute(v) && !v.inc
 const umDe = (v: unknown, ...opcoes: number[]) => opcoes.some(n => n === v);
 export function validarConfiguracoes(v: unknown): v is Configuracoes {
   if (!objeto(v) || v.versao !== 2) return false;
-  const { r, execucao, pastas, seguranca, recentes } = v;
-  return objeto(r) && (r.caminho === null || caminho(r.caminho)) && typeof r.idioma === 'string' && /^[a-z]{2}_[A-Z]{2}$/.test(r.idioma)
+  const { r, execucao, pastas, seguranca, recentes, tema } = v;
+  return (tema === undefined || tema === 'claro' || tema === 'escuro' || tema === 'sistema') && objeto(r) && (r.caminho === null || caminho(r.caminho)) && typeof r.idioma === 'string' && /^[a-z]{2}_[A-Z]{2}$/.test(r.idioma)
     && objeto(execucao) && typeof execucao.testarEnquantoEscrevo === 'boolean'
     && umDe(execucao.esperaSegundos, 1.5, 3, 5) && umDe(execucao.tempoLimitePadrao, 10, 30, 60)
     && objeto(pastas) && caminho(pastas.projetos) && caminho(pastas.elementos)

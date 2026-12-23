@@ -92,7 +92,7 @@ export interface PonteRDarter {
     situacao(): Promise<SituacaoDoR>;
     testar(pedido: PedidoDeTeste): Promise<Resposta<null>>;
     cancelar(): Promise<Resposta<null>>;
-    /** Roda uma função fora de qualquer documento, na tela "Criar item". Um pedido novo cancela o anterior. */
+    /** Roda uma função fora de qualquer documento, na tela Criar elemento, em Função em R. Um pedido novo cancela o anterior. */
     experimentar(item: BlocoItem): Promise<Resposta<ResultadoDeBloco>>;
     aoMudarSituacao(f: (s: SituacaoDoR) => void): Parar;
     aoReceberResultado(f: (e: EventoDeResultado) => void): Parar;

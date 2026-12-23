@@ -32,6 +32,12 @@ Em **Projetos**, escolha um grupo e depois um cartão. Pelo teclado, use **Tab**
 
 A miniatura mostra a primeira página com gráfico, mesmo quando há uma capa antes dela. Você pode ver os modelos sem o R instalado. Cada escolha cria uma cópia independente. Ao trocar os dados de exemplo no código, revise também os textos, tabelas e indicadores preenchidos à mão.
 
+## Recentes e tema
+
+A barra lateral mostra os quatro últimos documentos que você abriu. Com mais de quatro, **Ver todos** abre a lista completa, com busca.
+
+O botão no pé da barra troca entre o tema claro e o escuro. Em **Configurações**, **Aparência**, você também pode deixar o tema igual ao do sistema. O tema não muda a folha nem o PDF.
+
 ## Montar um documento
 
 1. Em **Projetos**, escolha um modelo ou **Novo documento**.
@@ -69,9 +75,11 @@ Os blocos rodam na ordem do documento, e as variáveis passam de um para o outro
 
 Elementos são peças prontas, como uma caixa de destaque. Use as que vêm com o app, crie outras com HTML e CSS ou importe arquivos.
 
+Escreva `{{titulo}}` no HTML para criar um campo de texto, que muda a cada uso. O botão **Aa** ao lado do campo escolhe uma fonte só para ele. No painel do documento, o mesmo botão muda a fonte apenas naquele uso.
+
 ### Itens feitos com R
 
-Se você sabe R, crie itens novos para a paleta. Clique em **Criar item**, escreva uma função e veja o resultado na hora. Cada parâmetro vira um ajuste no painel:
+Se você sabe R, crie os seus próprios elementos com ele. Clique em **Criar elemento**, escolha **Função em R**, escreva uma função e veja o resultado na hora. Cada parâmetro vira um ajuste no painel:
 
 ```r
 definicao <- function(

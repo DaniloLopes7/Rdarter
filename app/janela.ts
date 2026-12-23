@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, protocol, session, shell, type OpenDialogOptions } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, protocol, session, shell, type OpenDialogOptions } from 'electron';
 import { join } from 'node:path';
 import { criarVerificador, programas } from './ambiente';
 import { canais, eventos, type Canal, type Servicos } from './canais';
@@ -47,6 +47,11 @@ export async function abrirApp() {
     lixeira: caminho => shell.trashItem(caminho), escolher, limpar, separar,
     abrirPasta: async caminho => { const erro = await shell.openPath(caminho); if (erro) throw Error(erro); },
   });
+  // A moldura da janela e as caixas do sistema seguem o tema do app, que já nasce na cor certa.
+  const FUNDO = { claro: '#f4f5f7', escuro: '#131417' };
+  const aplicarTema = () => { const { tema = 'sistema' } = disco.obter(); nativeTheme.themeSource = tema === 'claro' ? 'light' : tema === 'escuro' ? 'dark' : 'system'; };
+  const fundo = () => FUNDO[nativeTheme.shouldUseDarkColors ? 'escuro' : 'claro'];
+  aplicarTema();
   const controle = criarControle({
     verificar: criarVerificador(join(app.getPath('userData'), 'ambiente.json')), servidor: foraDoPacote(join(raiz, 'r/servidor.R')), versao: app.getVersion(),
     salvo: async () => disco.obter().r.caminho, definirR: disco.definirR, escolher: async () => (await escolher('r'))[0] ?? null,
@@ -62,7 +67,7 @@ export async function abrirApp() {
     conhecido: disco.exportado, pastaCurta: curta,
   });
   const servicos: Servicos = {
-    elemento: disco.elemento, modelo: disco.modelo, configuracoes: disco.configuracoes, r: controle.r, ambiente: controle.ambiente, pdf,
+    elemento: disco.elemento, modelo: disco.modelo, configuracoes: { ...disco.configuracoes, salvar: async c => { const r = await disco.configuracoes.salvar(c); if (r.ok) aplicarTema(); return r; } }, r: controle.r, ambiente: controle.ambiente, pdf,
     projeto: { ...disco.projeto, excluir: async pasta => { await controle.largar(pasta); return disco.projeto.excluir(pasta); } },
   };
 
@@ -74,9 +79,11 @@ export async function abrirApp() {
   });
 
   const nova = janela = new BrowserWindow({
-    width: 1440, height: 930, useContentSize: true, show: false, title: 'RDarter', backgroundColor: '#ffffff',
+    width: 1440, height: 930, useContentSize: true, show: false, title: 'RDarter', backgroundColor: fundo(),
     webPreferences: { preload: join(__dirname, 'ponte.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, webviewTag: false, spellcheck: false },
   });
+  const pintarFundo = () => { if (!nova.isDestroyed()) nova.setBackgroundColor(fundo()); };
+  nativeTheme.on('updated', pintarFundo);
   Menu.setApplicationMenu(criarMenu(() => janela));
   // O app tem a própria barra. O menu do sistema fica só pelos atalhos; trocar o menu mostra a barra de novo, então esta linha vem depois.
   nova.setMenuBarVisibility(false);
@@ -105,6 +112,7 @@ export async function abrirApp() {
   app.on('window-all-closed', () => {});
   nova.on('closed', () => {
     janela = null;
+    nativeTheme.off('updated', pintarFundo);
     cancelarTudo();
     void Promise.allSettled([controle.encerrar(), disco.terminar()]).then(() => app.exit(0));
   });

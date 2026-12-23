@@ -7,7 +7,7 @@ import { salvarElemento, usarBiblioteca } from './biblioteca';
 import { avancar, comPasso, criarJuncao, historicoVazio, voltar, type Historico } from './historico';
 import { avisar } from './interface';
 
-export interface Rascunho { rotulo: string; html: string; css: string; exemplo: Readonly<Record<string, string>>; /** Item em R. `valores` servem só para experimentar. */ r: string; icone: string; valores: Readonly<Record<string, ValorDeAjuste>> }
+export interface Rascunho { rotulo: string; html: string; css: string; exemplo: Readonly<Record<string, string>>; /** Fonte própria de cada campo. */ fontes?: Readonly<Record<string, string>>; /** Item em R. `valores` servem só para experimentar. */ r: string; icone: string; valores: Readonly<Record<string, ValorDeAjuste>> }
 
 export interface EstadoDoRascunho extends Historico<Rascunho> {
   rascunho: Rascunho;
@@ -38,7 +38,7 @@ export function erroDeSintaxe(css: string): string | null {
   const problema = problemaDoCss(css);
   return problema?.startsWith('CSS:') ? problema : null;
 }
-export const rascunhoDe = (e: ElementoHtml | ElementoDeFuncao): Rascunho => ({ ...RASCUNHO_VAZIO, rotulo: e.rotulo, ...(e.tipo === 'html' ? { html: e.html, css: e.css, exemplo: e.exemplo } : { r: e.r, icone: e.icone }) });
+export const rascunhoDe = (e: ElementoHtml | ElementoDeFuncao): Rascunho => ({ ...RASCUNHO_VAZIO, rotulo: e.rotulo, ...(e.tipo === 'html' ? { html: e.html, css: e.css, exemplo: e.exemplo, fontes: e.fontes } : { r: e.r, icone: e.icone }) });
 
 export function porRascunho(rascunho: Rascunho, o: Partial<Pick<EstadoDoRascunho, 'nome' | 'sujo' | 'voltarPara' | 'modo' | 'conferir'>> = {}) {
   antesDoArraste = null;
@@ -95,9 +95,11 @@ export async function salvarRascunho(): Promise<Elemento | null> {
   if (modo === 'funcao' && !lerFuncao(ler().rascunho.r)) { avisar('O item não foi salvo. Falta uma função no código', 'Fechar'); return null; }
   if (problema) { avisar(`O elemento não foi salvo. ${problema}`, 'Ver o CSS', () => por({ aba: 'css' })); return null; }
   const { rascunho, nome, conferir } = ler(), rotulo = rascunho.rotulo.trim() || (modo === 'html' ? 'Elemento sem nome' : 'Item sem nome');
+  // Um campo que saiu do HTML não deixa a fonte para trás.
+  const fontes = Object.entries(rascunho.fontes ?? {}).filter(([c]) => camposDoHtml(rascunho.html).includes(c));
   const elemento: ElementoHtml | ElementoDeFuncao = {
     formato: 'rdarter/elemento', versao: 2, rotulo,
-    ...(modo === 'html' ? { tipo: 'html', html: rascunho.html, css: rascunho.css, campos: camposDoHtml(rascunho.html), exemplo: { ...rascunho.exemplo } } : { tipo: 'funcao', r: rascunho.r, icone: rascunho.icone, ...(conferir && { conferir }) }),
+    ...(modo === 'html' ? { tipo: 'html', html: rascunho.html, css: rascunho.css, campos: camposDoHtml(rascunho.html), exemplo: { ...rascunho.exemplo }, ...(fontes.length && { fontes: Object.fromEntries(fontes) }) } : { tipo: 'funcao', r: rascunho.r, icone: rascunho.icone, ...(conferir && { conferir }) }),
     nome: nome ?? nomeDoElemento(rotulo, usarBiblioteca.getState().elementos.map(e => e.nome)),
   };
   const salvo = await salvarElemento(elemento);

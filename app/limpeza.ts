@@ -1,4 +1,5 @@
 import type { Elemento, Projeto } from '../nucleo/tipos';
+import { copiaDoElemento } from '../nucleo/elemento';
 import { validarProjeto } from '../nucleo/validar';
 
 export type Limpar = (trechos: string[], sinal?: AbortSignal) => Promise<string[]>;
@@ -20,7 +21,7 @@ export async function prepararProjeto(entrada: Projeto, elementos: () => Promise
     if (!b.copia) {
       const e = biblioteca.find(x => x.nome === b.modelo);
       if (e?.tipo !== 'html') throw falhaNoBloco('Não encontrei o elemento ' + b.modelo + '.', b.id);
-      b.copia = { html: e.html, css: e.css, exemplo: { ...e.exemplo } };
+      b.copia = copiaDoElemento(e);
     }
     trechos.push(b.copia);
   }

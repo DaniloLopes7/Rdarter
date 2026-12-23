@@ -13,6 +13,8 @@ import { Separador } from '../comum/Separador';
 import { TituloDeSecao } from '../comum/TituloDeSecao';
 import { desfazer, mudarDocumento, usarDocumento } from '../estado/documento';
 import { abrirSeletor, avisar } from '../estado/interface';
+// Quem abre a Prévia direto de Projetos ainda não passou por Montar, que carrega este estilo.
+import '../painel/painel.css';
 
 const PAPEIS: readonly TamanhoDePapel[] = ['A4', 'A5', 'A3', 'Carta', 'Ofício'];
 const RODAPE = [['numero', 'Número', 'numero-da-pagina'], ['titulo', 'Título', 'titulo'], ['data', 'Data', 'data']] as const;
@@ -70,7 +72,7 @@ export function PainelDaPagina({ pagina }: { pagina: Pagina }) {
     <Separador />
     <TituloDeSecao>Cor das folhas</TituloDeSecao>
     <Ferramentas>
-      <Ferramenta nome="Fundo" rotulo="Escolher a cor de todas as folhas" cor={pagina.fundo ?? 'var(--superficie)'} aoClicar={e => abrirSeletor('fundo', 'pagina', e.currentTarget, 'cima')} />
+      <Ferramenta nome="Fundo" rotulo="Escolher a cor de todas as folhas" cor={pagina.fundo ?? 'var(--doc-branco)'} aoClicar={e => abrirSeletor('fundo', 'pagina', e.currentTarget, 'cima')} />
     </Ferramentas>
     <p className="rd-exportar__texto">Vale para o documento todo. Para uma página só, use o botão de cor na barra dela, em Montar.</p>
   </>;

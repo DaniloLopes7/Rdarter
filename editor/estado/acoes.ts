@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { acharBloco, novoBloco, novoId, soLivre, textoDoHtml, todosOsBlocos } from '../../nucleo/blocos';
 import { camposDoCodigo, elementoPreenchido, nomeDeVariavel } from '../../nucleo/codigo-com-campos';
-import { blocoParaElemento, rotuloDoCampo } from '../../nucleo/elemento';
+import { blocoParaElemento, copiaDoElemento, mesmaCopia, rotuloDoCampo } from '../../nucleo/elemento';
 import { arredondar, dimensoes, lugarParaNovo, tamanhoInicial } from '../../nucleo/livre';
 import { adicionarSecao, duplicarBloco, excluirSecao, inserirBloco, juntarComAnterior, moverBloco, paraFluxo, paraLivre, quebrarPagina, removerBlocos } from '../../nucleo/secoes';
 import type { Bloco, BlocoItem, Elemento, ModoDePagina, Projeto, Secao } from '../../nucleo/tipos';
@@ -172,11 +172,6 @@ export function novoElemento() {
   const voltarPara = usarInterface.getState().tela === 'montar' ? 'montar' : 'elementos';
   irPara('criar-elemento', { depois: () => porRascunho(RASCUNHO_VAZIO, { voltarPara }) });
 }
-/** A mesma tela, já em "Função em R". */
-export function novoItem() {
-  const voltarPara = usarInterface.getState().tela === 'montar' ? 'montar' : 'elementos';
-  irPara('criar-elemento', { depois: () => porRascunho(RASCUNHO_VAZIO, { modo: 'funcao', voltarPara }) });
-}
 /** A função mora na biblioteca. Se o item não está mais lá, a do documento abre como um item novo. */
 export function editarFuncaoDoBloco(b: BlocoItem) {
   if (acharElemento(b.modelo)?.tipo === 'funcao') return editarElemento(b.modelo);
@@ -227,17 +222,17 @@ export async function salvarElementoEmEdicao(inserirDepois = false) {
     // O documento só muda se a pessoa pedir: a função nova pode dar outro resultado em um trabalho pronto.
     const p = projetoAtual(), { elementos } = usarBiblioteca.getState(), antigos = p ? todosOsBlocos(p).filter(b => b.tipo === 'item' && b.modelo === e.nome && modeloDiferente(b, elementos)).map(b => b.id) : [];
     if (antigos.length) return avisar('Item salvo. O documento ainda usa a função anterior', 'Atualizar', () => atualizarCopias(antigos));
-    return avisar('Item salvo na paleta', 'Inserir no documento', () => usarElemento(e));
+    return avisar('Item salvo em Meus elementos', 'Inserir no documento', () => usarElemento(e));
   }
   // Cada uso guarda uma cópia: só o documento aberto acompanha a mudança (decisão 5 da seção 19.2).
   mudarDocumento(p => {
-    const usa = (b: Bloco) => b.tipo === 'elemento' && b.modelo === e.nome && (b.copia?.html !== e.html || b.copia.css !== e.css);
+    const usa = (b: Bloco) => b.tipo === 'elemento' && b.modelo === e.nome && !(b.copia && mesmaCopia(e, b.copia));
     if (!p.secoes.some(s => s.blocos.some(usa))) return p;
-    const copia = { html: e.html, css: e.css, exemplo: { ...e.exemplo } };
+    const copia = copiaDoElemento(e);
     return { ...p, secoes: p.secoes.map(s => s.blocos.some(usa) ? { ...s, blocos: s.blocos.map(b => usa(b) ? { ...b, copia } as Bloco : b) } : s) };
   });
   if (inserirDepois) return usarElemento(e);
-  avisar('Elemento salvo na barra lateral', 'Inserir no documento', () => usarElemento(e));
+  avisar('Elemento salvo em Meus elementos', 'Inserir no documento', () => usarElemento(e));
 }
 
 /** Uma imagem fica de fora: o elemento guardaria só o caminho dela, que não existe em outro projeto. Importar assets embute o arquivo. */
@@ -256,12 +251,12 @@ export async function salvarBlocoComoElemento(id: string) {
     if (!fonte) return;
     return irPara('criar-elemento', {
       depois: () => {
-        porRascunho({ ...RASCUNHO_VAZIO, rotulo: `Cópia de ${modelo?.rotulo ?? 'elemento'}`, html: fonte.html, css: fonte.css, exemplo: { ...fonte.exemplo, ...bloco.campos } }, { voltarPara: 'montar', sujo: true });
+        porRascunho({ ...RASCUNHO_VAZIO, rotulo: `Cópia de ${modelo?.rotulo ?? 'elemento'}`, html: fonte.html, css: fonte.css, exemplo: { ...fonte.exemplo, ...bloco.campos }, fontes: { ...fonte.fontes, ...bloco.fontes } }, { voltarPara: 'montar', sujo: true });
       },
     });
   }
   const { largura: _, ...copia } = bloco;
   const primeira = (bloco.tipo === 'texto' ? textoDoHtml(bloco.html) : bloco.tipo === 'codigo' ? bloco.r : 'Tabela').split('\n')[0]!.slice(0, 24);
   const salvo = await salvarElemento(blocoParaElemento(copia as Bloco, primeira, usarBiblioteca.getState().elementos.map(e => e.nome)));
-  if (salvo) avisar('Elemento salvo na barra lateral', 'Ver elementos', verElementos);
+  if (salvo) avisar('Elemento salvo em Meus elementos', 'Ver elementos', verElementos);
 }

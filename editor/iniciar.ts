@@ -8,6 +8,8 @@ import { vigiarFontes } from './estado/fontes';
 import { importar } from './estado/acoes';
 import { largarAtual, largarRascunho } from './estado/navegacao';
 import { receberPdf } from './estado/pdf';
+import { acompanharRecentes } from './estado/recentes';
+import { ligarTema } from './estado/tema';
 import { observarExecucao } from './estado/resultados';
 import { ponte } from './ponte';
 
@@ -30,6 +32,8 @@ export async function iniciar(): Promise<() => void> {
     () => document.removeEventListener('dragover', sobre), () => document.removeEventListener('drop', soltar),
   ];
   await Promise.all([carregarConfiguracoes(), carregarBiblioteca()]);
+  // Depois da leitura: antes dela o tema escolhido não se conhece, e a tela piscaria.
+  parar.push(ligarTema(), acompanharRecentes());
   const ambiente = await verificarAmbiente();
   // Quem já tem um documento aberto (exemplo de desenvolvimento) decide a própria tela.
   if (!usarDocumento.getState().projeto) usarInterface.setState({ tela: ambiente?.completo ? 'projetos' : 'primeiro-uso' });

@@ -102,7 +102,7 @@ function conteudo(b: Exclude<Bloco, BlocoCodigo | BlocoItem>, elementos: Bibliot
         modelo = b.copia ?? (e?.tipo === 'html' ? e : null);
       if (!modelo) throw Error('Não encontrei o elemento ' + b.modelo + ' do bloco ' + b.id + '.');
       const cheio = b.moldura && !b.moldura.alturaAutomatica;
-      const html = preencher(modelo.html, b.campos, modelo.exemplo);
+      const html = preencher(modelo.html, b.campos, modelo.exemplo, { ...modelo.fontes, ...b.fontes });
       return (
         '<div style="' +
         estiloDoIsolamento(!!cheio) +
