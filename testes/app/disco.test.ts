@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { criarVerificador } from '../../app/ambiente';
 import { criarDisco, pastaCurta } from '../../app/projetos';
 import { prepararProjeto } from '../../app/limpeza';
-import { enderecoDeArquivo, type Resposta } from '../../nucleo/contrato';
+import { enderecoDeArquivo, MARCA_DE_PESADO, type Resposta } from '../../nucleo/contrato';
 import type { Projeto, ResultadoDeBloco } from '../../nucleo/tipos';
 import { codigo, projeto } from '../nucleo/base';
 
@@ -77,6 +77,18 @@ it('o último teste só volta para o código que ele rodou, inclusive na cópia 
   // O bloco b não mudou, mas depende do a.
   valor(await d.projeto.salvar(pasta, com('2'), marca));
   expect(valor(await d.projeto.listar()).find(p => p.pasta === pasta)).toMatchObject({ testado: false, resultados: {} });
+});
+it('ao abrir, marca o desenho em SVG que tem uma foto dentro, e a marca não vai para o arquivo', async () => {
+  const d = await iniciar(), { pasta } = valor(await d.projeto.criar(com('1'))), figuras = join(pasta, '.rdarter/figuras');
+  const desenho = (nome: string) => ({ ...certo(pasta), graficos: [enderecoDeArquivo(pasta, '.rdarter/figuras/' + nome) + '?v=1'] });
+  await d.guardarResultados(pasta, com('1'), { a: desenho('a-1.svg'), b: desenho('b-1.svg') });
+  await writeFile(join(figuras, 'a-1.svg'), '<svg><defs><image href="data:image/png;base64,AA=="/></defs></svg>');
+  await writeFile(join(figuras, 'b-1.svg'), '<svg><path d="M0 0"/></svg>');
+  const abrir = async () => { const r = valor(await d.projeto.abrir(pasta)); if (r.situacao !== 'aberto') throw Error(r.situacao); return r.aberto.resultados; };
+  const r = await abrir();
+  expect([r.a!.graficos[0]!.endsWith(MARCA_DE_PESADO), r.b!.graficos[0]!.endsWith(MARCA_DE_PESADO)]).toEqual([true, false]);
+  await d.guardarResultados(pasta, com('1'), r);
+  expect(await readFile(join(pasta, '.rdarter/resultados.json'), 'utf8')).toContain('"a-1.svg"');
 });
 it('PDF de outro projeto com o mesmo título nunca é substituído', async () => {
   const d = await iniciar(), a = valor(await d.projeto.criar(projeto())), b = valor(await d.projeto.criar(projeto()));

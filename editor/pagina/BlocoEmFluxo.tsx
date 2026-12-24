@@ -6,6 +6,7 @@ import { Conteudo } from '../blocos/Conteudo';
 import { classes } from '../comum/classes';
 import { abrirMenu, fecharMenu, selecionar, usarInterface } from '../estado/interface';
 import { AcoesDoBloco } from './AcoesDoBloco';
+import { usarFocoQueFica } from './usarFocoQueFica';
 import type { LugarDoArraste } from './arraste';
 import { NOMES_DOS_BLOCOS } from './icone-do-bloco';
 
@@ -19,6 +20,8 @@ export const BlocoEmFluxo = memo(function BlocoEmFluxo({ bloco, secao, indice, u
   const selecionado = usarInterface(s => s.selecao.includes(id)), comMenu = usarInterface(s => s.menu?.tipo === 'bloco' && s.menu.id === id);
   const soltar = usarInterface(s => s.lugar?.secao !== secao ? '' : s.lugar.indice === indice ? 'antes' : ultimo && s.lugar.indice === indice + 1 ? 'depois' : '');
   const { setNodeRef } = useDroppable({ id: `bloco:${id}`, data: { tipo: 'bloco', secao, indice, meia } satisfies LugarDoArraste });
+
+  usarFocoQueFica(caixa, id);
 
   // Esc sai do texto e deixa o foco no bloco, de onde Delete e Alt+setas valem para ele.
   useEffect(() => !selecionado ? undefined : registrarAtalhos((e, digitando) => {

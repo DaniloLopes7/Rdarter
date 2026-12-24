@@ -7,7 +7,7 @@ let numero = 0, ultimoTipo: TipoDeArquivo = 'pdf';
 const mudar = (pedido: number, m: Partial<JanelaDoPdf>) => usarInterface.setState(s => s.pdf?.pedido === pedido ? { pdf: { ...s.pdf, ...m } } : s);
 const janela = () => usarInterface.getState().pdf;
 
-/** Abre a janela Gerar PDF na escolha do nome, da pasta e do tipo. */
+/** Abre a janela Exportar na escolha do nome, da pasta e do tipo. */
 export async function abrirPdf() {
   const { pasta, projeto } = usarDocumento.getState();
   if (!pasta || !projeto || janela()?.situacao === 'gerando') return;

@@ -40,6 +40,11 @@
 .rd-ajustes__cartao > .rd-ajustes__pasta > div:first-child { min-width: 0; }
 .rd-ajustes__cartao > .rd-ajustes__pasta + .rd-ajustes__pasta { border-top: 1px solid var(--linha-suave); }
 
+.rd-ajustes__chave:last-child { border-bottom: 0; }
+.rd-ajustes__ligacao { display: grid; justify-items: start; gap: var(--esp-10); padding: var(--esp-4) 0 var(--esp-20); }
+.rd-ajustes__ligacao > p { margin: 0; font-size: 14px; line-height: 21px; color: var(--tinta-suave); overflow-wrap: anywhere; }
+.rd-ajustes__ligacao > pre { box-sizing: border-box; width: 100%; max-height: 300px; margin: 0; padding: 14px 16px; overflow: auto; border-radius: var(--raio-bloco); background: var(--fundo-janela); font: 400 13px/20px var(--font-codigo); font-variant-ligatures: none; color: var(--tinta); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+
 .rd-ajustes__versoes { margin: 0; }
 .rd-ajustes__versoes > div { display: flex; justify-content: space-between; gap: var(--esp-16); padding: var(--esp-16) 0; }
 .rd-ajustes__versoes > div + div { border-top: 1px solid var(--linha-suave); }

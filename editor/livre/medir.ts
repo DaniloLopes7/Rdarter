@@ -35,7 +35,8 @@ function noPapel<T>(projeto: Projeto, secao: Secao, larguraEmMm: number, ler: (r
  */
 function naTela(ids: readonly string[], larguraEmMm: number): Record<string, DOMRect> | null {
   const papel = document.getElementById(`conteudo-${ids[0]}`)?.closest<HTMLElement>('.rd-papel');
-  if (!papel?.clientWidth) return null;
+  // Em uma página muito longa, parte dos blocos pode não estar montada.
+  if (!papel?.clientWidth || ids.some(id => !document.getElementById(`conteudo-${id}`))) return null;
   const antes = papel.style.cssText;
   papel.style.cssText = `width:${larguraEmMm}mm;max-width:none;padding:0;margin:0`;
   papel.classList.add('rd-papel--medida');

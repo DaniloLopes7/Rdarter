@@ -1,11 +1,12 @@
-import type { Projeto, Bloco, BlocoCodigo, BlocoItem, Elemento, ResultadoDeBloco, Pagina, Estilo } from './tipos';
+import type { Projeto, Bloco, BlocoCodigo, BlocoItem, Elemento, ResultadoDeBloco, Pagina, Estilo, UsoDoElemento } from './tipos';
 import { escapar, estiloDoIsolamento, montarSombra, preencher } from './elemento';
 import { dimensoes, temRodape } from './geometria';
 import { TEMAS } from './cor';
-import { todosOsBlocos } from './blocos';
+import { linhasDaPagina, todosOsBlocos } from './blocos';
 import { familiaCss } from './fontes';
 import { codigoDoItem, codigoParaLevar, htmlDoItem, medidaDoItem } from './item';
 import { tabelaEmHtml } from './tabela-html';
+import { vagaDoCodigo } from './quadro';
 import { barraDoCartao, marcasDoCartao, montarCartoes } from './cartao';
 import { classeDoFundo } from './pagina-css';
 export { paginaCss } from './pagina-css';
@@ -44,21 +45,34 @@ export function estiloCss(e: Estilo = {}) {
 /** Título: negrito, de 20 a 27 px, sem fundo. Ganha 14 px de respiro acima (seção 4.4). */
 export const temRespiro = ({ tipo, estilo: e }: Bloco) =>
   tipo === 'texto' && !!e?.negrito && (e.tamanho ?? 17) > 19 && (e.tamanho ?? 17) < 28 && !e.recuo;
-/** Colunas que cabem em uma linha do cartão. O teto é o padrão do R. Sem isto, uma saída larga quebraria duas vezes. */
-export function colunasDoCartao(b: BlocoCodigo, pagina: Pagina): number | null {
-  if (!b.aparencia) return null;
-  const util = dimensoes(pagina).largura - 2 * pagina.margemLateral,
-    mm = b.moldura?.largura ?? (b.largura === 'meia' ? util / 2 - 1.6 : util);
+const larguraEmMm = (b: Bloco, pagina: Pagina) => {
+  const util = dimensoes(pagina).largura - 2 * pagina.margemLateral;
+  return b.moldura?.largura ?? (b.largura === 'meia' ? util / 2 - 1.6 : util);
+};
+/** Largura do código dentro da caixa, em px. Um quadro cresce e encolhe inteiro, e o que vale é a medida do desenho. */
+function larguraNaCaixa(b: BlocoCodigo, pagina: Pagina) {
+  if (!b.caixa) return null;
+  const { largura, recuo, letra } = vagaDoCodigo(b.caixa.copia.html, b.caixa.copia.css);
+  return { largura: Math.max(1, (largura ?? (larguraEmMm(b, pagina) * 96) / 25.4 / (b.escala ?? 1) - 2 * (b.estilo?.recuo ?? 0)) - recuo), letra: b.estilo?.tamanhoCodigo ?? letra ?? 14 };
+}
+const colunasQueCabem = (n: number) => Math.min(80, Math.max(20, Math.floor(n)));
+/** Colunas que cabem em uma linha do cartão ou da caixa. O teto é o padrão do R. Sem isto, uma saída larga quebraria duas vezes. */
+export function colunasDaSaida(b: BlocoCodigo, pagina: Pagina): number | null {
+  const caixa = larguraNaCaixa(b, pagina);
+  if (caixa) return colunasQueCabem(caixa.largura / (caixa.letra * 0.6));
+  if (!ehCartao(b)) return null;
+  const mm = larguraEmMm(b, pagina);
   const largura = (mm * 96) / 25.4 / (b.escala ?? 1) - 2 * (b.estilo?.recuo ?? 0) - 37;
-  return Math.min(80, Math.max(20, Math.floor(largura / ((b.estilo?.tamanhoCodigo ?? 14) * 0.6)) - 3));
+  return colunasQueCabem(largura / ((b.estilo?.tamanhoCodigo ?? 14) * 0.6) - 3);
 }
 export function medidaDoGrafico(b: BlocoCodigo, pagina: Pagina): [number, number] {
+  const caixa = larguraNaCaixa(b, pagina);
+  if (caixa) return [num(caixa.largura / 96), num((caixa.largura / 96) * 0.62)];
   const m = b.moldura,
     k = b.escala ?? 1,
     p = (2 * (b.estilo?.recuo ?? 0)) / 96,
     letra = b.estilo?.tamanhoCodigo ?? 14;
-  const util = dimensoes(pagina).largura - 2 * pagina.margemLateral,
-    mm = m ? m.largura : b.largura === 'meia' ? util / 2 - 1.6 : util;
+  const mm = larguraEmMm(b, pagina);
   const codigo = ((b.mostrarCodigo === false ? 0 : b.r.split('\n').length * (letra + 8) + 28) + (b.aparencia ? 56 : 0)) / 96,
     w = Math.max(0.01, mm / 25.4 / k - p);
   return [num(w), num(m && !m.alturaAutomatica ? Math.max(0.6, m.altura / 25.4 / k - p - codigo) : w * 0.62)];
@@ -97,27 +111,23 @@ function conteudo(b: Exclude<Bloco, BlocoCodigo | BlocoItem>, elementos: Bibliot
     }
     case 'tabela':
       return tabelaEmHtml(b.linhas, b.alinhamentos);
-    case 'elemento': {
-      const e = elementos[b.modelo],
-        modelo = b.copia ?? (e?.tipo === 'html' ? e : null);
-      if (!modelo) throw Error('Não encontrei o elemento ' + b.modelo + ' do bloco ' + b.id + '.');
-      const cheio = b.moldura && !b.moldura.alturaAutomatica;
-      const html = preencher(modelo.html, b.campos, modelo.exemplo, { ...modelo.fontes, ...b.fontes });
-      return (
-        '<div style="' +
-        estiloDoIsolamento(!!cheio) +
-        '"' +
-        (cheio ? ' data-cheio' : '') +
-        '><div data-modelo="' +
-        escapar(b.modelo) +
-        '"' +
-        (cheio ? ' data-cheio' : '') +
-        '><template shadowrootmode="open">' +
-        montarSombra(html, qmd ? protegerCss(modelo.css) : modelo.css) +
-        '</template></div></div>'
-      );
-    }
+    case 'elemento':
+      return cascaDoElemento(b, b, elementos, qmd).join('');
   }
+}
+/** Abertura e fim do elemento. Entre as duas entra o que a pessoa vê na vaga do código, quando há uma. */
+function cascaDoElemento(b: Bloco, uso: UsoDoElemento, elementos: Biblioteca, qmd: boolean): [string, string] {
+  const e = elementos[uso.modelo],
+    modelo = uso.copia ?? (e?.tipo === 'html' ? e : null);
+  if (!modelo) throw Error('Não encontrei o elemento ' + uso.modelo + ' do bloco ' + b.id + '.');
+  const cheio = b.moldura && !b.moldura.alturaAutomatica;
+  const html = preencher(modelo.html, uso.campos, modelo.exemplo, { ...modelo.fontes, ...uso.fontes }, b.tipo === 'codigo');
+  return [
+    '<div style="' + estiloDoIsolamento(!!cheio) + '"' + (cheio ? ' data-cheio' : '') +
+      '><div data-modelo="' + escapar(uso.modelo) + '"' + (cheio ? ' data-cheio' : '') + '><template shadowrootmode="open">' +
+      montarSombra(html, qmd ? protegerCss(modelo.css) : modelo.css) + '</template>',
+    '</div></div>',
+  ];
 }
 function trechoR(b: BlocoCodigo, pagina: Pagina) {
   const [largura, altura] = medidaDoGrafico(b, pagina);
@@ -129,7 +139,8 @@ function trechoR(b: BlocoCodigo, pagina: Pagina) {
   // 'hold' junta o código e depois a saída, como no editor. Avisos e mensagens também são resultado.
   if (b.mostrarResultado === false) opcoes.push('results: hide', 'fig.show: hide', 'warning: false', 'message: false');
   else opcoes.push('results: hold', 'fig.show: hold');
-  if (b.aparencia) opcoes.push('cartao: ' + colunasDoCartao(b, pagina));
+  const colunas = colunasDaSaida(b, pagina);
+  if (colunas) opcoes.push((b.caixa ? 'colunas: ' : 'cartao: ') + colunas);
   opcoes.push('fig.width: ' + largura, 'fig.height: ' + altura);
   // O knitr leria um "#|" da pessoa como opção e descarta a primeira linha se ela for vazia.
   const separador = /^#\||^[ \t]*(?:\n|$)/.test(b.r) ? [''] : [];
@@ -141,6 +152,8 @@ function trechoDoItem(b: BlocoItem, pagina: Pagina, ajudantes: boolean) {
   const opcoes = ['label: ' + (PALAVRA_DO_YAML.test(b.id) ? '"' + b.id + '"' : b.id), 'echo: false', ...(ajudantes ? ['dev.args: !expr list(bg = "transparent")'] : ['item: ' + JSON.stringify(b.rotulo)]), 'fig.width: ' + largura, 'fig.height: ' + altura];
   return cerca('{r}', [...opcoes.map((o) => '#| ' + o), '', ajudantes ? codigoParaLevar(b, pagina) : codigoDoItem(b, pagina)].join('\n'));
 }
+/** A caixa da pessoa vale mais que o cartão pronto. */
+const ehCartao = (b: BlocoCodigo) => !!b.aparencia && !b.caixa;
 function problemasEmHtml(b: BlocoItem, r?: ResultadoDeBloco) {
   return (r?.status !== 'ok' ? r?.erros ?? [] : []).map((a) => '<pre class="aviso">' + escapar(b.rotulo + ': ' + a.mensagem) + '</pre>').join('');
 }
@@ -151,7 +164,7 @@ function previa(b: BlocoCodigo, r?: ResultadoDeBloco) {
   const pre = (classe: string, t: string) =>
     '<pre class="' + classe + '">' + (t.startsWith('\n') ? '\n' : '') + escapar(t) + '</pre>';
   const grafico = (src: string) => '<div class="grafico"><img src="' + escapar(src) + '" alt="Gráfico gerado pelo código R"></div>';
-  if (b.aparencia) return barraDoCartao(b) + montarCartoes(marcasDoCartao(b, r)) + problemas(r);
+  if (ehCartao(b)) return barraDoCartao(b) + montarCartoes(marcasDoCartao(b, r)) + problemas(r);
   const fonte = b.mostrarCodigo === false || !b.r.trim() ? '' : pre('fonte', b.r);
   if (!r || b.executar === false || b.mostrarResultado === false) return fonte;
   return [
@@ -193,10 +206,17 @@ function documento(
     const m = b.moldura,
       partes = [estiloCss(b.estilo)];
     let corpo: string;
-    if (b.tipo === 'codigo')
+    if (b.tipo === 'codigo') {
       corpo = resultados
         ? previa(b, Object.hasOwn(resultados, b.id) ? resultados[b.id] : undefined)
-        : (b.aparencia ? cerca('{=html}', barraDoCartao(b)) + '\n\n' : '') + trechoR(b, p.pagina);
+        : (ehCartao(b) ? cerca('{=html}', barraDoCartao(b)) + '\n\n' : '') + trechoR(b, p.pagina);
+      if (b.caixa) {
+        const [abre, fecha] = cascaDoElemento(b, b.caixa, elementos, !resultados), antes = abre + '<div slot="codigo">', depois = '</div>' + fecha;
+        // No .qmd, o trecho de R fica solto entre dois pedaços de HTML: é o knitr que põe o resultado ali.
+        const cru = (t: string) => cerca('{=html}', t.replaceAll('`', '&#96;'));
+        corpo = resultados ? antes + corpo + depois : [cru(antes), corpo, cru(depois)].join('\n\n');
+      }
+    }
     else if (b.tipo === 'item') {
       const r = resultados && Object.hasOwn(resultados, b.id) ? resultados[b.id] : undefined;
       corpo = resultados ? htmlDoItem(b.rotulo, r?.partes ?? [], r?.graficos ?? []) + problemasEmHtml(b, r) : trechoDoItem(b, p.pagina, ajudantes);
@@ -215,7 +235,7 @@ function documento(
     if (temRespiro(b)) partes.push('padding-top: 14px');
     if (canto) partes.unshift('border-radius: ' + canto);
     if (b.escala && b.escala < 1) partes.unshift('zoom: ' + b.escala);
-    const bloco = envolver(3, 'bloco ' + b.tipo + (b.tipo === 'codigo' && b.aparencia ? ' cartao' : ''), corpo, partes.filter(Boolean).join('; '), b.id);
+    const bloco = envolver(3, 'bloco ' + b.tipo + (b.tipo !== 'codigo' ? '' : b.caixa ? ' com-caixa' : b.aparencia ? ' cartao' : ''), corpo, partes.filter(Boolean).join('; '), b.id);
     if (!m) return bloco;
     const fora = css({
       left: m.x + 'mm',
@@ -230,16 +250,11 @@ function documento(
   }
   return p.secoes
     .map((s) => {
-      const partes: string[] = [];
-      for (let i = 0; i < s.blocos.length; i++) {
-        const b = s.blocos[i]!;
-        let parte = renderizar(b);
-        if (s.modo === 'fluxo' && b.largura === 'meia') {
-          if (s.blocos[i + 1]?.largura === 'meia') parte += '\n\n' + renderizar(s.blocos[++i]!);
-          parte = envolver(4, 'linha', parte);
-        }
-        partes.push(parte);
-      }
+      const linhas = s.modo === 'fluxo' ? linhasDaPagina(s.blocos) : s.blocos.map((b) => [b]);
+      const partes = linhas.map((linha) => {
+        const parte = linha.map(renderizar).join('\n\n');
+        return s.modo === 'fluxo' && linha[0]!.largura === 'meia' ? envolver(4, 'linha', parte) : parte;
+      });
       return envolver(
         5,
         'pagina ' + s.modo + (s.modo === 'livre' && !temRodape(p.pagina, s) ? ' inteira' : '') + classeDoFundo(p, s),

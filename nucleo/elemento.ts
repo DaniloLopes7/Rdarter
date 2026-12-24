@@ -1,9 +1,10 @@
 import purificar from 'dompurify';
 import postcss from 'postcss';
-import type { Bloco, CopiaDeElemento, Elemento, ElementoDeBloco, ElementoHtml, FontesDosCampos } from './tipos';
+import type { Bloco, BlocoCodigo, CopiaDeElemento, Elemento, ElementoDeBloco, ElementoHtml, FontesDosCampos } from './tipos';
 import { familiaCss, nomeDeFonteValido } from './fontes';
-import { PECAS } from './pecas';
-export { PECAS };
+import { CAMPO_DO_CODIGO, expandirDados } from './dados-do-campo';
+import { entraRodando, medidaDoQuadro } from './quadro';
+import { comUso, novoBloco, usoDoElemento } from './blocos';
 const campo = /\{\{\s*([\p{L}\d_]+)\s*\}\}/gu;
 export const camposDoHtml = (html: string) => [...new Set([...html.matchAll(campo)].map((m) => m[1]!))];
 const rotulos: Record<string, string> = {
@@ -14,16 +15,14 @@ const rotulos: Record<string, string> = {
   numero: 'Número',
   situacao: 'Situação',
   variavel: 'Variável',
+  variacao: 'Variação',
+  codigo_r: 'Código R',
 };
 export function rotuloDoCampo(nome: string) {
-  const chave = nome.toLowerCase();
-  return Object.hasOwn(rotulos, chave)
-    ? rotulos[chave]!
-    : nome.charAt(0).toUpperCase() +
-        nome
-          .slice(1)
-          .replaceAll('_', ' ')
-          .replace(/(\d+)$/, ' $1');
+  const [, base = nome, numero = ''] = /^(.*?)_?(\d*)$/.exec(nome)!, chave = base.toLowerCase();
+  if (!base) return nome;
+  const texto = Object.hasOwn(rotulos, chave) ? rotulos[chave]! : base.charAt(0).toUpperCase() + base.slice(1).replaceAll('_', ' ');
+  return numero ? texto + ' ' + numero : texto;
 }
 export const escapar = (t: string) => t.replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 /** Imagem de dentro do projeto ou embutida. O documento não carrega nada da internet nem de fora da pasta. */
@@ -71,24 +70,29 @@ function criarLeitor(html: string) {
     return desenho > 0 ? 'desenho' : 'texto';
   };
 }
+/** Onde o código R e o resultado entram: o conteúdo vem de fora da sombra, pelo `slot`. */
+const VAGA_DO_CODIGO = '<slot name="codigo"></slot>';
+/** `comCodigo`: o bloco é de código, e o campo reservado vira a vaga dele. */
 export function preencher(
   html: string,
   campos: Record<string, string>,
   exemplo: Record<string, string> = {},
   fontes: FontesDosCampos = {},
+  comCodigo = false,
 ) {
+  const valorDe = (nome: string) =>
+    (Object.hasOwn(campos, nome) && campos[nome]) || (Object.hasOwn(exemplo, nome) && exemplo[nome]) || rotuloDoCampo(nome);
+  const fonteDe = (nome: string) => { const f = Object.hasOwn(fontes, nome) ? fontes[nome] : undefined; return nomeDeFonteValido(f) ? f : undefined; };
+  html = expandirDados(html, valorDe, (nome) => { const f = fonteDe(nome); return f ? `font-family: ${escapar(familiaCss(f))}` : null; });
   const lugar = criarLeitor(html);
   let saida = '',
     fim = 0;
   for (const m of html.matchAll(campo)) {
-    const nome = m[1]!;
-    const valor =
-      (Object.hasOwn(campos, nome) && campos[nome]) ||
-      (Object.hasOwn(exemplo, nome) && exemplo[nome]) ||
-      rotuloDoCampo(nome);
+    const nome = m[1]!, valor = valorDe(nome), vaga = comCodigo && nome === CAMPO_DO_CODIGO;
     saida += html.slice(fim, m.index);
-    if (campoPermitido(saida, valor)) {
-      const fonte = Object.hasOwn(fontes, nome) ? fontes[nome] : undefined, onde = nomeDeFonteValido(fonte) ? lugar(m.index) : null;
+    if (vaga && lugar(m.index) === 'texto') saida += VAGA_DO_CODIGO;
+    else if (campoPermitido(saida, valor)) {
+      const fonte = vaga ? undefined : fonteDe(nome), onde = fonte ? lugar(m.index) : null;
       // `font`, e não `span`: o CSS do elemento costuma ter regras para `span`, que mudariam o campo.
       const etiqueta = onde === 'desenho' ? 'tspan' : 'font';
       saida += onde ? `<${etiqueta} style="font-family: ${escapar(familiaCss(fonte!))}">${escapar(valor)}</${etiqueta}>` : escapar(valor);
@@ -96,6 +100,11 @@ export function preencher(
     fim = m.index + m[0].length;
   }
   return saida + html.slice(fim);
+}
+/** Se o elemento tem lugar para o código R. Dentro de um atributo, o código não apareceria. */
+export function temCodigo(html: string) {
+  const lugar = criarLeitor(html);
+  return [...html.matchAll(campo)].some((m) => lugar(m.index) === 'texto' && m[1] === CAMPO_DO_CODIGO);
 }
 export function nomeDoElemento(rotulo: string, usados: string[]) {
   const base =
@@ -110,9 +119,10 @@ export function nomeDoElemento(rotulo: string, usados: string[]) {
   while (usados.includes(nome)) nome = base + '-' + i++;
   return nome;
 }
-function analisar(css: string) {
-  const raiz = postcss.parse(css);
-  return { raiz, regra: raiz.nodes.find((n) => n.type === 'rule') };
+/** Sem `seletor`, a primeira regra: em um elemento em fluxo, é a caixa de fora. */
+function analisar(css: string, seletor?: string) {
+  const raiz = postcss.parse(css), regras = raiz.nodes.filter((n) => n.type === 'rule');
+  return { raiz, regra: seletor ? regras.findLast((r) => r.selector.trim() === seletor) : regras[0] };
 }
 /** CSS que não dá para ler. `limparCss` devolve '' nesse caso: confira antes de gravar, para não apagar o estilo da pessoa. */
 export function erroDoCss(css: string): string | null {
@@ -131,10 +141,10 @@ export function erroDoCss(css: string): string | null {
 /** O mesmo erro ou, em CSS sem nenhuma regra, por que os controles de aparência não funcionam. */
 export const problemaDoCss = (css: string): string | null =>
   erroDoCss(css) ?? (analisar(css).regra ? null : 'Crie uma regra no CSS para usar os ajustes');
-export function lerPropriedade(css: string, nome: string): string | null {
+export function lerPropriedade(css: string, nome: string, seletor?: string): string | null {
   try {
     let valor: string | null = null;
-    analisar(css).regra?.each((n) => {
+    analisar(css, seletor).regra?.each((n) => {
       if (n.type === 'decl' && n.prop === nome) valor = n.value;
     });
     return valor;
@@ -142,10 +152,13 @@ export function lerPropriedade(css: string, nome: string): string | null {
     return null;
   }
 }
-export function mudarPropriedades(css: string, mudancas: Record<string, string | null>) {
+/** Com um `seletor` que ainda não tem regra, cria uma no fim. */
+export function mudarPropriedades(css: string, mudancas: Record<string, string | null>, seletor?: string) {
   try {
-    const { raiz, regra } = analisar(css);
-    if (!regra) return css;
+    const { raiz, regra: achada } = analisar(css, seletor);
+    if (!achada && (!seletor || Object.values(mudancas).every((v) => v === null))) return css;
+    const regra = achada ?? postcss.rule({ selector: seletor!, raws: { before: raiz.nodes.length ? '\n' : '', between: ' ' } });
+    if (!achada) raiz.append(regra);
     for (const [prop, valor] of Object.entries(mudancas)) {
       let achou = false;
       regra.each((n) => {
@@ -166,25 +179,6 @@ export function mudarPropriedades(css: string, mudancas: Record<string, string |
   } catch {
     return css;
   }
-}
-export function acrescentarPeca(html: string, css: string, indice: number) {
-  const p = PECAS[indice];
-  if (!p) return { html, css };
-  const fim = html.search(/<\/[\w-]+>\s*$/);
-  html =
-    fim < 0
-      ? [html, p.html].filter(Boolean).join('\n')
-      : html.slice(0, fim).trimEnd() + '\n  ' + p.html + '\n' + html.slice(fim);
-  let existe = false;
-  try {
-    postcss.parse(css).walkRules((r) => {
-      if (p.seletor && r.selectors.includes(p.seletor)) existe = true;
-    });
-  } catch {
-    return { html, css };
-  }
-  if (p.css && !existe) css = [css, p.css].filter(Boolean).join('\n');
-  return { html, css };
 }
 /** Como o navegador lê: sem comentários e com os códigos trocados pelas letras. */
 const lerCss = (css: string) =>
@@ -269,6 +263,10 @@ export function comFonteNoCampo(fontes: FontesDosCampos | undefined, campo: stri
 export function elementoParaBloco(e: Elemento, id: string): Bloco {
   if (e.tipo === 'bloco') return { ...structuredClone(e.bloco), id };
   if (e.tipo === 'funcao') return { tipo: 'item', id, modelo: e.nome, rotulo: e.rotulo, r: e.r, valores: {} };
+  if (temCodigo(e.html)) {
+    const { [CAMPO_DO_CODIGO]: r = '', ...campos } = e.exemplo;
+    return { ...novoBloco('codigo', id), r, executar: entraRodando(e.html), caixa: { modelo: e.nome, campos, copia: copiaDoElemento(e) } } as BlocoCodigo;
+  }
   return {
     tipo: 'elemento',
     id,
@@ -276,6 +274,17 @@ export function elementoParaBloco(e: Elemento, id: string): Bloco {
     campos: { ...e.exemplo },
     copia: copiaDoElemento(e),
   };
+}
+/**
+ * Leva a versão nova do elemento a um uso dele. Se o elemento ganhou código, o uso passa a ser um bloco que roda.
+ * Se perdeu, o uso fica como está: trocar apagaria o código da pessoa.
+ */
+export function atualizarUso(b: Bloco, e: ElementoHtml): Bloco {
+  const uso = usoDoElemento(b), copia = copiaDoElemento(e);
+  if (!uso || (b.tipo === 'codigo' && !temCodigo(e.html))) return b;
+  if (b.tipo !== 'elemento' || !temCodigo(e.html)) return comUso(b, { copia });
+  const { modelo, campos, fontes, copia: _, tipo: __, ...comum } = b, { [CAMPO_DO_CODIGO]: ___, ...valores } = campos;
+  return { ...elementoParaBloco(e, b.id), ...comum, caixa: { modelo, campos: valores, ...(fontes && { fontes }), copia } } as BlocoCodigo;
 }
 export function blocoParaElemento(b: Bloco, rotulo: string, usados: string[]): ElementoDeBloco {
   const { moldura, camada, grupo, escala, travado, ...bloco } = b;
@@ -296,11 +305,21 @@ export function blocoParaElemento(b: Bloco, rotulo: string, usados: string[]): E
  */
 export const estiloDoIsolamento = (cheio: boolean) =>
   'contain: layout; overflow: clip; overflow-clip-margin: 48px' + (cheio ? '; display: flex; flex-direction: column' : '');
+/**
+ * O quadro é desenhado em um tamanho fixo e cresce ou encolhe inteiro com o lugar, como uma figura. Só CSS, porque o PDF não roda código.
+ * As peças dividem a mesma célula de uma grade e se posicionam pela margem: assim, uma tabela que cresce empurra o fim do quadro.
+ * `:where` deixa qualquer regra da pessoa vencer.
+ */
+const estiloDoQuadro = (largura: number) =>
+  ':host{container-type:inline-size}:where([data-quadro]){position:relative;display:grid;grid-template-columns:minmax(0,1fr);align-items:start;align-content:start;justify-items:start}' +
+  `[data-quadro]{zoom:tan(atan2(100cqw, ${largura}px))}:where([data-quadro]>*){grid-area:1/1;margin:0}\n`;
 export function montarSombra(html: string, css: string) {
+  const quadro = medidaDoQuadro(html, css);
   return (
     '<style>:host{display:block}:host([data-cheio]){flex:1 0 auto;display:flex;flex-direction:column}:host([data-cheio])>:not(style){flex:1 0 auto}*{box-sizing:border-box}img{max-width:100%}' +
     // A margem que o navegador dá ao parágrafo somaria com a distância entre blocos. A do CSS do elemento vence esta.
     ':where(:host>style+*){margin-top:0}:where(:host>:last-child){margin-bottom:0}\n' +
+    (quadro ? estiloDoQuadro(quadro.largura) : '') +
     limparCss(css) +
     '</style>\n' +
     html

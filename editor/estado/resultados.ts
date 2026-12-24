@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { rodaR, todosOsBlocos } from '../../nucleo/blocos';
-import type { EventoDeResultado, SituacaoDoR } from '../../nucleo/contrato';
+import { MARCA_DE_PESADO, type EventoDeResultado, type SituacaoDoR } from '../../nucleo/contrato';
 import { medidaDoItem } from '../../nucleo/item';
 import type { Bloco, BlocoCodigo, BlocoItem, Pagina, Projeto, ResultadoDeBloco } from '../../nucleo/tipos';
 import { pedir, ponte } from '../ponte';
@@ -101,6 +101,10 @@ export function blocosComErro(p: Projeto | null, { porBloco, alterados }: Pick<E
   return todosOsBlocos(p).filter(b => roda(b) && !alterados[b.id] && (porBloco[b.id]?.status ?? 'ok') !== 'ok').map(b => b.id);
 }
 
+/** Resultado de um código que já mudou não vai para a Prévia. */
+export const semAlterados = (porBloco: Readonly<Record<string, ResultadoDeBloco>>, alterados: Readonly<Record<string, true>>) =>
+  Object.fromEntries(Object.entries(porBloco).filter(([id]) => !alterados[id]));
+
 /** Blocos cujo resultado na tela não é o do documento atual: o código mudou, algo antes dele mudou ou ele nunca rodou. */
 export function blocosSemTesteAtual(p: Projeto | null, { porBloco, alterados, antigos }: Pick<EstadoDosResultados, 'porBloco' | 'alterados' | 'antigos'>): string[] {
   return p ? rodaveis(p).filter(b => alterados[b.id] || antigos[b.id] || !porBloco[b.id]).map(b => b.id) : [];
@@ -120,7 +124,8 @@ export function porResultados(resultados: Record<string, ResultadoDeBloco>) {
   pendentes.clear();
   por({ porBloco: resultados, alterados: {}, antigos: {}, testando: false });
   const { projeto } = usarDocumento.getState();
-  if (projeto) for (const b of rodaveis(projeto)) if (!resultados[b.id]) pendentes.add(b.id);
+  // O desenho pesado continua na tela até o novo chegar.
+  if (projeto) for (const b of rodaveis(projeto)) if (!resultados[b.id] || resultados[b.id]!.graficos.some(g => g.endsWith(MARCA_DE_PESADO))) pendentes.add(b.id);
   if (pendentes.size) agendar(ESPERA_DA_ESTRUTURA);
 }
 
@@ -143,9 +148,18 @@ function marcar(mudados: readonly Rodavel[], afetados: readonly Rodavel[]) {
   por(s => ({ alterados: comIds(s.alterados, mudados), antigos: comIds(s.antigos, afetados.filter(b => s.porBloco[b.id])) }));
 }
 
+/** Escrever em um texto não muda nada para o R. Olha só as páginas que mudaram: a conta roda a cada tecla. */
+const mesmosRodaveis = (antes: Projeto, depois: Projeto) => antes.secoes.length === depois.secoes.length && depois.secoes.every((s, i) => {
+  const era = antes.secoes[i]!;
+  if (era === s) return true;
+  const a = era.blocos.filter(roda), d = s.blocos.filter(roda);
+  return a.length === d.length && d.every((b, j) => b === a[j]);
+});
+
 /** Compara os códigos antes e depois de uma mudança e decide o que refazer. */
 function aoMudarProjeto(antes: Projeto, depois: Projeto, origem: EstadoDoDocumento['origem']) {
   if (antes.secoes === depois.secoes && antes.pagina === depois.pagina) return;
+  if (antes.pagina === depois.pagina && mesmosRodaveis(antes, depois)) return;
   const A = rodaveis(antes), D = rodaveis(depois), eram = new Map(A.map(b => [b.id, b]));
   const codA = A.filter(b => b.tipo === 'codigo'), codD = D.filter(b => b.tipo === 'codigo');
   let i = 0;
@@ -155,14 +169,15 @@ function aoMudarProjeto(antes: Projeto, depois: Projeto, origem: EstadoDoDocumen
   const codigosAntes = (lista: readonly Rodavel[]) => { let n = 0; return new Map(lista.flatMap(b => b.tipo === 'item' ? [[b.id, n] as const] : (n++, []))); };
   const antesA = codigosAntes(A), antesD = codigosAntes(D);
   const itens = D.filter(b => { const a = eram.get(b.id); return b.tipo === 'item' && (!a || !mesmoItem(a, b) || antesA.get(b.id) !== antesD.get(b.id) || antesD.get(b.id)! > i); });
-  const { porBloco } = ler();
+  const { porBloco } = ler(), jaVao = new Set(itens);
   const refazer = D.filter(b => {
     const a = eram.get(b.id), r = porBloco[b.id];
-    if (!a || (b.tipo === 'codigo' && mudouCodigo) || itens.includes(b)) return false;
+    if (!a || (b.tipo === 'codigo' && mudouCodigo) || jaVao.has(b)) return false;
     return ((b.tipo === 'item' || r?.graficos.length) && medidaDe(a, antes.pagina) !== medidaDe(b, depois.pagina)) || (r?.status === 'tempo' && limiteDe(a) !== limiteDe(b));
   });
   const afetados = [...codD.slice(i), ...itens, ...refazer];
-  for (const id of pendentes) if (!D.some(b => b.id === id)) pendentes.delete(id);
+  const ficam = new Set(D.map(b => b.id));
+  for (const id of pendentes) if (!ficam.has(id)) pendentes.delete(id);
   if (!afetados.length) return;
   for (const b of afetados) { pendentes.add(b.id); atual?.anulados.add(b.id); }
   const mudados = codD.slice(i).filter(b => eram.has(b.id) && eram.get(b.id)!.r !== b.r);

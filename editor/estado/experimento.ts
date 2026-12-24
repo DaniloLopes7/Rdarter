@@ -7,11 +7,11 @@ import { usarRascunho, type Rascunho } from './rascunho';
 /** Conjuntos de dados que todo R tem: servem para testar um item que pede uma variável. */
 export const VARIAVEIS_DE_EXEMPLO = ['mtcars', 'iris'] as const;
 
-export interface EstadoDoExperimento { resultado: ResultadoDeBloco | null; rodando: boolean; /** Por que não rodou. */ mensagem: string }
-const PARADO: EstadoDoExperimento = { resultado: null, rodando: false, mensagem: '' };
+export interface EstadoDoExperimento { resultado: ResultadoDeBloco | null; /** O código que deu este resultado. */ r?: string; rodando: boolean; /** Por que não rodou. */ mensagem: string }
+const PARADO: EstadoDoExperimento = { resultado: null, r: undefined, rodando: false, mensagem: '' };
 export const usarExperimento = create<EstadoDoExperimento>()(() => PARADO);
 
-export function valoresDoRascunho({ r, valores }: Rascunho): Record<string, ValorDeAjuste> {
+export function valoresDoRascunho({ r, valores }: Pick<Rascunho, 'r' | 'valores'>): Record<string, ValorDeAjuste> {
   const faltam = (lerFuncao(r)?.ajustes ?? []).filter(a => a.tipo === 'variavel' && !Object.hasOwn(valores, a.nome));
   return { ...valores, ...Object.fromEntries(faltam.map(a => [a.nome, VARIAVEIS_DE_EXEMPLO[0]])) };
 }
@@ -28,6 +28,6 @@ export async function experimentar(): Promise<void> {
   usarExperimento.setState({ rodando: true, mensagem: '' });
   const r = await pedir(ponte().r.experimentar(item));
   if (minha !== numero) return;
-  usarExperimento.setState(r.ok ? { rodando: false, resultado: r.valor } : { rodando: false, mensagem: r.codigo === 'cancelado' ? '' : r.mensagem });
+  usarExperimento.setState(r.ok ? { rodando: false, resultado: r.valor, r: item.r } : { rodando: false, mensagem: r.codigo === 'cancelado' ? '' : r.mensagem });
 }
 export function largarExperimento() { numero++; usarExperimento.setState(PARADO); }

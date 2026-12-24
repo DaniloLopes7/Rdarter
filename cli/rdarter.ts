@@ -34,6 +34,8 @@ async function gerarPdf(arquivo:string,saida?:string){
   } finally { await rm(perfil,{recursive:true,force:true,maxRetries:5,retryDelay:100}); }
 }
 async function executar(){
+  // O servidor lê e escreve pela entrada e pela saída deste processo, e fica aberto até o agente fechar.
+  if(process.argv[2]==='mcp' && process.argv.length===3) { createRequire(import.meta.url)('../agentes/servidor.cjs'); return; }
   const {comando,arquivo,saida}=argumentos(process.argv.slice(2));
   if(comando==='pdf') {
     process.exitCode=await gerarPdf(arquivo,saida);

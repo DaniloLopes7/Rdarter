@@ -2,6 +2,7 @@ import { ligarAtalhos } from './atalhos';
 import { receberInstalacao, verificarAmbiente } from './estado/ambiente';
 import { carregarBiblioteca } from './estado/biblioteca';
 import { carregarConfiguracoes } from './estado/configuracoes';
+import { acompanharAgentes } from './estado/de-fora';
 import { gravarAgora, usarDocumento } from './estado/documento';
 import { dispensarAviso, usarInterface } from './estado/interface';
 import { vigiarFontes } from './estado/fontes';
@@ -33,7 +34,7 @@ export async function iniciar(): Promise<() => void> {
   ];
   await Promise.all([carregarConfiguracoes(), carregarBiblioteca()]);
   // Depois da leitura: antes dela o tema escolhido não se conhece, e a tela piscaria.
-  parar.push(ligarTema(), acompanharRecentes());
+  parar.push(ligarTema(), acompanharRecentes(), acompanharAgentes());
   const ambiente = await verificarAmbiente();
   // Quem já tem um documento aberto (exemplo de desenvolvimento) decide a própria tela.
   if (!usarDocumento.getState().projeto) usarInterface.setState({ tela: ambiente?.completo ? 'projetos' : 'primeiro-uso' });

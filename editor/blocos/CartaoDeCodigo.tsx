@@ -6,7 +6,7 @@ import { corpoDoDocumento, estiloDaSombra, porNaSombra } from '../folhas/documen
 import { guardarEntrada } from './entrada';
 import { resultadoVisivel } from './mensagens-do-r';
 
-/** Código e resultado em um cartão só, pela mesma função que monta o PDF. */
+/** Código e resultado no cartão pronto ou na caixa da pessoa, pela mesma função que monta o PDF. */
 export function CartaoDeCodigo({ bloco }: { bloco: BlocoCodigo }) {
   const caixa = useRef<HTMLDivElement>(null), r = resultadoVisivel(bloco, usarResultados(s => s.porBloco[bloco.id]), usarResultados(s => !!s.alterados[bloco.id]));
   const html = useMemo(() => {
@@ -16,6 +16,6 @@ export function CartaoDeCodigo({ bloco }: { bloco: BlocoCodigo }) {
       resultados: r ? { [bloco.id]: r } : {}, elementos: [], pasta: null,
     });
   }, [bloco, r]);
-  useLayoutEffect(() => { if (caixa.current) porNaSombra(caixa.current, `${estiloDaSombra}<style>:host { background: none } .fluxo > .bloco { margin: 0 }</style>${html}`); }, [html]);
+  useLayoutEffect(() => { if (caixa.current) porNaSombra(caixa.current, `${estiloDaSombra}<style>:host { background: none } .fluxo > .bloco { margin: 0 } .fluxo { overflow: visible }</style>${html}`); }, [html]);
   return <div ref={caixa} data-sombra="" role="img" aria-label={`Código R: ${bloco.titulo ?? bloco.r}`} onClick={e => guardarEntrada(bloco.id, e)} />;
 }

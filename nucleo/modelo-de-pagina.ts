@@ -1,5 +1,5 @@
 import type { Bloco, ModeloDePagina, Projeto, Secao } from './tipos';
-import { novoId, todosOsBlocos } from './blocos';
+import { novoId, todosOsBlocos, usoDoElemento } from './blocos';
 import { nomeDoElemento } from './elemento';
 import { fonteDoApp, fontesDoElemento } from './fontes';
 import { lerFuncao } from './funcao-r';
@@ -11,7 +11,7 @@ export function paginaParaModelo(p: Projeto, secao: string, rotulo: string, usad
   if (!s) return null;
   // O fundo pode vir do documento: sem isto a página perderia a cor em outro projeto.
   const copia: Secao = { ...structuredClone(s), ...(!s.fundo && p.pagina.fundo && { fundo: p.pagina.fundo }) };
-  const nomes = new Set(copia.blocos.flatMap((b) => [b.estilo?.fonte, ...fontesDoElemento(b)])), css = copia.blocos.map((b) => (b.tipo === 'elemento' ? b.copia?.css ?? '' : b.tipo === 'item' ? b.r + Object.values(b.valores).join() : '')).join('');
+  const nomes = new Set(copia.blocos.flatMap((b) => [b.estilo?.fonte, ...fontesDoElemento(b)])), css = copia.blocos.map((b) => (b.tipo === 'item' ? b.r + Object.values(b.valores).join() : usoDoElemento(b)?.copia?.css ?? '')).join('');
   const fontes = (p.fontes ?? []).filter((f) => nomes.has(f.nome) || css.includes(f.nome));
   return {
     formato: 'rdarter/modelo-de-pagina', versao: 1, nome: nomeDoElemento(rotulo, usados), rotulo,

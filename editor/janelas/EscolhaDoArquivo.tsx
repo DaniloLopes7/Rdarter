@@ -19,7 +19,7 @@ export function EscolhaDoArquivo({ pdf: { destino, existe } }: { pdf: JanelaDoPd
   const enviar = (e: FormEvent) => { e.preventDefault(); if (destino?.nome.trim()) gerarArquivo(); };
   return (
     <form className="rd-gerar__texto rd-salvar" onSubmit={enviar}>
-      <h2 id="gerar-pdf-titulo" className="titulo-resultado">Salvar documento</h2>
+      <h2 id="gerar-pdf-titulo" className="titulo-resultado">Exportar documento</h2>
       <label className="rd-campo"><span className="rd-salvar__nome">Nome</span>
         <span className="rd-salvar__entrada"><input className="rd-entrada" data-foco="" value={destino?.nome ?? ''} maxLength={120} spellCheck={false} readOnly={!destino} onChange={e => mudarDestino({ nome: e.target.value })} /><span aria-hidden="true">.{destino?.tipo ?? 'pdf'}</span></span>
       </label>
@@ -35,7 +35,7 @@ export function EscolhaDoArquivo({ pdf: { destino, existe } }: { pdf: JanelaDoPd
       {existe && <p role="alert" className="rd-salvar__existe"><Icone nome="aviso" />{existe} Clique em “Substituir” para trocar, ou mude o nome.</p>}
       <div className="rd-gerar__acoes">
         <Botao type="button" className="rd-gerar__outra" onClick={fecharPdf}>Cancelar</Botao>
-        <Botao type="submit" variante={existe ? 'apaga' : 'principal'} indisponivel={!destino?.nome.trim()}>{existe ? 'Substituir' : 'Salvar'}</Botao>
+        <Botao type="submit" variante={existe ? 'apaga' : 'principal'} indisponivel={!destino?.nome.trim()}>{existe ? 'Substituir' : 'Exportar'}</Botao>
       </div>
     </form>
   );

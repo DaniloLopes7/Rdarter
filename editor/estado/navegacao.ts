@@ -145,5 +145,5 @@ export const gerarArquivo = () => usarInterface.getState().pdf?.destino?.tipo ==
 
 definirAvisoDoTeste((erros, desde, vale) => {
   if (erros.length) avisarSozinho(erros.length === 1 ? '1 bloco com erro' : `${erros.length} blocos com erro`, 'Mostrar', () => mostrarBloco(erros[0]!), { desde, vale });
-  else avisarSozinho('Todos os blocos rodaram sem erro', 'Gerar PDF', gerarPdf, { desde, vale });
+  else avisarSozinho('Todos os blocos rodaram sem erro', 'Exportar', gerarPdf, { desde, vale });
 });

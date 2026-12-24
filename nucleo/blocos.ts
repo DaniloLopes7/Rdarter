@@ -1,4 +1,4 @@
-import type { Bloco, BlocoCodigo, BlocoItem, Estilo, Pagina, Projeto, Elemento } from './tipos';
+import type { Bloco, BlocoCodigo, BlocoItem, Estilo, Pagina, Projeto, Elemento, UsoDoElemento } from './tipos';
 export const ESTILO_PADRAO: Required<
   Pick<Estilo, 'tema' | 'fonte' | 'tamanho' | 'entrelinha' | 'alinhamento' | 'recuo' | 'tamanhoCodigo'>
 > = {
@@ -19,9 +19,23 @@ export const PAGINA_PADRAO: Pagina = {
 };
 /** Só faz sentido com posição na folha. */
 export const soLivre = (tipo: unknown) => tipo === 'forma';
+/** O elemento que o bloco usa: o próprio bloco ou a caixa em volta do código. */
+export const usoDoElemento = (b: Bloco): UsoDoElemento | undefined => (b.tipo === 'elemento' ? b : b.tipo === 'codigo' ? b.caixa : undefined);
+/** Muda o uso no lugar em que ele estiver. */
+export const comUso = <B extends Bloco>(b: B, mudanca: Partial<UsoDoElemento>): B =>
+  b.tipo === 'elemento' ? { ...b, ...mudanca } : b.tipo === 'codigo' && b.caixa ? { ...b, caixa: { ...b.caixa, ...mudanca } } : b;
 /** O R roda estes blocos, na ordem do documento. */
 export const rodaR = (b: Bloco): b is BlocoCodigo | BlocoItem => b.tipo === 'codigo' || b.tipo === 'item';
 export const todosOsBlocos = (p: Projeto) => p.secoes.flatMap((s) => s.blocos);
+/** Os blocos de uma página em fluxo, linha por linha: dois de meia página seguidos dividem a mesma. */
+export function linhasDaPagina(blocos: readonly Bloco[]): Bloco[][] {
+  const linhas: Bloco[][] = [];
+  for (let i = 0; i < blocos.length; i++) {
+    const b = blocos[i]!, seguinte = blocos[i + 1];
+    linhas.push(b.largura === 'meia' && seguinte?.largura === 'meia' ? [b, blocos[++i]!] : [b]);
+  }
+  return linhas;
+}
 export function novoId(p: Projeto, usados: Iterable<string> = []) {
   // O nome de um grupo sai daqui também, e reaproveitá-lo juntaria blocos que nada têm em comum.
   const ids = new Set([...usados, ...todosOsBlocos(p).flatMap((b) => [b.id, b.grupo ?? b.id])]);

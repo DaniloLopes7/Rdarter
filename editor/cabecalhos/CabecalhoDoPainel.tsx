@@ -18,7 +18,7 @@ export function CabecalhoDoPainel() {
           // Sem um teste do código atual, não dá para afirmar que não há erros.
           : <span className="rd-sem-erros rd-so-larga">{!semTeste.length && <><Icone nome="certo" tamanho={16} />Sem erros</>}</span>}
       {montar && <Botao onClick={testarTudo}>{testando ? 'Testando…' : 'Testar'}</Botao>}
-      <Botao variante="principal" onClick={gerarPdf}>Gerar PDF</Botao>
+      <Botao variante="principal" onClick={gerarPdf}>Exportar</Botao>
     </div>
   );
 }

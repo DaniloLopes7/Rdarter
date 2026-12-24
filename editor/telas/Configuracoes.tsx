@@ -6,6 +6,7 @@ import { Botao } from '../comum/Botao';
 import { Coluna } from '../comum/Coluna';
 import { Corpo } from '../comum/Corpo';
 import { LIMITES } from '../blocos/mensagens-do-r';
+import { AgentesDeIA } from '../configuracoes/AgentesDeIA';
 import { AmbienteR } from '../configuracoes/AmbienteR';
 import { caminhoCurto } from '../configuracoes/caminho-curto';
 import { EscolhaDoTema } from '../configuracoes/EscolhaDoTema';
@@ -66,6 +67,7 @@ export default function Configuracoes() {
               </div>
             ))}
           </Secao>
+          <AgentesDeIA />
           <Secao titulo="Limites" texto="Quanto um bloco novo pode demorar.">
             <LinhaDeEscolha nome="Tempo limite de cada bloco" valor={c.execucao.tempoLimitePadrao} opcoes={LIMITES} aoMudar={tempoLimitePadrao => execucao({ tempoLimitePadrao })} />
           </Secao>

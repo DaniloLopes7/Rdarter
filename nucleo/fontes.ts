@@ -1,5 +1,5 @@
 import type { Bloco, FonteDoProjeto, Projeto } from './tipos';
-import { todosOsBlocos } from './blocos';
+import { todosOsBlocos, usoDoElemento } from './blocos';
 
 export type GeneroDaFonte = 'serifa' | 'sem-serifa' | 'codigo' | 'destaque';
 export interface FonteDoApp {
@@ -70,8 +70,11 @@ export function pesosDaFonte(nome: string | undefined, doProjeto: readonly Fonte
   );
   return [...new Set(pesos)].sort((a, b) => a - b);
 }
+/** Falso quando o navegador precisaria engrossar a letra por conta própria: pediram negrito, e a fonte não tem. */
+export const fonteTemPeso = (nome: string, peso: number, doProjeto: readonly FonteDoProjeto[] = []) =>
+  peso < 600 || pesosDaFonte(nome, doProjeto).some((p) => p >= 600);
 /** Fontes escolhidas para um campo só, no elemento ou neste uso. */
-export const fontesDoElemento = (b: Bloco) => (b.tipo === 'elemento' ? [...Object.values(b.copia?.fontes ?? {}), ...Object.values(b.fontes ?? {})] : []);
+export const fontesDoElemento = (b: Bloco) => ((u) => [...Object.values(u?.copia?.fontes ?? {}), ...Object.values(u?.fontes ?? {})])(usoDoElemento(b));
 /** Fontes do app que o documento usa, com as três que o próprio estilo do documento pede. */
 export function fontesUsadas(p: Projeto): FonteDoApp[] {
   const nomes = new Set(['Times New Roman', 'Inter', 'JetBrains Mono']);
@@ -79,12 +82,13 @@ export function fontesUsadas(p: Projeto): FonteDoApp[] {
   let css = '';
   for (const b of todosOsBlocos(p)) {
     if (b.estilo?.fonte) nomes.add(b.estilo.fonte);
-    if (b.tipo === 'codigo' && b.aparencia === 'cartao') nomes.add('Hanken Grotesk');
+    if (b.tipo === 'codigo' && b.aparencia === 'cartao' && !b.caixa) nomes.add('Hanken Grotesk');
     if (b.tipo === 'texto' && b.html.includes('<code')) nomes.add('JetBrains Mono');
     // A função pode pedir a letra no estilo de uma caixa ou receber o nome dela em um ajuste.
     if (b.tipo === 'item') css += b.r + Object.values(b.valores).join();
     for (const n of fontesDoElemento(b)) nomes.add(n);
-    if (b.tipo === 'elemento') css += (b.copia?.css ?? '') + (b.copia?.html ?? '');
+    const copia = usoDoElemento(b)?.copia;
+    if (copia) css += copia.css + copia.html;
   }
   return FONTES_DO_APP.filter((f) => nomes.has(f.nome) || css.includes(f.nome));
 }

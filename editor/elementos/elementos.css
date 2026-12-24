@@ -37,8 +37,8 @@
 .rd-dica-lateral > code { font: 500 13px/19px var(--font-codigo); letter-spacing: -.02em; color: var(--campo); }
 
 .rd-previa-viva { flex: 1 0 auto; display: flex; flex-direction: column; min-height: 340px; padding: 14px; }
-.rd-previa-viva__topo { display: flex; align-items: center; padding: 0 0 12px 10px; }
-.rd-previa-viva__topo > h2 { flex: 1; margin: 0; font-size: 15px; font-weight: 500; }
+.rd-previa-viva__topo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-10); padding: 0 0 12px 10px; }
+.rd-previa-viva__topo > h2 { flex: 1 0 auto; margin: 0; font-size: 15px; font-weight: 500; }
 .rd-previa-viva__fundo { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 28px; border-radius: var(--raio-bloco); }
 .rd-previa-viva__fundo > div { width: 100%; font: 400 17px/1.45 var(--font-documento); color: var(--tinta); }
 .rd-previa-viva__fundo > .rd-previa-viva__meia { width: 50%; }
@@ -67,6 +67,8 @@
 
 /* Criar item */
 .rd-miniatura__item { display: grid; place-items: center; color: var(--tinta-suave); }
+/* O desenho cabe inteiro no cartão; texto e tabela começam do alto e seguem até a borda. */
+.rd-miniatura__feito.rd-feito-em-r--cheio { height: 178px; }
 .rd-modo-de-criar { flex: none; align-self: flex-start; }
 .rd-previa-viva__conferir { display: flex; flex-direction: column; align-items: center; gap: var(--esp-12); max-width: 380px; font: 400 14px/21px var(--font-interface) !important; color: var(--tinta-suave) !important; text-align: center; }
 .rd-previa-viva__problemas { padding-top: var(--esp-12); }
@@ -80,3 +82,32 @@
 .rd-dica-lateral dt { font: 500 12.5px/19px var(--font-codigo); letter-spacing: -.02em; color: var(--campo); }
 .rd-dica-lateral dd { margin: 0; }
 .rd-conferir { max-height: 300px; margin-top: var(--esp-14); overflow: auto; border-radius: var(--raio-bloco); background: var(--fundo-janela); color: var(--tinta); text-align: left; }
+
+/* Peças para arrastar */
+.rd-pecas-prontas__ajuda { margin: 0 12px var(--esp-4); font-size: 13px; line-height: 19px; color: var(--tinta-suave); }
+.rd-pecas-prontas__grupo { margin: 14px 12px var(--esp-4); font-size: 13px; font-weight: 500; color: var(--tinta-suave); }
+.rd-app .rd-pecas-prontas__item { cursor: grab; touch-action: none; }
+.rd-peca-no-mouse { position: fixed; z-index: var(--camada-menu); display: flex; align-items: center; gap: var(--esp-8); height: 38px; padding: 0 14px; border-radius: var(--raio-controle); background: var(--superficie-alta); color: var(--tinta); box-shadow: var(--sombra-menu); font-size: 14px; font-weight: 500; transform: translate(12px, 12px); pointer-events: none; }
+
+.rd-previa-viva__area { position: relative; }
+/* Centralizado, o quadro andaria na tela a cada peça que o fizesse crescer. */
+.rd-previa-viva__fundo--quadro { align-items: start; padding-bottom: 60px; }
+.rd-previa-viva__nota { margin: 12px 10px 0; font-size: 14px; color: var(--erro); }
+.rd-pecas { position: absolute; inset: 0; touch-action: none; user-select: none; }
+.rd-app .rd-peca { position: absolute; border-radius: 0; background: none; cursor: move; touch-action: none; }
+.rd-app .rd-pecas:not(.rd-pecas--em-gesto) .rd-peca:hover { outline: 1.5px solid var(--selecao-media); }
+.rd-app .rd-pecas .rd-peca[aria-pressed=true] { outline: 0; }
+.rd-app .rd-pecas .rd-peca:focus-visible { outline: 2px solid var(--selecao); outline-offset: 3px; }
+/* Faixa de 12 px na borda de baixo; o traço só aparece com o mouse em cima. */
+.rd-pecas__base { position: absolute; height: 12px; margin-top: -6px; cursor: ns-resize; }
+.rd-pecas__base::after { content: ''; position: absolute; left: calc(50% - 22px); top: 4px; width: 44px; height: 4px; border-radius: 99px; background: var(--linha-soltar); }
+.rd-pecas__base:hover::after { background: var(--selecao); }
+.rd-pecas__medida { transform: translate(-50%, 12px); }
+.rd-laco-de-pecas { position: absolute; background: color-mix(in srgb, var(--selecao) 12%, transparent); outline: 1px solid var(--selecao); pointer-events: none; }
+
+/* Painel da peça e do quadro */
+.rd-posicao__alinhar--pecas { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.rd-numeros + .rd-posicao__alinhar--pecas { margin-top: var(--esp-6); }
+.rd-medidas-do-quadro { display: grid; grid-template-columns: 1fr 1fr auto; gap: var(--esp-6); }
+.rd-tamanho-da-letra { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: var(--esp-10); margin-top: var(--esp-14); font-size: 14px; }
+.rd-app .rd-tamanho-da-letra > .rd-numero { background: var(--superficie); box-shadow: var(--sombra-contorno); }

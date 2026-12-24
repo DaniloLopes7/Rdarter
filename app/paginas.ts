@@ -1,6 +1,7 @@
 import { mkdir, readFile, readdir, realpath } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { PonteRDarter } from '../nucleo/contrato';
+import { usoDoElemento } from '../nucleo/blocos';
 import { limparCss } from '../nucleo/elemento';
 import { arquivosDoModelo } from '../nucleo/modelo-de-pagina';
 import type { ModeloDePagina } from '../nucleo/tipos';
@@ -49,7 +50,8 @@ export function criarPaginas(d: Dependencias): PonteRDarter['modelo'] {
       const modelo = structuredClone(r.modelo), trechos: { html: string }[] = [], arquivos: Record<string, string> = {};
       for (const b of modelo.secao.blocos) {
         if (b.tipo === 'texto') trechos.push(b);
-        if (b.tipo === 'elemento' && b.copia) { b.copia.css = limparCss(b.copia.css); trechos.push(b.copia); }
+        const copia = usoDoElemento(b)?.copia;
+        if (copia) { copia.css = limparCss(copia.css); trechos.push(copia); }
       }
       if (trechos.length) (await d.limpar(trechos.map((t) => t.html))).forEach((html, i) => { trechos[i]!.html = html; });
       for (const caminho of arquivosDoModelo(modelo)) {

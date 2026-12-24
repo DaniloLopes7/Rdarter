@@ -7,6 +7,7 @@ import { trocarBloco } from '../../nucleo/secoes';
 import type { Bloco, Projeto, ValorDeAjuste } from '../../nucleo/tipos';
 import { arrastarDocumento, cancelarArraste, mudarDocumento, terminarArraste, usarDocumento } from '../estado/documento';
 import { usarInterface, type SeletorAberto } from '../estado/interface';
+import { seletorEmEdicao } from '../estado/quadro';
 import { arrastarRascunho, cancelarArrasteDoRascunho, mudarRascunho, terminarArrasteDoRascunho, usarRascunho, type Rascunho } from '../estado/rascunho';
 
 export interface Escolha {
@@ -33,11 +34,12 @@ type Alvo = SeletorAberto['alvo'];
 const textoAjustado = (texto: string, { valor, ajustarTexto }: Escolha) => ajustarTexto && contraste(texto, valor) < 4.5 ? textoLegivel(valor) : null;
 
 const projetoSo = (css: string): Projeto => ({ secoes: [{ id: '', modo: 'fluxo', blocos: [{ tipo: 'elemento', id: '', modelo: '', campos: {}, copia: { html: '', css } }] }] }) as unknown as Projeto;
-const coresDoCss = (css: string) => ({ fundo: lerPropriedade(css, 'background') || lerPropriedade(css, 'background-color') || '', texto: lerPropriedade(css, 'color') || '' });
-export function pintarCss(css: string, alvo: Alvo, e: Escolha): string {
-  if (alvo === 'texto') return mudarPropriedades(css, { color: e.valor });
-  const cor = textoAjustado(coresDoCss(css).texto, e);
-  return mudarPropriedades(css, { background: e.valor, 'background-color': null, ...(cor && { color: cor }) });
+const coresDoCss = (css: string, seletor?: string) => ({ fundo: lerPropriedade(css, 'background', seletor) || lerPropriedade(css, 'background-color', seletor) || '', texto: lerPropriedade(css, 'color', seletor) || '' });
+/** Sem `seletor`, pinta a primeira regra. */
+export function pintarCss(css: string, alvo: Alvo, e: Escolha, seletor?: string): string {
+  if (alvo === 'texto') return mudarPropriedades(css, { color: e.valor }, seletor);
+  const cor = textoAjustado(coresDoCss(css, seletor).texto || (seletor ? coresDoCss(css).texto : ''), e);
+  return mudarPropriedades(css, { background: e.valor, 'background-color': null, ...(cor && { color: cor }) }, seletor);
 }
 
 export function coresDoBloco(b: Bloco) {
@@ -72,17 +74,19 @@ const semValor = (valores: Valores, nome: string) => Object.fromEntries(Object.e
 /** `null` quando o bloco deixou de existir. */
 export function usarOrigem({ alvo, onde, secao, ajuste, doRascunho }: SeletorAberto): Origem | null {
   const rascunho = usarRascunho(s => doRascunho ? s.rascunho : null);
-  const css = usarRascunho(s => onde === 'elemento' ? s.rascunho.css : ''), projeto = usarDocumento(s => onde === 'elemento' || doRascunho ? null : s.projeto), original = usarRascunho(s => onde === 'elemento' ? s.passado[0]?.css ?? s.rascunho.css : ''), id = usarInterface(s => s.selecao[0]);
+  const css = usarRascunho(s => onde === 'elemento' ? s.rascunho.css : ''), projeto = usarDocumento(s => onde === 'elemento' || doRascunho ? null : s.projeto), seletor = usarRascunho(s => onde === 'elemento' ? seletorEmEdicao(s) : undefined),
+    // Uma peça que entrou depois volta às cores com que entrou.
+    original = usarRascunho(s => onde === 'elemento' ? s.passado.find(r => !seletor || r.css.includes(seletor + ' {'))?.css ?? s.rascunho.css : ''), id = usarInterface(s => s.selecao[0]);
   return useMemo(() => {
     const titulo = alvo === 'texto' ? 'Cor do texto' : 'Cor de fundo';
     if (onde === 'elemento') {
-      const limpo = limparCss(css), f = (e: Escolha) => (r: Rascunho) => ({ css: pintarCss(r.css, alvo, e) });
+      const limpo = limparCss(css), f = (e: Escolha) => (r: Rascunho) => ({ css: pintarCss(r.css, alvo, e, seletor) });
       return {
-        ...coresDoCss(limpo), titulo, tituloDasUsadas: 'Neste elemento', usadas: coresUsadas(projetoSo(limpo)), comLeitura: true,
-        mudar: e => mudarRascunho(f(e), `cor:${alvo}`), arrastar: e => arrastarRascunho(f(e)), terminar: terminarArrasteDoRascunho, cancelar: cancelarArrasteDoRascunho,
+        ...coresDoCss(limpo, seletor), titulo, tituloDasUsadas: 'Neste elemento', usadas: coresUsadas(projetoSo(limpo)), comLeitura: true,
+        mudar: e => mudarRascunho(f(e), `cor:${seletor}:${alvo}`), arrastar: e => arrastarRascunho(f(e)), terminar: terminarArrasteDoRascunho, cancelar: cancelarArrasteDoRascunho,
         redefinir: ((antes, agora) => antes[alvo] === agora[alvo] ? null : () => mudarRascunho(r => ({
-          css: mudarPropriedades(r.css, alvo === 'texto' ? { color: antes.texto || null } : { background: antes.fundo || null, 'background-color': null, ...(antes.texto && { color: antes.texto }) }),
-        })))(coresDoCss(limparCss(original)), coresDoCss(limpo)),
+          css: mudarPropriedades(r.css, alvo === 'texto' ? { color: antes.texto || null } : { background: antes.fundo || null, 'background-color': null, ...(antes.texto && { color: antes.texto }) }, seletor),
+        })))(coresDoCss(limparCss(original), seletor), coresDoCss(limpo, seletor)),
       };
     }
     if (onde === 'pagina') {
@@ -118,5 +122,5 @@ export function usarOrigem({ alvo, onde, secao, ajuste, doRascunho }: SeletorAbe
       mudar: e => mudarDocumento(f(e), `${id}:cor:${alvo}`), arrastar: e => arrastarDocumento(f(e)), terminar: terminarArraste, cancelar: cancelarArraste,
       redefinir: bloco.estilo?.[alvo === 'fundo' ? 'fundo' : 'cor'] === undefined ? null : () => mudarDocumento(p => trocarBloco(p, id, b => semCorPropria(b, alvo))),
     };
-  }, [alvo, onde, secao, css, original, projeto, id, ajuste, doRascunho, rascunho]);
+  }, [alvo, onde, secao, css, seletor, original, projeto, id, ajuste, doRascunho, rascunho]);
 }

@@ -1,7 +1,9 @@
-import type { Projeto, Elemento, Bloco, Estilo, FonteDoProjeto, ModeloDePagina, Pagina, Secao } from './tipos';
+import type { Projeto, Elemento, Bloco, Estilo, FonteDoProjeto, ModeloDePagina, Pagina, PreviaDaFuncao, Secao } from './tipos';
 import { soLivre } from './blocos';
+import { temCodigo } from './elemento';
 import { nomeDeFonteValido } from './fontes';
 import { acomodar } from './secoes';
+import { partesValidas } from './item';
 type Dados = Record<string, unknown>;
 export const objeto = (x: unknown): x is Dados => typeof x === 'object' && x !== null && !Array.isArray(x);
 const texto = (v: unknown): v is string => typeof v === 'string';
@@ -51,6 +53,11 @@ function pagina(p: unknown): p is Pagina {
     )
   );
 }
+const uso = (b: Dados) =>
+  texto(b.modelo) &&
+  textos(b.campos) &&
+  opcional(b.copia, (v) => objeto(v) && texto(v.html) && texto(v.css) && opcional(v.exemplo, textos) && opcional(v.fontes, fontesDosCampos)) &&
+  opcional(b.fontes, fontesDosCampos);
 function dadosDoBloco(b: Dados) {
   switch (b.tipo) {
     case 'texto':
@@ -61,7 +68,8 @@ function dadosDoBloco(b: Dados) {
         [b.mostrarCodigo, b.mostrarResultado, b.executar].every((v) => opcional(v, simNao)) &&
         opcional(b.tempoLimite, (v) => umDe(v, 10, 30, 60)) &&
         opcional(b.aparencia, (v) => v === 'cartao') &&
-        opcional(b.titulo, texto)
+        opcional(b.titulo, texto) &&
+        opcional(b.caixa, (v) => objeto(v) && uso(v) && v.copia !== undefined)
       );
     case 'tabela':
       return (
@@ -78,12 +86,7 @@ function dadosDoBloco(b: Dados) {
         opcional(b.enquadramento, (v) => umDe(v, 'preencher', 'inteira'))
       );
     case 'elemento':
-      return (
-        texto(b.modelo) &&
-        textos(b.campos) &&
-        opcional(b.copia, (v) => objeto(v) && texto(v.html) && texto(v.css) && opcional(v.exemplo, textos) && opcional(v.fontes, fontesDosCampos)) &&
-        opcional(b.fontes, fontesDosCampos)
-      );
+      return uso(b);
     case 'forma':
       return (
         umDe(b.forma, 'retangulo', 'oval', 'linha') &&
@@ -191,7 +194,12 @@ export function validarProjeto(x: unknown): { ok: true; projeto: Projeto; avisos
       if (ids.has(b.id))
         return { ok: false, mensagem: 'Identificação de bloco repetida: ' + b.id, bloco: b.id };
       ids.add(b.id);
-      lista.push(b);
+      if (b.tipo === 'codigo' && b.caixa && !temCodigo(b.caixa.copia.html)) {
+        // Sem lugar para o código, a caixa o esconderia na página.
+        const { caixa: _, ...simples } = b;
+        avisos.push('O código ' + b.id + ' perdeu a caixa, porque ela não tem lugar para ele.');
+        lista.push(simples);
+      } else lista.push(b);
     }
     const posicionados = lista.filter((b) => b.moldura);
     for (const b of lista) {
@@ -207,6 +215,9 @@ export function validarProjeto(x: unknown): { ok: true; projeto: Projeto; avisos
     projeto: { formato: x.formato, versao: x.versao, titulo: x.titulo, pagina: x.pagina, ...(listaDeFontes(x.fontes) && x.fontes.length && { fontes: x.fontes }), secoes },
   };
 }
+/** Uma prévia estragada não estraga o item: ela é refeita. */
+const previaDaFuncao = (v: unknown): v is PreviaDaFuncao =>
+  objeto(v) && partesValidas(v.partes) && Array.isArray(v.graficos) && v.graficos.every((g) => texto(g) && /^data:image\/(?:png|svg\+xml)[;,]/.test(g));
 export function validarElemento(
   x: unknown,
 ): { ok: true; elemento: Elemento } | { ok: false; mensagem: string } {
@@ -222,7 +233,7 @@ export function validarElemento(
     if (x.tipo === 'bloco' && bloco(x.bloco, true))
       return { ok: true, elemento: { ...base, tipo: x.tipo, bloco: x.bloco } };
     if (x.tipo === 'funcao' && texto(x.r) && texto(x.icone) && /^[a-z][a-z0-9-]*$/i.test(x.icone) && opcional(x.conferir, simNao))
-      return { ok: true, elemento: { ...base, tipo: x.tipo, r: x.r, icone: x.icone, ...(x.conferir === true && { conferir: true }) } };
+      return { ok: true, elemento: { ...base, tipo: x.tipo, r: x.r, icone: x.icone, ...(x.conferir === true && { conferir: true }), ...(previaDaFuncao(x.previa) && { previa: { partes: x.previa.partes, graficos: x.previa.graficos } }) } };
     if (
       x.tipo === 'html' &&
       texto(x.html) &&

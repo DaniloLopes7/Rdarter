@@ -16,15 +16,18 @@ import { CamposDoElemento } from '../elementos/CamposDoElemento';
 import { CodigoDoElemento } from '../elementos/CodigoDoElemento';
 import { CoresProprias } from '../elementos/CoresProprias';
 import '../elementos/elementos.css';
+import { PainelDaPeca } from '../elementos/PainelDaPeca';
+import { PainelDoQuadro } from '../elementos/PainelDoQuadro';
 import { PecasProntas } from '../elementos/PecasProntas';
 import { PreviaAoVivo } from '../elementos/PreviaAoVivo';
 import { irPara } from '../estado/navegacao';
+import { pecasSelecionadas } from '../estado/quadro';
 import { usarRascunho } from '../estado/rascunho';
 
-const MODOS = [{ valor: 'html', rotulo: 'HTML e CSS' }, { valor: 'funcao', rotulo: 'Função em R' }] as const;
+const MODOS = [{ valor: 'html', rotulo: 'Visual e HTML' }, { valor: 'funcao', rotulo: 'Função em R' }] as const;
 
 export default function CriarElemento() {
-  const voltarPara = usarRascunho(s => s.voltarPara), funcao = usarRascunho(s => s.modo === 'funcao'), novo = usarRascunho(s => s.nome === null);
+  const voltarPara = usarRascunho(s => s.voltarPara), funcao = usarRascunho(s => s.modo === 'funcao'), novo = usarRascunho(s => s.nome === null), comPeca = usarRascunho(s => pecasSelecionadas(s).length > 0);
   return <>
     <BarraLateral>
       <ItemDaLista tipo="voltar" icone="voltar" texto={voltarPara === 'montar' ? 'Documento' : 'Elementos'} onClick={() => irPara(voltarPara)} />
@@ -39,7 +42,7 @@ export default function CriarElemento() {
     </Coluna>
     <Coluna aria-label="Aparência">
       <CabecalhoDoPainelDoElemento />
-      <Corpo tipo="painel">{funcao ? <><AjustesDoRascunho /><Separador /><IconeDoRascunho /></> : <><AparenciaDoElemento /><CamposDoElemento /><Separador /><CoresProprias /></>}</Corpo>
+      <Corpo tipo="painel">{funcao ? <><AjustesDoRascunho /><Separador /><IconeDoRascunho /></> : comPeca ? <PainelDaPeca /> : <><PainelDoQuadro /><AparenciaDoElemento /><CamposDoElemento /><Separador /><CoresProprias /></>}</Corpo>
     </Coluna>
   </>;
 }

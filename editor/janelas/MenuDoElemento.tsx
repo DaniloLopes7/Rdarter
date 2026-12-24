@@ -12,7 +12,7 @@ export function MenuDoElemento() {
       [{ texto: 'Inserir no documento', icone: 'mais', aoEscolher: () => usarElemento(elemento) },
         elemento.tipo === 'funcao' && { texto: 'Editar função', icone: 'codigo', aoEscolher: () => editarElemento(elemento.nome) },
         elemento.tipo === 'funcao' && { texto: 'Exportar', icone: 'salvar', aoEscolher: () => void exportarItem(elemento.nome) },
-        elemento.tipo === 'html' && { texto: 'Editar HTML e CSS', icone: 'codigo', aoEscolher: () => editarElemento(elemento.nome) }],
+        elemento.tipo === 'html' && { texto: 'Editar elemento', icone: 'editar', aoEscolher: () => editarElemento(elemento.nome) }],
       [{ texto: elemento.tipo === 'funcao' ? 'Excluir item' : 'Excluir elemento', icone: 'excluir', apaga: true, aoEscolher: () => excluirDaBiblioteca(elemento.nome) }],
     ]} />
   </>;

@@ -47,6 +47,8 @@ export interface BlocoCodigo extends BlocoBase {
   mostrarCodigo?: boolean; mostrarResultado?: boolean; executar?: boolean; tempoLimite?: number;
   /** 'cartao': barra com título, cores no código e cada saída logo abaixo da linha que a gerou. */
   aparencia?: 'cartao'; titulo?: string;
+  /** Caixa feita em Criar elemento, em volta do código e do resultado. Vale mais que `aparencia`. */
+  caixa?: UsoDoElemento & { copia: CopiaDeElemento };
 }
 export interface BlocoTabela extends BlocoBase { tipo: 'tabela'; linhas: string[][]; alinhamentos?: ('left' | 'center' | 'right')[] }
 export interface BlocoImagem extends BlocoBase {
@@ -57,7 +59,9 @@ export interface BlocoImagem extends BlocoBase {
 /** Nome do campo e nome da fonte. O campo que não está aqui segue a fonte do elemento. */
 export type FontesDosCampos = Record<string, string>;
 export interface CopiaDeElemento { html: string; css: string; exemplo?: Record<string, string>; fontes?: FontesDosCampos }
-export interface BlocoElemento extends BlocoBase { tipo: 'elemento'; modelo: string; campos: Record<string, string>; /** Só neste uso. Vale mais que as da cópia. */ fontes?: FontesDosCampos; copia?: CopiaDeElemento }
+/** Um elemento da biblioteca dentro do documento: a cópia dele e o que muda neste uso. */
+export interface UsoDoElemento { modelo: string; campos: Record<string, string>; /** Só neste uso. Vale mais que as da cópia. */ fontes?: FontesDosCampos; copia?: CopiaDeElemento }
+export interface BlocoElemento extends BlocoBase, UsoDoElemento { tipo: 'elemento' }
 export interface BlocoForma extends BlocoBase { tipo: 'forma'; forma: 'retangulo' | 'oval' | 'linha'; cantos?: number; opacidade?: number }
 
 export type ValorDeAjuste = string | number | boolean;
@@ -102,8 +106,10 @@ export interface Projeto { formato: 'rdarter/projeto'; versao: 2; titulo: string
 interface ElementoBase { formato: 'rdarter/elemento'; versao: 2; nome: string; rotulo: string }
 export interface ElementoHtml extends ElementoBase { tipo: 'html'; campos: string[]; exemplo: Record<string, string>; fontes?: FontesDosCampos; html: string; css: string }
 export interface ElementoDeBloco extends ElementoBase { tipo: 'bloco'; bloco: Bloco }
+/** O que a função desenhou no último teste. Só para a biblioteca: não entra no documento. Gráficos em `data:image`. */
+export interface PreviaDaFuncao { partes: ParteDoItem[]; graficos: string[] }
 /** Item feito com uma função em R. `conferir`: veio de fora, e a pessoa ainda não viu o código. */
-export interface ElementoDeFuncao extends ElementoBase { tipo: 'funcao'; r: string; icone: string; conferir?: boolean }
+export interface ElementoDeFuncao extends ElementoBase { tipo: 'funcao'; r: string; icone: string; conferir?: boolean; previa?: PreviaDaFuncao }
 export type Elemento = ElementoHtml | ElementoDeBloco | ElementoDeFuncao;
 
 /** Uma página guardada para usar em outros documentos. */
@@ -125,6 +131,8 @@ export interface Configuracoes {
   seguranca: { avisarProjetoDesconhecido: boolean; pastasConfiaveis: string[] };
   pastas: { projetos: string; elementos: string };
   recentes: string[];
+  /** Agentes de IA podem ler, mudar, rodar e exportar os projetos das pastas confiáveis. Sem ele, não podem. */
+  agentes?: boolean;
 }
 
 // Resultado do R (seção 9.3)

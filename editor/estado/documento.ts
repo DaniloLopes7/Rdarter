@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { acharBloco, todosOsBlocos } from '../../nucleo/blocos';
+import { acharBloco } from '../../nucleo/blocos';
 import type { ProjetoAberto } from '../../nucleo/contrato';
 import type { Projeto } from '../../nucleo/tipos';
 import { pedir, ponte } from '../ponte';
@@ -29,7 +29,11 @@ const { getState: ler, setState: por } = usarDocumento;
 
 const juncao = criarJuncao();
 const usados = new Set<string>();
-const anotarIds = (p: Projeto) => { for (const s of p.secoes) usados.add(s.id); for (const b of todosOsBlocos(p)) usados.add(b.id); };
+/** `antes`: o documento já anotado. As páginas que continuam iguais não trazem id novo. */
+function anotarIds(p: Projeto, antes?: Projeto) {
+  const vistas = new Set(antes?.secoes);
+  for (const s of p.secoes) if (!vistas.has(s)) { usados.add(s.id); for (const b of s.blocos) usados.add(b.id); }
+}
 /** Todo id que já existiu nesta sessão. O nome do chunk nunca é reaproveitado, nem depois de excluir. */
 export const idsUsados = (): ReadonlySet<string> => usados;
 
@@ -49,7 +53,7 @@ export function mudarDocumento(f: (p: Projeto) => Projeto, etiqueta?: string) {
   const projeto = f(s.projeto);
   if (mesmo(projeto, s.projeto)) return;
   const historico = juncao.junta(etiqueta) ? { passado: s.passado, futuro: [] } : comPasso(s, s.projeto);
-  anotarIds(projeto);
+  anotarIds(projeto, s.projeto);
   por({ projeto, ...historico, origem: 'mudar', gravacao: 'salvando' });
   podarSelecao(projeto);
   agendarGravacao();
@@ -178,6 +182,15 @@ export function porProjetoAberto(aberto: ProjetoAberto | null) {
     sessao: s.sessao + 1, pasta: aberto?.pasta ?? null, marca: aberto?.marca ?? '', projeto: aberto?.projeto ?? null, semRodar: aberto?.semRodar ?? false,
     gravacao: 'salvo', arrastando: false, origem: 'abrir', ...historicoVazio,
   }));
+}
+/** Outro programa gravou o projeto, e aqui não havia nada por gravar. É um passo do histórico: desfazer traz de volta o que estava na tela. */
+export function receberDeFora({ projeto, marca }: Pick<ProjetoAberto, 'projeto' | 'marca'>) {
+  const s = ler();
+  if (!s.projeto) return;
+  juncao.encerrar();
+  anotarIds(projeto);
+  por({ projeto, marca, ...comPasso(s, s.projeto), origem: 'historico', gravacao: 'salvo' });
+  podarSelecao(projeto);
 }
 /** Larga as mudanças que não foram gravadas, depois que a pessoa confirmou. */
 export function abandonarGravacao() { clearTimeout(relogio); pendente = false; ultimaFalhou = false; }

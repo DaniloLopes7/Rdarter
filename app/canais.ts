@@ -5,7 +5,7 @@ type Pedidos = { [G in Grupo]: `${G}:${Exclude<keyof PonteRDarter[G] & string, `
 export type Canal = Pedidos | 'janela:pronto';
 export type Servicos = { [G in Grupo]: Omit<PonteRDarter[G], `ao${string}`> };
 export const canais = [
-  'projeto:listar', 'projeto:abrir', 'projeto:escolherArquivo', 'projeto:abrirArquivo',
+  'projeto:listar', 'projeto:abrir', 'projeto:marca', 'projeto:escolherArquivo', 'projeto:abrirArquivo',
   'projeto:criar', 'projeto:salvar', 'projeto:duplicar', 'projeto:excluir',
   'projeto:importarImagem', 'projeto:importarFonte',
   'modelo:listar', 'modelo:salvar', 'modelo:usar', 'modelo:excluir',
@@ -13,7 +13,7 @@ export const canais = [
   'r:situacao', 'r:testar', 'r:cancelar', 'r:experimentar',
   'pdf:gerar', 'pdf:destino', 'pdf:escolherPasta', 'pdf:previa', 'pdf:cancelar', 'pdf:abrir', 'pdf:mostrarNaPasta',
   'ambiente:verificar', 'ambiente:instalar', 'ambiente:escolherR',
-  'configuracoes:ler', 'configuracoes:salvar', 'configuracoes:escolherPasta', 'janela:pronto',
+  'configuracoes:ler', 'configuracoes:salvar', 'configuracoes:escolherPasta', 'configuracoes:conexao', 'janela:pronto',
 ] as const satisfies readonly Canal[];
 export const eventos = {
   situacao: 'r:situacao', resultado: 'r:resultado', pdf: 'pdf:etapa',

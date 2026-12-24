@@ -1,31 +1,29 @@
-import { memo } from 'react';
-import { temRodape } from '../../nucleo/geometria';
+import { useLayoutEffect, useState } from 'react';
+import { linhasDaPagina } from '../../nucleo/blocos';
 import type { Secao } from '../../nucleo/tipos';
 import { Icone } from '../comum/Icone';
 import { adicionarPagina } from '../estado/acoes';
 import { abrirModelos } from '../estado/modelos-de-pagina';
 import { usarDocumento } from '../estado/documento';
-import { PaginaLivre } from '../livre/PaginaLivre';
-import { BarraDaPagina } from './BarraDaPagina';
-import { PaginaEmFluxo } from './PaginaEmFluxo';
+import { alturaDaFolha } from '../folhas/altura-estimada';
+import { ligarAtalhosDaFolha } from '../livre/atalhos';
+import { Folha } from './Folha';
 
-const Folha = memo(function Folha({ secao, indice, total }: { secao: Secao; indice: number; total: number }) {
-  const Pagina = secao.modo === 'livre' ? PaginaLivre : PaginaEmFluxo;
-  const rodape = usarDocumento(s => !!s.projeto && temRodape(s.projeto.pagina, secao));
-  return (
-    <div>
-      <BarraDaPagina secao={secao.id} indice={indice} modo={secao.modo} rodape={rodape} />
-      <Pagina secao={secao} indice={indice} total={total} />
-    </div>
-  );
-});
+/** Quantas páginas enchem a janela ao abrir. As outras entram conforme a rolagem chega perto delas. */
+function primeiras(secoes: readonly Secao[] = []): number {
+  let altura = 0, n = 0;
+  while (n < secoes.length && altura < window.innerHeight) altura += alturaDaFolha(linhasDaPagina(secoes[n++]!.blocos));
+  return n;
+}
 
 /** Todas as páginas do documento. Uma mudança redesenha só a folha em que ela aconteceu. */
 export function Folhas() {
-  const secoes = usarDocumento(s => s.projeto?.secoes);
+  const secoes = usarDocumento(s => s.projeto?.secoes), [comecam] = useState(() => primeiras(secoes)), temLivre = !!secoes?.some(s => s.modo === 'livre');
+  // Aqui, e não na página livre: colar vale no documento todo, com ela perto ou longe.
+  useLayoutEffect(() => temLivre ? ligarAtalhosDaFolha() : undefined, [temLivre]);
   if (!secoes) return null;
   return <>
-    {secoes.map((secao, i) => <Folha key={secao.id} secao={secao} indice={i} total={secoes.length} />)}
+    {secoes.map((secao, i) => <Folha key={secao.id} secao={secao} indice={i} total={secoes.length} comeca={i < comecam} />)}
     <div className="rd-adicionar-pagina">
       <button type="button" onClick={() => adicionarPagina('fluxo')}><Icone nome="mais" tamanho={17} />Página em fluxo</button>
       <button type="button" onClick={() => adicionarPagina('livre')}><Icone nome="mais" tamanho={17} />Página livre</button>

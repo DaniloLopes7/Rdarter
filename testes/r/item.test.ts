@@ -102,6 +102,15 @@ describe.skipIf(!r)('itens em R', () => {
     expect(x.graficos[0]).toMatch(/b-1\.png\?/);
   }, 60000);
 
+  it('um desenho com uma imagem dentro vira PNG transparente: o SVG dele é lento de pintar', async () => {
+    const x = await um('f <- function() { par(mar = c(0,0,0,0)); plot.new(); rasterImage(as.raster(matrix(c("#ff0000", "#00000000"), 1)), 0, 0, 1, 1) }');
+    expect(x).toMatchObject({ status: 'ok', erros: [] });
+    expect(x.graficos[0]).toMatch(/b-1\.png\?/);
+    const png = await readFile(join(s.pasta, decodeURIComponent(new URL(x.graficos[0]!).pathname.split('/').slice(2).join('/'))));
+    // Byte 25: tipo de cor. 6 é cor com transparência; 3 é paleta, e aí a transparência vem em tRNS.
+    expect(png[25] === 6 || png[25] === 4 || png.includes('tRNS')).toBe(true);
+  }, 60000);
+
   it('no PDF sai o mesmo, e o erro traz o nome do item', async () => {
     const p = documento(bloco('a', 'x <- 2\nset.seed(1)'), item('b', 'f <- function(n) { plot(n); juntar("t < 1", caixa("T", "c`d")) }', { valores: { n: 'x' } }), bloco('c', 'runif(1)\nls()'));
     const { md, erro, pasta, lugar } = await compilar(p);

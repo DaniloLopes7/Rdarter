@@ -2,6 +2,7 @@ import { readFile, readdir, realpath, writeFile } from 'node:fs/promises';
 import { extname,basename } from 'node:path';
 import { camposDoHtml, limparCss, nomeDoElemento, problemaDoCss } from '../nucleo/elemento';
 import { ELEMENTOS_DO_APP } from '../nucleo/prontos';
+import { usoDoElemento } from '../nucleo/blocos';
 import { arquivoDoItem, itemDoArquivo } from '../nucleo/item';
 import { objeto, validarElemento } from '../nucleo/validar';
 import type { Configuracoes, Elemento } from '../nucleo/tipos';
@@ -52,7 +53,7 @@ export function criarElementos(d:Dependencias,obter:()=>Configuracoes){
     const r=validarElemento(dado);
     if(!r.ok)throw new Falha(r.mensagem);
     const e=structuredClone(r.elemento);
-    const conteudo=e.tipo==='html'?e:e.tipo==='funcao'?null:e.bloco.tipo==='texto'?e.bloco:e.bloco.tipo==='elemento'?e.bloco.copia:null;
+    const conteudo=e.tipo==='html'?e:e.tipo==='funcao'?null:e.bloco.tipo==='texto'?e.bloco:usoDoElemento(e.bloco)?.copia;
     if(conteudo){
       if('css' in conteudo){
         // limparCss devolve vazio quando não consegue ler: gravar assim apagaria o estilo da pessoa.

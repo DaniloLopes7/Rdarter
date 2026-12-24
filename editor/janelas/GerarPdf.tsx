@@ -45,8 +45,8 @@ export default function GerarPdf({ pdf }: { pdf: JanelaDoPdf }) {
   }, [situacao]);
   const erro = situacao === 'erro', pronto = situacao === 'pronto', ehPdf = (pdf.destino?.tipo ?? 'pdf') === 'pdf', o = ehPdf ? 'PDF' : 'arquivo';
   const texto = pronto ? pdf.nome : !erro ? 'Leva alguns segundos.'
-    : bloco && pdf.etapa === 2 ? 'Um bloco de R parou com erro. Corrija e gere de novo.'
-    : bloco ? 'Um bloco impede a montagem do documento. Corrija e gere de novo.'
+    : bloco && pdf.etapa === 2 ? 'Um bloco de R parou com erro. Corrija e exporte de novo.'
+    : bloco ? 'Um bloco impede a montagem do documento. Corrija e exporte de novo.'
     : semR ? `O app precisa do R para gerar o ${o}.` : 'Veja o que houve e tente de novo.';
   return (
     <div className="rd-veu">

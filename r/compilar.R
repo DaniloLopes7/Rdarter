@@ -87,7 +87,9 @@ local({
         dados <- list(rotulo = rotulo, partes = r$partes, graficos = lapply(r$graficos, function(g) sprintf(".rdarter/%s/figuras/%s", basename(dirname(args[2])), basename(g))))
         return(list(structure(list(classe = "dados-do-item", texto = as.character(jsonlite::toJSON(dados, auto_unbox = TRUE))), class = "rd_pre")))
       }
-      r <- com_colunas(knitr::opts_current$get("cartao"),
+      colunas <- knitr::opts_current$get("cartao")
+      if (is.null(colunas)) colunas <- knitr::opts_current$get("colunas")
+      r <- com_colunas(colunas,
         executar_codigo(codigo, envir, parar = TRUE, keep_warning = keep_warning, keep_message = keep_message, output_handler = output_handler))
       if (length(r$erros)) falhar(r$erros[[1]]$mensagem, r$erros[[1]]$linha)
       agrupar(codigo, r)

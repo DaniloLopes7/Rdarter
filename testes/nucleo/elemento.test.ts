@@ -18,15 +18,17 @@ it('separa e limpa', () => {
   expect(r.css).toContain('color:red');
   expect(r.css).not.toMatch(/import|https/);
 });
-it('altera só a primeira regra e insere a peça uma vez no CSS', () => {
+it('altera só a primeira regra, ou a do seletor pedido', () => {
   const css = e.mudarPropriedades('p{color:red;/*a*/content:"a;b"} b{color:red}', { color: 'blue' });
   expect(e.lerPropriedade(css, 'color')).toBe('blue');
   expect(css).toContain('/*a*/');
   expect(css).toContain('"a;b"');
   expect(css).toContain('b{color:red}');
   expect(e.problemaDoCss('p{')).toBe('CSS: falta fechar uma chave }');
-  const a = e.acrescentarPeca('<div></div>', css, 0);
-  expect(e.acrescentarPeca(a.html, a.css, 0).css).toBe(a.css);
+  const b = e.mudarPropriedades(css, { color: 'green' }, 'b');
+  expect([e.lerPropriedade(b, 'color'), e.lerPropriedade(b, 'color', 'b')]).toEqual(['blue', 'green']);
+  expect(e.lerPropriedade(e.mudarPropriedades(css, { width: '9px' }, '.novo'), 'width', '.novo')).toBe('9px');
+  expect(e.mudarPropriedades(css, { width: null }, '.novo')).toBe(css);
 });
 it('preserva URL local e retira importação e URL externa disfarçadas', () => {
   const css = e.limparCss('@IMPORT "x";p{background:url("foto.png");cursor:u\\72l(//fora/a);color:blue}');

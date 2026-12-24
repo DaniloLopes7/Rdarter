@@ -1,4 +1,5 @@
 // Contrato entre a janela e o processo principal (seção 8.3). app/ponte.ts expõe window.rdarter com este tipo.
+import type { Conexao } from './agentes';
 import type { BlocoItem, Configuracoes, Elemento, FonteDoProjeto, ModeloDePagina, Projeto, ResultadoDeBloco } from './tipos';
 
 /** Falha prevista: a janela mostra `mensagem`, em português; `detalhes` vai em "Ver detalhes". */
@@ -57,6 +58,8 @@ export interface PonteRDarter {
   projeto: {
     listar(): Promise<Resposta<ResumoDeProjeto[]>>;
     abrir(pasta: string): Promise<Resposta<TentativaDeAbrir>>;
+    /** A marca do arquivo agora. Diferente da última leitura, outro programa mudou o projeto. */
+    marca(pasta: string): Promise<Resposta<string>>;
     /** Abre a escolha de arquivo do sistema. */
     escolherArquivo(): Promise<Resposta<TentativaDeAbrir>>;
     abrirArquivo(arquivo: string, escolha: EscolhaDeAbertura): Promise<Resposta<TentativaDeAbrir>>;
@@ -120,9 +123,13 @@ export interface PonteRDarter {
     ler(): Promise<Configuracoes>;
     salvar(c: Configuracoes): Promise<Resposta<Configuracoes>>;
     escolherPasta(qual: 'projetos' | 'elementos'): Promise<Resposta<Configuracoes | null>>;
+    /** O comando que um agente de IA usa para chegar ao RDarter. */
+    conexao(): Promise<Conexao>;
   };
   /** O processo principal pede para gravar tudo antes de fechar; responda chamando `pronto`. */
   aoFechar(f: (pronto: () => void) => void): Parar;
 }
 /** Imagens do projeto e gráficos chegam à janela por este protocolo, restrito à pasta do projeto. */
+/** Fim do endereço de um desenho que o app antigo gravou em um formato lento. A janela pede um novo ao R quando pode, e mostra este enquanto isso. */
+export const MARCA_DE_PESADO = '&pesado';
 export const enderecoDeArquivo = (pasta: string, relativo: string) => `rdarter://projeto/${encodeURIComponent(pasta)}/${relativo.split('/').map(encodeURIComponent).join('/')}`;

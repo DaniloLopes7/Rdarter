@@ -5,7 +5,8 @@ import { arrastarDocumento, desfazer, mudarDocumento, terminarArraste, usarDocum
 import { usarConfiguracoes } from '../../editor/estado/configuracoes';
 import { usarInterface } from '../../editor/estado/interface';
 import { abrirProjeto, testarTudo } from '../../editor/estado/navegacao';
-import { blocosComErro, observarExecucao, usarResultados } from '../../editor/estado/resultados';
+import { MARCA_DE_PESADO } from '../../nucleo/contrato';
+import { blocosComErro, observarExecucao, porResultados, usarResultados } from '../../editor/estado/resultados';
 import { moverBloco, removerBlocos } from '../../nucleo/secoes';
 import { escreverR, intitular, PAINEL, passar, preparar, projeto } from './base';
 
@@ -84,6 +85,24 @@ describe('teste automático', () => {
     terminarArraste();
     await passar(700);
     expect(testes).toHaveBeenCalledTimes(1);
+  });
+  it('refaz sozinho o desenho marcado como pesado, e mostra o antigo enquanto isso', async () => {
+    const { porBloco } = res(), pesado = { ...porBloco['b9']!, graficos: ['rdarter://projeto/x/.rdarter/figuras/b9-1.svg?v=1' + MARCA_DE_PESADO] };
+    porResultados({ ...porBloco, b9: pesado });
+    expect(res().porBloco['b9']).toBe(pesado);
+    await passar(700);
+    expect(testes).toHaveBeenCalledTimes(1);
+    expect(res().porBloco['b9']).not.toBe(pesado);
+    // Refeito, não roda de novo.
+    await passar(5000);
+    expect(testes).toHaveBeenCalledTimes(1);
+  });
+  it('escrever em um texto não refaz a conta dos códigos das outras páginas, e mudar o código refaz', async () => {
+    mudarDocumento(p => ({ ...p, secoes: p.secoes.map(s => ({ ...s, blocos: s.blocos.map(b => b.tipo === 'texto' ? { ...b, html: '<p>x</p>' } : b) })) }));
+    await passar(5000);
+    expect(testes).not.toHaveBeenCalled();
+    mudarDocumento(p => ({ ...p, pagina: { ...p.pagina, margemLateral: p.pagina.margemLateral + 1 }, secoes: p.secoes.map(s => ({ ...s, blocos: s.blocos.map(b => b.id === 'b8' && b.tipo === 'codigo' ? { ...b, r: '1 + 1' } : b) })) }));
+    expect(res().alterados).toHaveProperty('b8');
   });
   it('desligado, só o botão Testar roda', async () => {
     usarConfiguracoes.setState(c => ({ execucao: { ...c.execucao, testarEnquantoEscrevo: false } }));

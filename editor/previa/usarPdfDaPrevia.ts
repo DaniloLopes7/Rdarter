@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Projeto, ResultadoDeBloco } from '../../nucleo/tipos';
+import type { Projeto } from '../../nucleo/tipos';
 import { usarBiblioteca } from '../estado/biblioteca';
 import { usarDocumento } from '../estado/documento';
 import { registrarAlturas } from '../estado/medidas';
-import { usarResultados } from '../estado/resultados';
+import { semAlterados, usarResultados } from '../estado/resultados';
 import { medirNoPapel } from '../folhas/medir-no-papel';
 import { pedir, ponte } from '../ponte';
 import type { LeitorDePdf, PdfAberto } from './leitor-de-pdf';
@@ -27,10 +27,6 @@ let guardado: { foto: Foto; dados: Uint8Array; altos: readonly string[] } | null
 const mesma = (a: Foto, b: Foto) => a.projeto === b.projeto && a.porBloco === b.porBloco && a.alterados === b.alterados;
 let numero = 0;
 
-/** Resultado de um código que já mudou não vai para a Prévia. */
-export const semAlterados = (porBloco: Readonly<Record<string, ResultadoDeBloco>>, alterados: Readonly<Record<string, true>>) =>
-  Object.fromEntries(Object.entries(porBloco).filter(([id]) => !alterados[id]));
-
 export function usarPdfDaPrevia(): EstadoDaPrevia & { resultadosAntigos: boolean; tentarDeNovo: () => void } {
   const [estado, setEstado] = useState<EstadoDaPrevia>({ pdf: null, resultadosDoPdf: null, atualizando: true, falha: null, altos: [] }), tentar = useRef(() => {});
   const { pdf, resultadosDoPdf } = estado;
@@ -49,11 +45,14 @@ export function usarPdfDaPrevia(): EstadoDaPrevia & { resultadosAntigos: boolean
       emCurso = foto;
       if (!guardado || !mesma(guardado.foto, foto)) {
         const resultados = semAlterados(porBloco, alterados);
-        const { alturas, altos } = await medirNoPapel({ projeto, resultados, pasta, elementos: usarBiblioteca.getState().elementos });
+        // O PDF não espera as medidas: outro processo o monta enquanto esta janela mede.
+        const [r, { alturas, altos }] = await Promise.all([
+          pedir(ponte().pdf.previa(++numero, pasta, projeto, resultados)),
+          medirNoPapel({ projeto, resultados, pasta, elementos: usarBiblioteca.getState().elementos }, () => vivo),
+        ]);
         if (!vivo) return;
         registrarAlturas(alturas);
-        const r = await pedir(ponte().pdf.previa(++numero, pasta, projeto, resultados));
-        if (!r.ok) { if (vivo && r.codigo !== 'cancelado') setEstado(s => ({ ...s, falha: r })); return; }
+        if (!r.ok) { if (r.codigo !== 'cancelado') setEstado(s => ({ ...s, falha: r })); return; }
         guardado = { foto, dados: r.valor, altos };
       }
       const { dados, altos } = guardado;
