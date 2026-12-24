@@ -9,8 +9,8 @@ const caminho = (v: unknown) => typeof v === 'string' && isAbsolute(v) && !v.inc
 const umDe = (v: unknown, ...opcoes: number[]) => opcoes.some(n => n === v);
 export function validarConfiguracoes(v: unknown): v is Configuracoes {
   if (!objeto(v) || v.versao !== 2) return false;
-  const { r, execucao, pastas, seguranca, recentes, tema } = v;
-  return (tema === undefined || tema === 'claro' || tema === 'escuro' || tema === 'sistema') && objeto(r) && (r.caminho === null || caminho(r.caminho)) && typeof r.idioma === 'string' && /^[a-z]{2}_[A-Z]{2}$/.test(r.idioma)
+  const { r, execucao, pastas, seguranca, recentes, tema, agentes } = v;
+  return (agentes === undefined || typeof agentes === 'boolean') && (tema === undefined || tema === 'claro' || tema === 'escuro' || tema === 'sistema') && objeto(r) && (r.caminho === null || caminho(r.caminho)) && typeof r.idioma === 'string' && /^[a-z]{2}_[A-Z]{2}$/.test(r.idioma)
     && objeto(execucao) && typeof execucao.testarEnquantoEscrevo === 'boolean'
     && umDe(execucao.esperaSegundos, 1.5, 3, 5) && umDe(execucao.tempoLimitePadrao, 10, 30, 60)
     && objeto(pastas) && caminho(pastas.projetos) && caminho(pastas.elementos)
@@ -19,8 +19,9 @@ export function validarConfiguracoes(v: unknown): v is Configuracoes {
     && Array.isArray(recentes) && recentes.every(caminho);
 }
 
-export async function criarConfiguracoes(dados: string, documentos: string, escolher: () => Promise<string[]>) {
-  await mkdir(dados, { recursive: true });
+/** `somenteLer`: quem usa é outro processo. O arquivo é do app aberto, e uma gravação daqui desfaria a mudança que a pessoa acabou de fazer lá. */
+export async function criarConfiguracoes(dados: string, documentos: string, escolher: () => Promise<string[]>, somenteLer = false) {
+  if (!somenteLer) await mkdir(dados, { recursive: true });
   const arquivo = await caminhoSeguro(await realpath(dados), 'configuracoes.json');
   const projetos = join(documentos, 'RDarter');
   let atual: Configuracoes = {
@@ -35,16 +36,18 @@ export async function criarConfiguracoes(dados: string, documentos: string, esco
     atual = salvo;
   } catch (e) {
     // O app abre com o padrão, e o arquivo estragado fica guardado para conferência.
+    if (e instanceof SyntaxError && somenteLer) throw new Falha('Não consegui ler as configurações do RDarter. Abra o app e tente de novo.');
     if (e instanceof SyntaxError) await copyFile(arquivo, join(dirname(arquivo), 'configuracoes.anterior.json')).catch(() => {});
     else if (!erroDe(e, 'ENOENT')) throw e;
   }
   // Só cria a pasta padrão. Uma pasta escolhida que sumiu pode estar em um disco desligado:
   // criar outra no lugar esconderia os projetos. Quem lista as pastas avisa.
-  if (atual.pastas.projetos === projetos) await mkdir(projetos, { recursive: true }).catch(() => {});
-  if (dirname(atual.pastas.elementos) === atual.pastas.projetos) await mkdir(atual.pastas.elementos).catch(() => {});
+  if (!somenteLer && atual.pastas.projetos === projetos) await mkdir(projetos, { recursive: true }).catch(() => {});
+  if (!somenteLer && dirname(atual.pastas.elementos) === atual.pastas.projetos) await mkdir(atual.pastas.elementos).catch(() => {});
 
   let fila: Promise<unknown> = Promise.resolve();
   function atualizar(mudar: (c: Configuracoes) => Configuracoes): Promise<Configuracoes> {
+    if (somenteLer) return Promise.resolve(structuredClone(atual));
     const vez = fila.then(async () => {
       const nova = mudar(atual);
       if (!validarConfiguracoes(nova)) throw new Falha('Configuração inválida.');
@@ -55,7 +58,7 @@ export async function criarConfiguracoes(dados: string, documentos: string, esco
     fila = vez.catch(() => {});
     return vez;
   }
-  const configuracoes: PonteRDarter['configuracoes'] = {
+  const configuracoes: Omit<PonteRDarter['configuracoes'], 'conexao'> = {
     ler: async () => structuredClone(atual),
     salvar: c => responder(async () => {
       if (!validarConfiguracoes(c) || c.r.caminho !== atual.r.caminho ||

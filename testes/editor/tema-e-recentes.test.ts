@@ -53,6 +53,23 @@ it('o tema segue o sistema até a pessoa escolher, e a escolha é gravada', asyn
   await vi.waitFor(async () => expect((await ponte.configuracoes.ler()).tema).toBe('escuro'));
   mudarTema('sistema'); expect(naTela()).toBe('claro');
 });
+it('a troca passa por uma transição, menos na abertura e para quem pede menos movimento', () => {
+  let menosMovimento = false;
+  vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduced-motion') && menosMovimento, addEventListener: () => {}, removeEventListener: () => {} }));
+  const promessa = Promise.resolve(), transicao = vi.fn((trocar: () => void) => { trocar(); return { ready: promessa, finished: promessa }; });
+  Object.assign(document, { startViewTransition: transicao });
+  try {
+    parar = ligarTema();
+    expect(transicao).not.toHaveBeenCalled();
+    mudarTema('escuro');
+    expect(transicao).toHaveBeenCalledTimes(1); expect(document.documentElement.dataset['tema']).toBe('escuro');
+    // A mesma cor na tela não anima.
+    mudarTema('escuro'); expect(transicao).toHaveBeenCalledTimes(1);
+    menosMovimento = true;
+    mudarTema('claro');
+    expect(transicao).toHaveBeenCalledTimes(1); expect(document.documentElement.dataset['tema']).toBe('claro');
+  } finally { Reflect.deleteProperty(document, 'startViewTransition'); }
+});
 
 const css = readFileSync('editor/tema.css', 'utf8');
 const ler = (inicio: string) => { const i = css.indexOf(inicio); return Object.fromEntries([...css.slice(i, css.indexOf('\n}', i)).matchAll(/--([\w-]+): (#[\da-f]{6});/g)].map(m => [m[1]!, m[2]!])); };

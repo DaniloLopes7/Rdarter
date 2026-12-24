@@ -35,6 +35,7 @@ sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
 | `npm run suite` | Tudo acima, na ordem |
 | `npx rdarter testar projeto.json` | Roda os blocos e escreve o resultado de cada um em JSON |
 | `npx rdarter pdf projeto.json saida.pdf` | Gera o PDF sem abrir janela |
+| `npx rdarter mcp` | Abre o servidor dos [agentes de IA](agentes-de-ia.md), que conversa pela entrada e pela saída padrão |
 
 ## Partes do código
 
@@ -42,6 +43,7 @@ sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
 |---|---|
 | `nucleo/` | Regras do documento, sem tela, disco ou Electron |
 | `app/` | Processo principal: arquivos, sessão do R, PDF e segurança |
+| `agentes/` | Servidor MCP dos agentes de IA. Roda só com o Node: não importe o Electron aqui. O que precisa do Chromium vai por `app/trabalho.ts` |
 | `editor/` | A interface, em React. Fala com o resto só por `window.rdarter` |
 | `r/` | Execução dos blocos e compilação do documento |
 | `cli/` | O comando `rdarter` |

@@ -1,39 +1,46 @@
-export const PECAS = [
-  {
-    nome: 'Título',
-    html: '<h3>{{titulo}}</h3>',
-    seletor: 'h3',
-    css: 'h3 {\n  margin: 0 0 8px;\n  font-size: 22px;\n}',
-  },
-  { nome: 'Parágrafo', html: '<p>{{texto}}</p>', seletor: null, css: null },
-  {
-    nome: 'Número grande',
-    html: '<strong class="numero">{{numero}}</strong>',
-    seletor: '.numero',
-    css: '.numero {\n  display: block;\n  font-size: 48px;\n  line-height: 1.1;\n}',
-  },
-  {
-    nome: 'Etiqueta',
-    html: '<span class="etiqueta">{{etiqueta}}</span>',
-    seletor: '.etiqueta',
-    css: '.etiqueta {\n  display: inline-block;\n  padding: 3px 12px;\n  border-radius: 99px;\n  background: #17181a;\n  color: #ffffff;\n  font-size: 14px;\n}',
-  },
-  {
-    nome: 'Duas colunas',
-    html: '<div class="colunas">\n    <div>{{esquerda}}</div>\n    <div>{{direita}}</div>\n  </div>',
-    seletor: '.colunas',
-    css: '.colunas {\n  display: grid;\n  grid-template-columns: 1fr 1fr;\n  gap: 16px;\n}',
-  },
-  {
-    nome: 'Lista',
-    html: '<ul>\n    <li>{{item1}}</li>\n    <li>{{item2}}</li>\n  </ul>',
-    seletor: null,
-    css: null,
-  },
-  {
-    nome: 'Linha divisória',
-    html: '<hr>',
-    seletor: 'hr',
-    css: 'hr {\n  border: 0;\n  border-top: 2px dotted currentColor;\n  margin: 14px 0;\n}',
-  },
+export type GrupoDePecas = 'Texto' | 'Relatório' | 'Código' | 'Formas';
+export interface ModeloDePeca {
+  nome: string; icone: string; grupo: GrupoDePecas;
+  /** Nome da classe, sem acento. Se já existir no elemento, ganha um número. */
+  classe: string;
+  /** `class="&` marca onde a classe entra. */
+  html: string;
+  /** `&` é a peça. Toda regra começa por ela, para uma peça não mudar a aparência de outra. */
+  css: string;
+  /** Em px do desenho. Sem largura, a do conteúdo. Sem altura, ela também segue o conteúdo. */
+  largura?: number; altura?: number;
+  /** Espaço embaixo de uma peça que cresce com o conteúdo. */
+  folga?: number;
+  exemplo: Record<string, string>;
+}
+const TABELA = 'Produto\tQuantidade\tValor\nCaderno\t120\tR$ 1.440,00\nCaneta\t310\tR$ 775,00\nMochila\t45\tR$ 5.850,00';
+const FIGURA = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100"><rect width="160" height="100" rx="8" fill="#dfe3e8"/><circle cx="52" cy="36" r="10" fill="#aab2bd"/><path d="M20 82l38-34 24 20 26-28 32 42z" fill="#aab2bd"/></svg>')}`;
+
+/** Peças de um elemento, na ordem da lista da tela. */
+export const PECAS: readonly ModeloDePeca[] = [
+  { nome: 'Título', icone: 'titulo', grupo: 'Texto', classe: 'titulo', largura: 420, html: '<h3 class="&">{{titulo}}</h3>', css: '& {\n  font-size: 26px;\n  font-weight: 700;\n  line-height: 1.2;\n}', exemplo: { titulo: 'Título' } },
+  { nome: 'Parágrafo', icone: 'paragrafo', grupo: 'Texto', classe: 'paragrafo', largura: 420, html: '<p class="&">{{texto}}</p>', css: '& {\n  font-size: 16px;\n  line-height: 1.45;\n}', exemplo: { texto: 'Escreva aqui o texto do elemento.' } },
+  { nome: 'Lista', icone: 'lista', grupo: 'Texto', classe: 'lista', largura: 300, folga: 20, html: '<ul class="&" data-lista="{{itens}}"></ul>', css: '& {\n  padding-left: 20px;\n  font-size: 16px;\n  line-height: 1.45;\n}\n& li + li {\n  margin-top: 6px;\n}\n& strong {\n  margin-right: 6px;\n}', exemplo: { itens: 'Primeiro item\nSegundo item\nTerceiro item' } },
+  { nome: 'Citação', icone: 'citacao', grupo: 'Texto', classe: 'citacao', largura: 420, html: '<blockquote class="&"><p>{{frase}}</p><footer>{{autor}}</footer></blockquote>', css: '& {\n  padding-left: 16px;\n  border-left: 3px solid currentColor;\n  font-size: 17px;\n  font-style: italic;\n}\n& p {\n  margin: 0 0 6px;\n}\n& footer {\n  font-size: 14px;\n  font-style: normal;\n  opacity: 0.75;\n}', exemplo: { frase: 'Escreva aqui o trecho citado.', autor: 'Autor, ano' } },
+  { nome: 'Etiqueta', icone: 'etiqueta', grupo: 'Texto', classe: 'etiqueta', html: '<span class="&">{{etiqueta}}</span>', css: '& {\n  padding: 4px 12px;\n  border-radius: 99px;\n  background: #17181a;\n  color: #ffffff;\n  font-size: 13px;\n  font-weight: 600;\n}', exemplo: { etiqueta: 'Etiqueta' } },
+  { nome: 'Duas colunas', icone: 'meia-pagina', grupo: 'Texto', classe: 'colunas', largura: 560, html: '<div class="&"><div>{{esquerda}}</div><div>{{direita}}</div></div>', css: '& {\n  display: grid;\n  grid-template-columns: 1fr 1fr;\n  gap: 20px;\n  font-size: 16px;\n  line-height: 1.45;\n}', exemplo: { esquerda: 'Texto da coluna da esquerda.', direita: 'Texto da coluna da direita.' } },
+
+  { nome: 'Tabela', icone: 'tabela', grupo: 'Relatório', classe: 'tabela', largura: 560, folga: 20, html: '<table class="&" data-tabela="{{tabela}}"></table>', css: '& {\n  border-collapse: collapse;\n  font-size: 15px;\n  line-height: 1.4;\n}\n& th, & td {\n  padding: 8px 12px;\n  border-bottom: 1px solid #d3d8de;\n  text-align: left;\n  vertical-align: top;\n}\n& th {\n  border-bottom: 2px solid currentColor;\n  font-weight: 600;\n}\n& [data-numero] {\n  text-align: right;\n  font-variant-numeric: tabular-nums;\n}\n& tfoot td {\n  border-top: 2px solid currentColor;\n  border-bottom: 0;\n  font-weight: 700;\n}\n&[data-listras] tbody tr:nth-child(even) {\n  background: rgba(120, 130, 145, 0.14);\n}', exemplo: { tabela: TABELA } },
+  { nome: 'Indicador', icone: 'numero-da-pagina', grupo: 'Relatório', classe: 'indicador', largura: 180, html: '<div class="&"><span>{{rotulo}}</span><strong>{{valor}}</strong><em data-sinal="{{variacao}}">{{variacao}}</em></div>', css: '& {\n  padding: 16px 18px;\n  border-radius: 12px;\n  background: #ffffff;\n  color: #17181a;\n}\n& span {\n  display: block;\n  font-size: 13px;\n  opacity: 0.75;\n}\n& strong {\n  display: block;\n  margin: 4px 0;\n  font-size: 34px;\n  line-height: 1.1;\n  letter-spacing: -0.02em;\n}\n& em {\n  font-size: 13px;\n  font-style: normal;\n  font-weight: 600;\n}\n& [data-sinal=sobe] {\n  color: #16703a;\n}\n& [data-sinal=desce] {\n  color: #b3261e;\n}', exemplo: { rotulo: 'Vendas do mês', valor: '1.248', variacao: '+12%' } },
+  { nome: 'Número grande', icone: 'numero-grande', grupo: 'Relatório', classe: 'numero', largura: 200, html: '<strong class="&">{{numero}}</strong>', css: '& {\n  font-size: 56px;\n  font-weight: 700;\n  line-height: 1.1;\n  letter-spacing: -0.03em;\n}', exemplo: { numero: '65' } },
+  { nome: 'Gráfico de barras', icone: 'grafico', grupo: 'Relatório', classe: 'barras', largura: 420, folga: 20, html: '<div class="&" data-barras="{{dados}}"></div>', css: '& {\n  color: #1f5fbf;\n  font-size: 14px;\n}\n& .linha {\n  display: grid;\n  grid-template-columns: 110px 1fr 56px;\n  gap: 12px;\n  align-items: center;\n  padding: 5px 0;\n}\n& .nome, & b {\n  color: #17181a;\n}\n& b {\n  text-align: right;\n}\n& .trilho {\n  height: 14px;\n  border-radius: 7px;\n  background: rgba(120, 130, 145, 0.18);\n  overflow: hidden;\n}\n& i {\n  display: block;\n  height: 100%;\n  border-radius: 7px;\n  background: currentColor;\n}', exemplo: { dados: 'Janeiro | 120\nFevereiro | 98\nMarço | 154' } },
+  { nome: 'Progresso', icone: 'progresso', grupo: 'Relatório', classe: 'progresso', largura: 300, html: '<div class="&"><span>{{etapa}}</span><b>{{progresso}}</b><div><i data-largura="{{progresso}}"></i></div></div>', css: '& {\n  display: grid;\n  grid-template-columns: 1fr auto;\n  gap: 6px;\n  color: #1f5fbf;\n  font-size: 14px;\n}\n& span, & b {\n  color: #17181a;\n}\n& div {\n  grid-column: 1 / 3;\n  height: 10px;\n  border-radius: 5px;\n  background: rgba(120, 130, 145, 0.22);\n  overflow: hidden;\n}\n& i {\n  display: block;\n  height: 100%;\n  border-radius: 5px;\n  background: currentColor;\n}', exemplo: { etapa: 'Coleta dos dados', progresso: '72%' } },
+  { nome: 'Aviso', icone: 'aviso', grupo: 'Relatório', classe: 'aviso', largura: 420, html: '<div class="&"><strong>{{aviso}}</strong><p>{{detalhe}}</p></div>', css: '& {\n  padding: 14px 18px;\n  border-left: 5px solid #e07a2f;\n  border-radius: 10px;\n  background: #fff4e5;\n  color: #6d3510;\n  font-size: 15px;\n  line-height: 1.4;\n}\n& p {\n  margin: 4px 0 0;\n}', exemplo: { aviso: 'Atenção', detalhe: 'Os valores deste mês ainda são provisórios.' } },
+  { nome: 'Linha do tempo', icone: 'linha-do-tempo', grupo: 'Relatório', classe: 'tempo', largura: 420, folga: 20, html: '<ol class="&" data-lista="{{etapas}}"></ol>', css: '& {\n  padding: 0 0 0 18px;\n  border-left: 2px solid #c3c9d1;\n  font-size: 15px;\n  list-style: none;\n}\n& li {\n  position: relative;\n  padding: 0 0 14px;\n}\n& li:last-child {\n  padding-bottom: 0;\n}\n& li::before {\n  content: "";\n  position: absolute;\n  top: 6px;\n  left: -24px;\n  width: 10px;\n  height: 10px;\n  border-radius: 50%;\n  background: #1f5fbf;\n}\n& strong {\n  display: block;\n  font-size: 13px;\n  opacity: 0.75;\n}', exemplo: { etapas: 'Março | Coleta dos dados\nAbril | Análise\nMaio | Entrega do relatório' } },
+  { nome: 'Lista de verificação', icone: 'verificacao', grupo: 'Relatório', classe: 'verificacao', largura: 320, folga: 20, html: '<ul class="&" data-lista="{{tarefas}}"></ul>', css: '& {\n  padding: 0;\n  font-size: 15px;\n  list-style: none;\n}\n& li {\n  position: relative;\n  padding: 4px 0 4px 28px;\n}\n& li::before {\n  content: "";\n  position: absolute;\n  top: 6px;\n  left: 0;\n  width: 16px;\n  height: 16px;\n  border: 1.5px solid currentColor;\n  border-radius: 4px;\n  font-size: 12px;\n  font-weight: 700;\n  line-height: 14px;\n  text-align: center;\n}\n& [data-feito=sim]::before {\n  content: "✓";\n  border-color: #16703a;\n  background: #16703a;\n  color: #ffffff;\n}', exemplo: { tarefas: '[x] Conferir os dados\n[x] Revisar as contas\n[ ] Escrever a conclusão' } },
+  { nome: 'Assinatura', icone: 'assinatura', grupo: 'Relatório', classe: 'assinatura', largura: 260, html: '<div class="&"><strong>{{nome}}</strong><span>{{cargo}}</span></div>', css: '& {\n  padding-top: 8px;\n  border-top: 1.5px solid currentColor;\n  font-size: 15px;\n  text-align: center;\n}\n& strong, & span {\n  display: block;\n}\n& span {\n  font-size: 13px;\n  opacity: 0.75;\n}', exemplo: { nome: 'Nome de quem assina', cargo: 'Cargo ou curso' } },
+  { nome: 'Fonte dos dados', icone: 'nota', grupo: 'Relatório', classe: 'fonte', largura: 420, html: '<p class="&">Fonte: {{fonte}}</p>', css: '& {\n  font-size: 12px;\n  opacity: 0.75;\n}', exemplo: { fonte: 'instituição, ano.' } },
+
+  { nome: 'Código R', icone: 'codigo', grupo: 'Código', classe: 'codigo-r', largura: 560, folga: 20, html: '<div class="&">{{codigo_r}}</div>', css: '& {\n  padding: 14px 18px;\n  border-radius: 10px;\n  background: #1f2430;\n  color: #e8eaf0;\n  font-size: 14px;\n}', exemplo: { codigo_r: 'x <- c(3, 5, 2, 6)\nmean(x)' } },
+
+  { nome: 'Caixa', icone: 'forma', grupo: 'Formas', classe: 'caixa', largura: 240, altura: 120, html: '<div class="&"></div>', css: '& {\n  border-radius: 12px;\n  background: #ffffff;\n}', exemplo: {} },
+  { nome: 'Linha divisória', icone: 'divisoria', grupo: 'Formas', classe: 'divisoria', largura: 560, html: '<hr class="&">', css: '& {\n  border: 0;\n  border-top: 2px solid currentColor;\n}', exemplo: {} },
+  { nome: 'Imagem', icone: 'imagem', grupo: 'Formas', classe: 'imagem', largura: 160, altura: 100, html: '<img class="&" alt="" src="{{imagem}}">', css: '& {\n  border-radius: 8px;\n  object-fit: cover;\n}', exemplo: { imagem: FIGURA } },
 ];
+/** Nome da peça a partir da classe, que pode ter ganhado um número. Uma peça escrita à mão não tem. */
+export const modeloDaPeca = (classe: string | null) => PECAS.find((p) => p.classe === classe || p.classe === classe?.replace(/-\d+$/, ''));

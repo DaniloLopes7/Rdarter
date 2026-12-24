@@ -55,9 +55,4 @@ function tratar(e: KeyboardEvent, digitando: boolean): boolean {
   return false;
 }
 
-let folhas = 0, desligar: (() => void) | undefined;
-/** Um tratador só, por mais páginas livres que o documento tenha. */
-export function ligarAtalhosDaFolha(): () => void {
-  if (!folhas++) desligar = registrarAtalhos(tratar);
-  return () => { if (!--folhas) desligar?.(); };
-}
+export const ligarAtalhosDaFolha = (): (() => void) => registrarAtalhos(tratar);

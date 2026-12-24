@@ -3,7 +3,7 @@ import { classes } from './classes';
 
 export interface Etapa { nome: string; situacao: 'esperando' | 'agora' | 'feita' | 'falhou'; detalhe?: string }
 
-/** `grande` é a medida do primeiro uso; a menor é a da janela Gerar PDF. */
+/** `grande` é a medida do primeiro uso; a menor é a da janela Exportar. */
 export function Etapas({ etapas, grande }: { etapas: Etapa[]; grande?: boolean }) {
   return (
     <ol className={classes('rd-etapas', grande && 'rd-etapas--grande')}>

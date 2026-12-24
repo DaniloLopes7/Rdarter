@@ -40,7 +40,8 @@ export default function EditorDeCodigo({ id, codigo, linhasComErro, tamanho, idD
   const caixa = useRef<HTMLDivElement>(null), view = useRef<EditorView>(null), erros = useRef(new Compartment()), inicial = useRef({ codigo, linhasComErro });
   useLayoutEffect(() => {
     const v = view.current = new EditorView({
-      parent: caixa.current!,
+      // Em uma caixa da pessoa, o CodeMirror tomaria a sombra dela como raiz e leria a seleção errada: o texto digitado se embaralharia.
+      parent: caixa.current!, root: document,
       state: EditorState.create({
         doc: inicial.current.codigo,
         extensions: [

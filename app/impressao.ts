@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type * as Filtro from './filtro';
+import type { BlocoMedido, FolhaMedida } from '../nucleo/revisao';
 
 const isolamento = { contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false };
 
@@ -14,7 +15,7 @@ function proteger(janela: BrowserWindow) {
 }
 
 /** Desenha cada página do PDF em PNG, em uma janela oculta e sem rede. */
-export async function desenhar(pdf: Buffer, { dpi, aparar = false }: { dpi: number; aparar?: boolean }, sinal: AbortSignal) {
+export async function desenhar(pdf: Buffer, { dpi, aparar = false, so, aoMedir, aoMarcar }: { dpi: number; aparar?: boolean; /** Números das páginas. Sem ele, todas. */ so?: (total: number) => number[]; aoMedir?: (folha: FolhaMedida) => void; /** O número que identifica o desenho de cada página, também das que não foram pedidas. */ aoMarcar?: (digitais: string[]) => void }, sinal: AbortSignal) {
   const codigo = await readFile(join(__dirname, 'desenho.js'), 'utf8');
   sinal.throwIfAborted();
   const janela = new BrowserWindow({ show: false, webPreferences: { ...isolamento, session: semRede() } });
@@ -25,12 +26,19 @@ export async function desenhar(pdf: Buffer, { dpi, aparar = false }: { dpi: numb
     await janela.loadURL('data:text/html,<meta charset=utf-8>');
     const chamar = <T>(texto: string): Promise<T> => janela.webContents.executeJavaScriptInIsolatedWorld(1004, [{ code: texto }]);
     const paginas = await chamar<number>(codigo + '\n;desenho.abrir(' + JSON.stringify(pdf.toString('base64')) + ')');
-    const lista: { png: Buffer; larguraMm: number; alturaMm: number }[] = [];
+    const lista: { png: Buffer; larguraMm: number; alturaMm: number; folhaMm: number }[] = [];
     // Uma por vez: todas juntas passariam de um gigabyte em um documento grande.
-    for (let numero = 1; numero <= paginas; numero++) {
+    for (const numero of so?.(paginas) ?? Array.from({ length: paginas }, (_, i) => i + 1)) {
       sinal.throwIfAborted();
-      const f = await chamar<{ png: string; larguraMm: number; alturaMm: number }>('desenho.desenhar(' + JSON.stringify({ numero, dpi, aparar }) + ')');
+      const f = await chamar<{ png: string; larguraMm: number; alturaMm: number; folhaMm: number }>('desenho.desenhar(' + JSON.stringify({ numero, dpi, aparar }) + ')');
       lista.push({ ...f, png: Buffer.from(f.png, 'base64') });
+      if (aoMedir) aoMedir(await chamar<FolhaMedida>('desenho.medir(' + numero + ')'));
+    }
+    if (aoMarcar) {
+      const digitais: string[] = [];
+      // Um documento longo não espera por isto: depois da página 40, vale a versão do arquivo.
+      for (let n = 1; n <= Math.min(paginas, 40); n++) { sinal.throwIfAborted(); digitais.push(await chamar<string>('desenho.digital(' + n + ')')); }
+      aoMarcar(digitais);
     }
     return lista;
   } finally {
@@ -97,25 +105,28 @@ export function servirImpressao(endereco: string) {
     : new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
 
-export async function imprimir(html: string, sinal: AbortSignal) {
+/** `medir`: largura entre as margens, em milímetros, e quem recebe as medidas dos blocos. */
+export async function imprimir(html: string, sinal: AbortSignal, medir?: { util: number; receber(medidas: Record<string, BlocoMedido>): void }) {
   sinal.throwIfAborted();
   const endereco = 'rdarter://impressao/' + randomUUID();
   paginas.set(endereco, html);
   const janela = new BrowserWindow({ show: false, webPreferences: { ...isolamento, javascript: false } });
   let demorou = false;
   const destruir = () => { if (!janela.isDestroyed()) janela.destroy(); };
-  const limite = setTimeout(() => { demorou = true; destruir(); }, 60_000);
+  // Um documento de centenas de páginas leva mais que um minuto em um computador lento.
+  const limite = setTimeout(() => { demorou = true; destruir(); }, 60_000 + 2_000 * (html.match(/<div class="pagina /g)?.length ?? 0));
   sinal.addEventListener('abort', destruir, { once: true });
   try {
     proteger(janela);
     await janela.loadURL(endereco);
     await janela.webContents.executeJavaScriptInIsolatedWorld(1002, [{ code: aguardar }]);
     sinal.throwIfAborted();
+    if (medir) medir.receber(await janela.webContents.executeJavaScriptInIsolatedWorld(1002, [{ code: await readFile(join(__dirname, 'medidas.js'), 'utf8') + '\n;medidas.medir(' + medir.util + ')' }]));
     return await janela.webContents.printToPDF({
       preferCSSPageSize: true, printBackground: true, generateTaggedPDF: true, generateDocumentOutline: true,
     });
   } catch (e) {
-    throw demorou ? Error('O documento passou de um minuto para virar PDF.') : e;
+    throw demorou ? Error('O documento demorou demais para virar PDF.') : e;
   } finally {
     clearTimeout(limite);
     sinal.removeEventListener('abort', destruir);

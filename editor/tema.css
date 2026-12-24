@@ -290,3 +290,7 @@
 
 /* Janela estreita: as laterais encolhem. */
 @media (max-width: 1300px) { :root { --largura-lateral: 232px; --largura-painel: 372px; } }
+
+/* Troca de tema: a tela inteira passa de uma cor à outra junto. Os cliques continuam valendo no meio. */
+::view-transition { pointer-events: none; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .36s; animation-timing-function: cubic-bezier(.4, 0, .2, 1); }

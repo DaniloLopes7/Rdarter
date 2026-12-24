@@ -3,16 +3,11 @@ import { trocarBloco } from '../../nucleo/secoes';
 import type { Bloco } from '../../nucleo/tipos';
 import { mudarDocumento } from '../estado/documento';
 import { usarConfiguracoes } from '../estado/configuracoes';
-import { avisar } from '../estado/interface';
+import { copiar } from '../comum/copiar';
 import { ProblemaDoR } from './ProblemaDoR';
 import { comLinha, limiteSeguinte, pacoteQueFalta, rotuloDoLimite } from './mensagens-do-r';
 
-async function copiar(comando: string) {
-  try {
-    await navigator.clipboard.writeText(comando);
-    avisar('Comando copiado', 'Fechar');
-  } catch { avisar('Não foi possível copiar. Selecione o comando no bloco', 'Fechar'); }
-}
+const copiarComando = (comando: string) => copiar(comando, 'Comando copiado', 'Não foi possível copiar. Selecione o comando no bloco');
 
 export function ProblemasDoR({ bloco, resultado: r }: { bloco: BlocoCodigo | BlocoItem; resultado: ResultadoDeBloco }) {
   const item = bloco.tipo === 'item', padrao = usarConfiguracoes(c => c.execucao.tempoLimitePadrao);
@@ -27,7 +22,7 @@ export function ProblemasDoR({ bloco, resultado: r }: { bloco: BlocoCodigo | Blo
     {r.erros.map((e, i) => {
       const pacote = pacoteQueFalta(e.mensagem), comando = `install.packages("${pacote}")`;
       return (
-        <ProblemaDoR key={`e${i}`} tom="erro" acao={pacote ? { texto: 'Copiar comando', aoClicar: () => void copiar(comando) } : undefined}
+        <ProblemaDoR key={`e${i}`} tom="erro" acao={pacote ? { texto: 'Copiar comando', aoClicar: () => void copiarComando(comando) } : undefined}
           ajuda={pacote && <>O pacote {pacote} não está instalado neste computador. Abra o R, rode <code>{comando}</code> e clique em Testar.</>}>
           {comLinha(e)}
         </ProblemaDoR>

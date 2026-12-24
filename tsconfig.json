@@ -5,5 +5,5 @@
     "noFallthroughCasesInSwitch": true, "skipLibCheck": true, "isolatedModules": true, "resolveJsonModule": true, "noEmit": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["nucleo", "app", "editor", "testes", "*.ts"]
+  "include": ["nucleo", "app", "agentes", "editor", "testes", "*.ts"]
 }

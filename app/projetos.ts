@@ -4,7 +4,7 @@ import { basename, dirname, extname, isAbsolute, join, relative, sep } from 'nod
 import { rodaR, todosOsBlocos } from '../nucleo/blocos';
 import { codigoDoItem, medidaDoItem } from '../nucleo/item';
 import {
-  enderecoDeArquivo, type ArquivoSolto, type EscolhaDeAbertura, type PonteRDarter, type ProjetoAberto,
+  enderecoDeArquivo, MARCA_DE_PESADO, type ArquivoSolto, type EscolhaDeAbertura, type PonteRDarter, type ProjetoAberto,
   type DestinoDoArquivo, type ResumoDeProjeto, type SugestaoDeDestino, type TentativaDeAbrir,
 } from '../nucleo/contrato';
 import { fontesUsadas, type FonteDoApp } from '../nucleo/fontes';
@@ -26,6 +26,8 @@ export type Escolha = 'projeto' | 'elementos' | 'imagem' | 'fonte' | 'pasta' | '
 export interface Dependencias {
   dados: string;
   documentos: string;
+  /** As configurações são de outro processo: lê, e não grava. */
+  somenteLer?: boolean;
   /** Estilo que acompanha o .qmd exportado. */
   estilo?: string;
   /** r/ajudantes.R, que vai dentro do .qmd quando o documento tem itens. */
@@ -73,7 +75,7 @@ function assinaturas(p: Projeto, limitePadrao: number) {
 }
 
 export async function criarDisco(d: Dependencias) {
-  const { configuracoes, obter, recente, definirR, terminar: terminarConfiguracoes } = await criarConfiguracoes(d.dados, d.documentos, () => d.escolher('pasta'));
+  const { configuracoes, obter, recente, definirR, terminar: terminarConfiguracoes } = await criarConfiguracoes(d.dados, d.documentos, () => d.escolher('pasta'), d.somenteLer);
   const { elemento, listar: listarElementos } = criarElementos(d, obter);
   /** Pastas de onde a janela pode mostrar imagens. */
   const visiveis = new Set<string>();
@@ -142,6 +144,17 @@ export async function criarDisco(d: Dependencias) {
   }
 
   // ----- Último teste -----
+  /** Até a versão 0.5.0, o desenho com uma foto dentro era gravado em SVG, e a janela leva meio segundo para pintar cada um. */
+  const temFoto = async (pasta: string, figura: string) => {
+    try { return figura.endsWith('.svg') && (await readFile(await caminhoSeguro(pasta, '.rdarter/figuras/' + figura))).includes('<image'); } catch { return false; }
+  };
+  /** Marca no endereço os desenhos que vale a pena refazer. A janela não lê arquivos do projeto, só os mostra. */
+  async function marcarPesados(pasta: string, resultados: Resultados): Promise<Resultados> {
+    return Object.fromEntries(await Promise.all(Object.entries(resultados).map(async ([id, r]) => {
+      const graficos = await Promise.all(r.graficos.map(async g => await temFoto(pasta, basename(new URL(g).pathname)) ? g + MARCA_DE_PESADO : g));
+      return [id, graficos.some((g, i) => g !== r.graficos[i]) ? { ...r, graficos } : r] as const;
+    })));
+  }
   /** Só os resultados que ainda valem para o código do projeto. */
   async function lerResultados(pasta: string, projeto: Projeto): Promise<Resultados> {
     try {
@@ -215,7 +228,7 @@ export async function criarDisco(d: Dependencias) {
     visiveis.add(pasta);
     // Perder a lista de recentes não pode impedir a abertura.
     await recente(pasta).catch(() => {});
-    const resultados = podeRodar ? await lerResultados(pasta, lido.projeto) : {};
+    const resultados = podeRodar ? await marcarPesados(pasta, await lerResultados(pasta, lido.projeto)) : {};
     return { situacao: 'aberto', aberto: { pasta, projeto: lido.projeto, resultados, semRodar: !podeRodar, avisos: lido.avisos, marca } };
   }
   async function guardarOriginal(pasta: string, dados: Buffer) {
@@ -530,6 +543,7 @@ export async function criarDisco(d: Dependencias) {
       if (!arquivo) throw new Falha('Nenhum arquivo escolhido.', 'cancelado');
       return emFila(() => abrirArquivo(arquivo, 'perguntar', true));
     }),
+    marca: pasta => responder(async () => { await exigir(pasta, false); return impressaoDigital(await readFile(await caminhoSeguro(pasta, 'projeto.json'))); }),
     abrirArquivo: (arquivo, escolha) => responder(() => emFila(() => abrirArquivo(arquivo, escolha))),
     criar: p => responder(() => criar(p)),
     salvar: (...args) => responder(() => emFila(() => salvar(...args))),
@@ -546,7 +560,7 @@ export async function criarDisco(d: Dependencias) {
   };
   const modelo = criarPaginas({ dados: d.dados, exigir: pasta => exigir(pasta, false), limpar: d.limpar, lixeira: d.lixeira });
   return {
-    projeto, elemento, modelo, configuracoes, sugerirDestino, escolherPasta, resolverDestino, exportarQmd, obter, definirR, exigir, garantirFiguras, listarElementos, lerResultados, guardarResultados, destinoPdf, registrarPdf,
+    projeto, elemento, modelo, configuracoes, sugerirDestino, escolherPasta, resolverDestino, exportarQmd, obter, definirR, exigir, emPastaConfiavel, garantirFiguras, listarElementos, lerResultados, guardarResultados, destinoPdf, registrarPdf,
     servir: (endereco: string) => servirImagem(endereco, visiveis),
     exportado: (arquivo: string) => exportados.has(arquivo),
     /** Onde a tela Criar elemento, em Função em R roda a função, fora de qualquer documento. */

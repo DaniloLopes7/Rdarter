@@ -1,10 +1,12 @@
 import { createElement } from 'react';
-import { acharBloco, novoBloco, novoId, soLivre, textoDoHtml, todosOsBlocos } from '../../nucleo/blocos';
+import { acharBloco, novoBloco, novoId, soLivre, textoDoHtml, todosOsBlocos, usoDoElemento } from '../../nucleo/blocos';
 import { camposDoCodigo, elementoPreenchido, nomeDeVariavel } from '../../nucleo/codigo-com-campos';
-import { blocoParaElemento, copiaDoElemento, mesmaCopia, rotuloDoCampo } from '../../nucleo/elemento';
+import { atualizarUso, blocoParaElemento, elementoParaBloco, mesmaCopia, rotuloDoCampo, temCodigo } from '../../nucleo/elemento';
 import { arredondar, dimensoes, lugarParaNovo, tamanhoInicial } from '../../nucleo/livre';
-import { adicionarSecao, duplicarBloco, excluirSecao, inserirBloco, juntarComAnterior, moverBloco, paraFluxo, paraLivre, quebrarPagina, removerBlocos } from '../../nucleo/secoes';
-import type { Bloco, BlocoItem, Elemento, ModoDePagina, Projeto, Secao } from '../../nucleo/tipos';
+import { PECAS } from '../../nucleo/pecas';
+import { inserirPeca, mudarQuadro, QUADRO_VAZIO } from '../../nucleo/quadro';
+import { adicionarSecao, duplicarBloco, excluirSecao, inserirBloco, juntarComAnterior, moverBloco, paraFluxo, paraLivre, quebrarPagina, removerBlocos, trocarBloco } from '../../nucleo/secoes';
+import type { Bloco, BlocoCodigo, BlocoItem, Elemento, ElementoHtml, ModoDePagina, Projeto, Secao } from '../../nucleo/tipos';
 import { medirPaginaEmFluxo } from '../livre/medir';
 import { acharElemento, excluirElemento, importarElementos, lerArquivos, salvarElemento, usarBiblioteca } from './biblioteca';
 import { CodigoParaConferir } from '../elementos/CodigoParaConferir';
@@ -15,7 +17,8 @@ import { desfazer, idsUsados, mudarDocumento, usarDocumento } from './documento'
 import { avisar, perguntar, selecionar, usarInterface, type EstadoDaInterface } from './interface';
 import { medidasDosLivres } from './medidas';
 import { irPara, rolarAte } from './navegacao';
-import { RASCUNHO_VAZIO, porRascunho, rascunhoDe, salvarRascunho } from './rascunho';
+import { previaDoExperimento } from './previas';
+import { RASCUNHO_VAZIO, porRascunho, rascunhoDe, salvarRascunho, usarRascunho } from './rascunho';
 
 const projetoAtual = () => usarDocumento.getState().projeto;
 /** Id novo, que nunca existiu nesta sessão. Serve para bloco, página e grupo. */
@@ -202,6 +205,13 @@ export function inserirElemento(e: Elemento, destino?: Destino) {
     aoConfirmar: por,
   });
 }
+/** Abre Criar elemento já com a peça Código R no quadro. */
+/** Põe o código em uma caixa da biblioteca. O código e as opções dele ficam como estão. */
+export const porCaixa = (id: string, e: ElementoHtml) => mudarDocumento(p => trocarBloco(p, id, b => b.tipo === 'codigo' ? { ...b, aparencia: undefined, caixa: (elementoParaBloco(e, id) as BlocoCodigo).caixa } : b));
+export function novaCaixaDeCodigo(codigo: string) {
+  const { desenho } = inserirPeca(QUADRO_VAZIO, PECAS.find(p => p.classe === 'codigo-r')!, { x: 24, y: 24 });
+  irPara('criar-elemento', { depois: () => porRascunho({ ...RASCUNHO_VAZIO, rotulo: 'Caixa de código', ...mudarQuadro(desenho, { altura: 120 }) }, { voltarPara: 'montar', sujo: true, codigo }) });
+}
 /** Leva ao documento aberto e insere. */
 export function usarElemento(e: Elemento) {
   if (!projetoAtual()) return avisar('Abra um documento para inserir o elemento', 'Ver projetos', () => irPara('projetos'));
@@ -209,13 +219,13 @@ export function usarElemento(e: Elemento) {
 }
 export function excluirDaBiblioteca(nome: string) {
   const p = projetoAtual();
-  excluirElemento(nome, !!p?.secoes.some(s => s.blocos.some(b => (b.tipo === 'elemento' || b.tipo === 'item') && b.modelo === nome)));
+  excluirElemento(nome, !!p?.secoes.some(s => s.blocos.some(b => (b.tipo === 'item' ? b.modelo : usoDoElemento(b)?.modelo) === nome)));
 }
 /** Sem arquivos, abre a escolha do sistema; com eles, importa os que a pessoa soltou na janela. */
 export const importar = async (soltos?: Iterable<File>) => importarElementos(verElementos, soltos && await lerArquivos(soltos));
 
 export async function salvarElementoEmEdicao(inserirDepois = false) {
-  const e = await salvarRascunho();
+  const e = await salvarRascunho(await previaDoExperimento());
   if (!e || e.tipo === 'bloco') return;
   if (e.tipo === 'funcao') {
     if (inserirDepois) return usarElemento(e);
@@ -226,11 +236,12 @@ export async function salvarElementoEmEdicao(inserirDepois = false) {
   }
   // Cada uso guarda uma cópia: só o documento aberto acompanha a mudança (decisão 5 da seção 19.2).
   mudarDocumento(p => {
-    const usa = (b: Bloco) => b.tipo === 'elemento' && b.modelo === e.nome && !(b.copia && mesmaCopia(e, b.copia));
+    const usa = (b: Bloco) => { const uso = usoDoElemento(b); return uso?.modelo === e.nome && !(uso.copia && mesmaCopia(e, uso.copia)) && !(b.tipo === 'codigo' && !temCodigo(e.html)); };
     if (!p.secoes.some(s => s.blocos.some(usa))) return p;
-    const copia = copiaDoElemento(e);
-    return { ...p, secoes: p.secoes.map(s => s.blocos.some(usa) ? { ...s, blocos: s.blocos.map(b => usa(b) ? { ...b, copia } as Bloco : b) } : s) };
+    return { ...p, secoes: p.secoes.map(s => s.blocos.some(usa) ? { ...s, blocos: s.blocos.map(b => usa(b) ? atualizarUso(b, e) : b) } : s) };
   });
+  const { codigo } = usarRascunho.getState(), p = projetoAtual();
+  if (inserirDepois && codigo && temCodigo(e.html) && p && acharBloco(p, codigo)) return irPara('montar', { depois: () => { porCaixa(codigo, e); selecionar([codigo]); rolarAte(`bloco-${codigo}`); } });
   if (inserirDepois) return usarElemento(e);
   avisar('Elemento salvo em Meus elementos', 'Inserir no documento', () => usarElemento(e));
 }

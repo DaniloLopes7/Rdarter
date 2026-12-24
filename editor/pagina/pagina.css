@@ -1,5 +1,8 @@
 /* Página em fluxo. Medidas do protótipo. */
 .rd-papel { position: relative; display: flex; flex-wrap: wrap; align-content: flex-start; gap: var(--esp-16) var(--esp-12); max-width: var(--largura-folha); min-height: 800px; margin: 0 auto; padding: 44px 44px 72px; border-radius: var(--raio-cartao); background: var(--superficie); box-shadow: var(--sombra-papel); }
+.rd-parte-da-folha { flex: 0 0 100%; min-width: 0; display: flex; flex-wrap: wrap; align-content: flex-start; gap: inherit; }
+/* Guarda o lugar de uma página longe da parte visível. */
+.rd-folha-a-esperar { margin: 0 auto; border-radius: var(--raio-cartao); background: var(--superficie); box-shadow: var(--sombra-papel); }
 .rd-papel__pe { position: absolute; left: 0; right: 0; bottom: 26px; text-align: center; font: 14px var(--font-documento); color: var(--tinta-rodape); pointer-events: none; }
 
 .rd-bloco { position: relative; z-index: 1; flex: 0 0 100%; min-width: 0; border-radius: var(--raio-bloco); outline: 0; }

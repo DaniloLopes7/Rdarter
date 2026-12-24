@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { usarResultados } from '../../editor/estado/resultados';
+import { semAlterados, usarResultados } from '../../editor/estado/resultados';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -9,7 +9,7 @@ import { usarInterface } from '../../editor/estado/interface';
 import { abrirProjeto } from '../../editor/estado/navegacao';
 import { limparBloco } from '../../editor/folhas/documento-em-sombra';
 import { mudarPapel } from '../../editor/previa/PainelDaPagina';
-import { ESPERA_DA_PREVIA, semAlterados, usarPdfDaPrevia } from '../../editor/previa/usarPdfDaPrevia';
+import { ESPERA_DA_PREVIA, usarPdfDaPrevia } from '../../editor/previa/usarPdfDaPrevia';
 import { textoDosCortes, textoDosErros } from '../../editor/telas/Previa';
 import type { Bloco } from '../../nucleo/tipos';
 import { intitular, PAINEL, passar, preparar, projeto } from './base';

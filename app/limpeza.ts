@@ -17,6 +17,7 @@ export async function prepararProjeto(entrada: Projeto, elementos: () => Promise
   const biblioteca = blocos.some(b => b.tipo === 'elemento' && !b.copia) ? await elementos() : [];
   for (const b of blocos) {
     if (b.tipo === 'texto') trechos.push(b);
+    if (b.tipo === 'codigo' && b.caixa) trechos.push(b.caixa.copia);
     if (b.tipo !== 'elemento') continue;
     if (!b.copia) {
       const e = biblioteca.find(x => x.nome === b.modelo);

@@ -2,6 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, protocol, sessi
 import { join } from 'node:path';
 import { criarVerificador, programas } from './ambiente';
 import { canais, eventos, type Canal, type Servicos } from './canais';
+import { conexao, pastaDeDados } from './conexao';
 import { criarControle } from './controle';
 import { foraDoPacote } from './disco';
 import { criarFechamento } from './fechamento';
@@ -66,8 +67,10 @@ export async function abrirApp() {
     abrir: arquivo => shell.openPath(arquivo), mostrar: arquivo => shell.showItemInFolder(arquivo),
     conhecido: disco.exportado, pastaCurta: curta,
   });
+  const { RDARTER_DADOS: _, ...semDados } = process.env;
+  const ligacao = conexao({ plataforma: process.platform, instalado: app.isPackaged, executavel: process.execPath, appimage: process.env.APPIMAGE, raiz, dados: app.getPath('userData'), padrao: pastaDeDados(semDados) });
   const servicos: Servicos = {
-    elemento: disco.elemento, modelo: disco.modelo, configuracoes: { ...disco.configuracoes, salvar: async c => { const r = await disco.configuracoes.salvar(c); if (r.ok) aplicarTema(); return r; } }, r: controle.r, ambiente: controle.ambiente, pdf,
+    elemento: disco.elemento, modelo: disco.modelo, configuracoes: { ...disco.configuracoes, salvar: async c => { const r = await disco.configuracoes.salvar(c); if (r.ok) aplicarTema(); return r; }, conexao: async () => ligacao }, r: controle.r, ambiente: controle.ambiente, pdf,
     projeto: { ...disco.projeto, excluir: async pasta => { await controle.largar(pasta); return disco.projeto.excluir(pasta); } },
   };
 
@@ -125,7 +128,7 @@ export async function abrirApp() {
   });
   app.on('second-instance', () => { if (nova.isDestroyed()) return; if (nova.isMinimized()) nova.restore(); nova.show(); nova.focus(); });
 
-  const semResposta = new Set<Canal>(['r:situacao', 'ambiente:verificar', 'configuracoes:ler']);
+  const semResposta = new Set<Canal>(['r:situacao', 'ambiente:verificar', 'configuracoes:ler', 'configuracoes:conexao']);
   for (const canal of canais) {
     ipcMain.handle(canal, async (e, ...args: unknown[]) => {
       if (nova.isDestroyed() || !origemPermitida(e.senderFrame, nova.webContents.mainFrame, nova.webContents.getURL())

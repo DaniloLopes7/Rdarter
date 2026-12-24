@@ -33,6 +33,18 @@
 .rd-caixa--livre > .rd-grafico > img { height: 100%; object-fit: contain; }
 .rd-nota { margin: 0; padding: 9px 14px 0; font: 400 13px/20px var(--font-interface); color: var(--tinta-suave); text-align: left; }
 
+/* Amostra do código em uma caixa de Criar elemento: a cor e a letra são as da caixa, como no PDF. */
+.rd-codigo-na-caixa > .rd-codigo { padding: 0; background: none; color: inherit; font-size: inherit; line-height: 1.55; overflow: hidden; }
+.rd-codigo-na-caixa .rd-codigo__linha { min-height: 0; white-space: pre-wrap; }
+.rd-codigo-na-caixa .rd-codigo__linha > span:first-child { display: none; }
+.rd-codigo-na-caixa .rd-codigo__linha > span:last-child { min-height: 1lh; padding-right: 0; }
+.rd-codigo-na-caixa .rd-codigo :is(.n, .t, .a, .c) { color: inherit; }
+/* Em edição, só o código fica na placa clara: o resultado já aparece com as cores da caixa. */
+.rd-na-caixa .rd-resultado { padding: 10px 0 0; color: inherit; font-size: inherit; line-height: 1.55; opacity: .85; }
+.rd-na-caixa .rd-grafico { margin-top: var(--esp-8); }
+.rd-na-caixa .rd-grafico > img { border-radius: 10px; }
+.rd-na-caixa .rd-nota { padding: 9px 0 0; color: inherit; opacity: .85; }
+
 /* Tabela */
 .rd-tabela { position: relative; }
 .rd-tabela__linha { display: grid; padding: 8px 0; border-bottom: 1px solid var(--linha-da-tabela); }

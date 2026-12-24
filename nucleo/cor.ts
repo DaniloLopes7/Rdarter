@@ -1,5 +1,5 @@
 import type { NomeDeTema, Projeto } from './tipos';
-import { todosOsBlocos } from './blocos';
+import { todosOsBlocos, usoDoElemento } from './blocos';
 export type Hsva = { h: number; s: number; v: number; a: number };
 export type Gradiente = {
   tipo: 'linear' | 'radial' | 'conico';
@@ -258,7 +258,7 @@ export const leitura = (razao: number) =>
 export function coresUsadas(p: Projeto) {
   const cores = new Set<string>();
   for (const b of todosOsBlocos(p)) {
-    for (const valor of [b.estilo?.fundo, b.estilo?.cor, b.tipo === 'elemento' ? b.copia?.css : null]) {
+    for (const valor of [b.estilo?.fundo, b.estilo?.cor, usoDoElemento(b)?.copia?.css]) {
       for (const t of valor?.match(/#[\da-f]{3,8}\b|(?:rgb|hsl)a?\([^)]+\)/gi) ?? []) {
         const c = lerCor(t);
         if (c) cores.add(corParaHex(c));

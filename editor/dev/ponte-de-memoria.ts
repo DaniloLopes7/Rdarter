@@ -64,7 +64,7 @@ export function criarPonteDeMemoria({ demora = 40, etapaDoPdf = 700 }: OpcoesDaP
   let elementos: Elemento[] = copiar(ELEMENTOS_DO_APP);
   let configuracoes: Configuracoes = {
     versao: 2, r: { caminho: null, idioma: 'pt_BR' }, execucao: { testarEnquantoEscrevo: true, esperaSegundos: 1.5, tempoLimitePadrao: 10 },
-    seguranca: { avisarProjetoDesconhecido: true, pastasConfiaveis: [] }, pastas: { projetos: '/home/ana/Documentos/RDarter', elementos: '/home/ana/Documentos/RDarter/elementos' }, recentes: [],
+    seguranca: { avisarProjetoDesconhecido: true, pastasConfiaveis: ['/home/ana/Documentos/RDarter'] }, pastas: { projetos: '/home/ana/Documentos/RDarter', elementos: '/home/ana/Documentos/RDarter/elementos' }, recentes: [],
   };
   const resultados = criarEmissor<EventoDeResultado>(), situacoes = criarEmissor<SituacaoDoR>(), pdfs = criarEmissor<EventoDoPdf>(), instalacoes = criarEmissor<EventoDeInstalacao>(), fechamentos = criarEmissor<() => void>();
   const situacao = (): SituacaoDoR => temR ? { estado: 'pronto', versao: '4.5.2' } : { estado: 'ausente' };
@@ -95,6 +95,7 @@ export function criarPonteDeMemoria({ demora = 40, etapaDoPdf = 700 }: OpcoesDaP
     projeto: {
       listar: async () => ok([...discos].map(([pasta, g]) => resumir(pasta, g))),
       abrir: async pasta => abrir(pasta, 'perguntar'),
+      marca: async pasta => { const g = discos.get(pasta); return g ? ok(g.marca) : falha('Este projeto não está mais na pasta.'); },
       escolherArquivo: async () => arquivoEscolhido ? abrir(arquivoEscolhido, 'perguntar') : falha('Nenhum arquivo escolhido.', 'cancelado'),
       abrirArquivo: async (arquivo, escolha) => abrir(arquivo.replace(/\/projeto\.json$/, ''), escolha),
       criar: async projeto => {
@@ -237,6 +238,7 @@ export function criarPonteDeMemoria({ demora = 40, etapaDoPdf = 700 }: OpcoesDaP
         return ok(copiar(configuracoes));
       },
       escolherPasta: async qual => { configuracoes = { ...configuracoes, pastas: { ...configuracoes.pastas, [qual]: `/home/ana/Documentos/Outra pasta/${qual}` } }; return ok(copiar(configuracoes)); },
+      conexao: async () => ({ comando: '/opt/RDarter/rdarter', argumentos: ['/opt/RDarter/resources/app.asar/dist/agentes/servidor.cjs'], ambiente: { ELECTRON_RUN_AS_NODE: '1' }, windows: false }),
     },
     aoFechar: fechamentos.ouvir,
     fingir: {

@@ -9,18 +9,30 @@ const { getState: ler, setState: por } = usarBiblioteca;
 
 export const acharElemento = (nome: string) => ler().elementos.find(e => e.nome === nome);
 
-export async function carregarBiblioteca() {
-  const r = await pedir(ponte().elemento.listar());
-  if (r.ok) por({ elementos: r.valor, carregada: true });
-  else avisar(r.mensagem, 'Fechar');
+/** Fora da lista, mas ainda no disco até o prazo do Desfazer passar. */
+const saindo = new Set<string>();
+
+/** `quieto`: ninguém pediu a leitura. Uma falha não vira aviso, e uma lista igual não redesenha a tela. */
+export async function carregarBiblioteca({ quieto = false } = {}) {
+  const antes = ler().elementos, r = await pedir(ponte().elemento.listar());
+  if (!r.ok) { if (!quieto) avisar(r.mensagem, 'Fechar'); return; }
+  const elementos = r.valor.filter(e => !saindo.has(e.nome));
+  // A pessoa salvou ou excluiu durante a leitura: esta lista já está velha.
+  if (quieto && (ler().elementos !== antes || JSON.stringify(elementos) === JSON.stringify(antes))) return;
+  por({ elementos, carregada: true });
 }
-const trocar = (lista: readonly Elemento[], e: Elemento) => lista.some(x => x.nome === e.nome) ? lista.map(x => x.nome === e.nome ? e : x) : [...lista, e];
+function trocar(lista: readonly Elemento[], e: Elemento): readonly Elemento[] {
+  saindo.delete(e.nome);
+  return lista.some(x => x.nome === e.nome) ? lista.map(x => x.nome === e.nome ? e : x) : [...lista, e];
+}
+
+export const trocarNaBiblioteca = (e: Elemento) => por(s => ({ elementos: trocar(s.elementos, e) }));
 
 /** Grava e põe na lista. Devolve o elemento como ficou no disco, ou `null` se falhou. */
 export async function salvarElemento(e: Elemento): Promise<Elemento | null> {
   const r = await pedir(ponte().elemento.salvar(e));
   if (!r.ok) { avisar(r.mensagem, 'Fechar'); return null; }
-  por(s => ({ elementos: trocar(s.elementos, r.valor) }));
+  trocarNaBiblioteca(r.valor);
   return r.valor;
 }
 
@@ -28,12 +40,14 @@ export async function salvarElemento(e: Elemento): Promise<Elemento | null> {
 export function excluirElemento(nome: string, emUso: boolean) {
   const lugar = ler().elementos.findIndex(e => e.nome === nome), e = ler().elementos[lugar];
   if (!e) return;
+  saindo.add(nome);
   por(s => ({ elementos: s.elementos.filter(x => x !== e) }));
-  const devolver = () => por(s => s.elementos.some(x => x.nome === nome) ? s : { elementos: [...s.elementos.slice(0, lugar), e, ...s.elementos.slice(lugar)] });
+  const devolver = () => { saindo.delete(nome); por(s => s.elementos.some(x => x.nome === nome) ? s : { elementos: [...s.elementos.slice(0, lugar), e, ...s.elementos.slice(lugar)] }); };
   avisar(`“${e.rotulo}” excluído${emUso ? '. O documento manteve as cópias' : ''}`, 'Desfazer', devolver, async () => {
     // Um elemento novo com o mesmo nome pode ter tomado o lugar durante o prazo.
-    if (acharElemento(nome)) return;
+    if (acharElemento(nome)) { saindo.delete(nome); return; }
     const r = await pedir(ponte().elemento.excluir(nome));
+    saindo.delete(nome);
     if (!r.ok) { devolver(); avisarSozinho(r.mensagem, 'Fechar'); }
   });
 }

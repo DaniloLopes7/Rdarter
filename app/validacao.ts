@@ -33,7 +33,7 @@ const blocoDeItem:Teste = v => objeto(v) && v.tipo === 'item' && projeto({format
 const destino:Teste = v => objeto(v) && caminho(v.pasta) && texto(v.nome) && !!v.nome.trim() && v.nome.length <= 200
   && escolha(...TIPOS_DE_ARQUIVO)(v.tipo) && opcional(escolha(true,false))(v.substituir);
 const regras:Record<Canal,Teste[]> = {
-  'projeto:listar':[], 'projeto:abrir':[caminho], 'projeto:escolherArquivo':[],
+  'projeto:listar':[], 'projeto:abrir':[caminho], 'projeto:marca':[caminho], 'projeto:escolherArquivo':[],
   'projeto:abrirArquivo':[caminho,escolha('perguntar','confiar','sem-rodar')],
   'projeto:criar':[projeto], 'projeto:salvar':[caminho,projeto,texto,opcional(escolha(true,false))],
   'projeto:duplicar':[caminho], 'projeto:excluir':[caminho],
@@ -47,7 +47,7 @@ const regras:Record<Canal,Teste[]> = {
   'pdf:cancelar':[], 'pdf:abrir':[caminho], 'pdf:mostrarNaPasta':[caminho],
   'ambiente:verificar':[], 'ambiente:instalar':[escolha('r','pacotes')], 'ambiente:escolherR':[],
   'configuracoes:ler':[], 'configuracoes:salvar':[validarConfiguracoes],
-  'configuracoes:escolherPasta':[escolha('projetos','elementos')], 'janela:pronto':[],
+  'configuracoes:escolherPasta':[escolha('projetos','elementos')], 'configuracoes:conexao':[], 'janela:pronto':[],
 };
 export function validar(canal:Canal, args:unknown[]) {
   const testes = regras[canal];

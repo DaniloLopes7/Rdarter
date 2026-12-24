@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, type CSSProperties } from 'react';
 import { temRodape } from '../../nucleo/geometria';
 import type { ModoDePagina } from '../../nucleo/tipos';
 import { Alternador } from '../comum/Alternador';
@@ -9,6 +9,8 @@ import { salvarPaginaComoModelo } from '../estado/modelos-de-pagina';
 import { abrirSeletor, alternarGrade, mudarZoomDaFolha, usarInterface } from '../estado/interface';
 
 const MODOS = [{ valor: 'fluxo', rotulo: 'Em fluxo' }, { valor: 'livre', rotulo: 'Livre' }] as const satisfies readonly { valor: ModoDePagina; rotulo: string }[];
+
+export const margemDaBarra = (indice: number): CSSProperties => ({ maxWidth: 'var(--largura-folha)', margin: `${indice ? '34px' : '0'} auto 12px` });
 
 /** Fica acima de cada folha e vale só para ela. */
 export const BarraDaPagina = memo(function BarraDaPagina({ secao, indice, modo, rodape }: { secao: string; indice: number; modo: ModoDePagina; rodape: boolean }) {
@@ -23,7 +25,7 @@ export const BarraDaPagina = memo(function BarraDaPagina({ secao, indice, modo, 
     secoes: p.secoes.map(s => s.id === secao ? { ...s, rodape: !rodape } : s),
   }));
   return (
-    <div className="rd-barra-pagina" id={`pagina-${secao}`} style={{ maxWidth: 'var(--largura-folha)', margin: `${indice ? '34px' : '0'} auto 12px` }}>
+    <div className="rd-barra-pagina" id={`pagina-${secao}`} style={margemDaBarra(indice)}>
       <h2>Página {indice + 1}</h2>
       <Alternador<ModoDePagina> pequeno rotulo="Modo da página" valor={modo} opcoes={MODOS} aoMudar={m => m === 'livre' ? passarParaLivre(secao) : passarParaFluxo(secao)} />
       <div className="rd-barra-pagina__acoes">

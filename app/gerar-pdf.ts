@@ -9,7 +9,7 @@ import { limparPartes, montarItens } from '../nucleo/item';
 import { fontesUsadas, type FonteDoApp } from '../nucleo/fontes';
 import { projetoParaQmd, projetoParaHtml, paginaCss } from '../nucleo/json-para-qmd';
 import { telaCss } from '../nucleo/pagina-css';
-import { acertarWord, arvoreParaWord, type Figura } from './para-word';
+import { acertarWord, arvoreParaWord, marcarFiguras, type Folha } from './para-word';
 import { formatoDaFonte } from './fonte';
 import { executar } from './processos';
 import { dimensoes } from '../nucleo/geometria';
@@ -26,7 +26,7 @@ interface Dependencias {
   limpar: Limpar;
   imprimir(html: string, sinal: AbortSignal): Promise<Buffer>;
   /** Uma imagem por página do PDF. */
-  desenhar?(pdf: Buffer, opcoes: { dpi: number; aparar?: boolean }, sinal: AbortSignal): Promise<{ png: Buffer; larguraMm: number; alturaMm: number }[]>;
+  desenhar?(pdf: Buffer, opcoes: { dpi: number; aparar?: boolean; so?: (total: number) => number[] }, sinal: AbortSignal): Promise<{ png: Buffer; larguraMm: number; alturaMm: number; folhaMm: number }[]>;
   tempoLimite(): Promise<number>;
   destinoPdf(pasta: string, projeto: Projeto): Promise<string>;
   /** Caminho sem a extensão, já conferido, para o lugar que a pessoa escolheu. */
@@ -126,25 +126,25 @@ export function criarPdf(d: Dependencias) {
   let geracao: AbortController | undefined;
   let visualizacao: AbortController | undefined;
 
-  /** Páginas livres e elementos do documento, cada um em um PNG dentro de `lugar`. */
+  /** Páginas livres e elementos do documento, em PNG dentro de `lugar`. Um elemento mais alto que a folha vira uma fatia por folha. */
   async function figurasDoWord(projeto: Projeto, corpo: string, pasta: string, lugar: string, sinal: AbortSignal) {
-    const fazer = async (nome: string, extra: string, aparar: boolean): Promise<Figura[]> => {
-      const pdf = await d.imprimir(await pagina(d.raiz, pasta, projeto, corpo, { extra }), sinal);
+    const fazer = async (nome: string, conteudo: string, extra: string, aparar: boolean): Promise<Folha[]> => {
+      const pdf = await d.imprimir(await pagina(d.raiz, pasta, projeto, conteudo, { extra }), sinal);
       const paginas = await d.desenhar!(pdf, { dpi: 200, aparar }, sinal);
       return Promise.all(paginas.map(async (f, i) => {
         const arquivo = join(lugar, `${nome}-${i + 1}.png`);
         await gravar(arquivo, f.png, sinal);
-        return { arquivo, larguraMm: f.larguraMm, alturaMm: f.alturaMm };
+        return { arquivo, larguraMm: f.larguraMm, alturaMm: f.alturaMm, folhaMm: f.folhaMm };
       }));
     };
-    const livres = projeto.secoes.some(s => s.modo === 'livre') ? await fazer('pagina', '.pagina.fluxo { display: none; }', false) : [];
-    // Figuras das páginas em fluxo: cada elemento, e cada desenho ou caixa de um item.
-    const quantas = corpo.split(/(?=<div[^>]*\bclass="pagina )/).filter(t => /^<div[^>]*\bclass="pagina fluxo/.test(t)).join('').match(/\bclass="(?:bloco elemento|figura|desenho figura)[" ]/g)?.length ?? 0;
-    const { margemLateral: l } = projeto.pagina, { largura, altura } = dimensoes(projeto.pagina);
-    const elementos = quantas ? await fazer('elemento', `@page { size: ${largura - 2 * l}mm ${altura}mm; margin: 0; background: none; @bottom-left { content: none } @bottom-right { content: none } @top-left { content: none } @top-right { content: none } }
-.pagina.livre, .pagina.fluxo .bloco:not(.elemento, .item), .bloco.item > :not(.figura) { display: none; } .pagina.fluxo { page: auto; } .pagina + .pagina { break-before: auto; } .linha { display: block; margin: 0; }
-.bloco.elemento, .bloco.item > .figura { break-after: page; margin: 0; } .bloco.item { margin: 0; padding: 0 !important; border: 0 !important; background: none !important; } .linha > .bloco:is(.elemento, .item) { width: 50%; }`, true) : [];
-    return { livres, elementos: elementos.slice(0, quantas) };
+    const livres = projeto.secoes.some(s => s.modo === 'livre') ? await fazer('pagina', corpo, '.pagina.fluxo { display: none; }', false) : [];
+    const { margemLateral: l, margemVertical: v } = projeto.pagina, { largura, altura } = dimensoes(projeto.pagina);
+    const marcado = marcarFiguras(corpo, largura - 2 * l, altura - 2 * v);
+    const elementos = marcado.quantas ? await fazer('elemento', marcado.corpo, `${marcado.css}
+@page { margin: 0; background: none; @bottom-left { content: none } @bottom-right { content: none } @top-left { content: none } @top-right { content: none } }
+.pagina.livre, .pagina.fluxo .bloco:not(.elemento, .com-caixa, .item), .bloco.item > :not(.figura) { display: none; } .pagina.fluxo { page: auto; } .pagina + .pagina { break-before: auto; } .linha { display: block; margin: 0; }
+.bloco:is(.elemento, .com-caixa), .bloco.item > .figura { break-after: page; margin: 0; } .bloco.item { margin: 0; padding: 0 !important; border: 0 !important; background: none !important; } .linha > .bloco:is(.elemento, .com-caixa, .item) { width: 50%; }`, true) : [];
+    return { livres, elementos: marcado.juntar(elementos) };
   }
 
   /** `saida`: caminho completo. Sem ele, o lugar de sempre. */
@@ -259,7 +259,7 @@ export function criarPdf(d: Dependencias) {
 
   async function conferir(arquivo: string) {
     if (!prontos.has(arquivo) && !d.conhecido?.(arquivo)) throw new Falha('Este arquivo não foi gerado nesta sessão.');
-    if (!await access(arquivo).then(() => true, () => false)) throw new Falha('O arquivo não está mais na pasta. Gere de novo.');
+    if (!await access(arquivo).then(() => true, () => false)) throw new Falha('O arquivo não está mais na pasta. Exporte de novo.');
   }
 
   const ponte: Omit<PonteRDarter['pdf'], 'aoAvancar'> = {

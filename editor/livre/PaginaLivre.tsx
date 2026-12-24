@@ -14,7 +14,6 @@ import { Moldura } from './Moldura';
 import { Selecao } from './Selecao';
 import { usarGesto } from './gesto';
 import { laco } from './gestos';
-import { ligarAtalhosDaFolha } from './atalhos';
 import { abrirMenuNaFolha } from './menu';
 import './livre.css';
 
@@ -32,7 +31,6 @@ export const PaginaLivre = memo(function PaginaLivre({ secao, indice, total }: {
     o.observe(folha);
     return () => o.disconnect();
   }, [folha]);
-  useLayoutEffect(() => ligarAtalhosDaFolha(), []);
 
   const papel = useMemo(() => dimensoes(pagina), [pagina]), util = areaLivre(pagina, secao).altura, pxPorMm = largura / papel.largura;
   const emCamadas = useMemo(() => [...secao.blocos].sort((a, b) => (a.camada ?? 0) - (b.camada ?? 0)), [secao.blocos]);

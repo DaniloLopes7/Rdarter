@@ -49,7 +49,6 @@ function rastrear(e: Aperto, secao: string, fases: Fases) {
   if (!p || !achada) return;
   let folha = achada;
   const area = folha.closest('.rd-corpo'), largura = dimensoes(p.pagina).largura;
-  const folhas = fases.trocaDeFolha ? [...document.querySelectorAll<HTMLElement>('[data-folha]')] : [folha];
   let ultimo = { clientX: e.clientX, clientY: e.clientY, shiftKey: e.shiftKey, ctrlKey: false, metaKey: false, altKey: e.altKey }, quadro = 0, andou = false;
   const ler = () => {
     const r = folha.getBoundingClientRect(), mm = largura / r.width;
@@ -65,7 +64,8 @@ function rastrear(e: Aperto, secao: string, fases: Fases) {
       // Parado na borda, continua rolando; no fim da área, para de pedir quadros.
       if (area.scrollTop !== antes) quadro = requestAnimationFrame(passo);
     }
-    if (folhas.length > 1) folha = folhas.find(f => { const c = f.getBoundingClientRect(); return ultimo.clientX >= c.left && ultimo.clientX <= c.right && ultimo.clientY >= c.top && ultimo.clientY <= c.bottom; }) ?? folha;
+    // Procura a cada quadro: ao rolar com o bloco na mão, outras páginas entram na tela.
+    if (fases.trocaDeFolha) folha = [...document.querySelectorAll<HTMLElement>('[data-folha]')].find(f => { const c = f.getBoundingClientRect(); return ultimo.clientX >= c.left && ultimo.clientX <= c.right && ultimo.clientY >= c.top && ultimo.clientY <= c.bottom; }) ?? folha;
     const n = ler();
     fases.mover({ x: n.x, y: n.y, dx: n.x - o.x, dy: n.y - o.y, x0: o.x, y0: o.y, tolerancia: CAPTURA * n.mm, shift: ultimo.shiftKey, ctrl: ultimo.ctrlKey || ultimo.metaKey, alt: ultimo.altKey, secao: folha.dataset['folha']! });
   };

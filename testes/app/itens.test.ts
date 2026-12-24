@@ -98,7 +98,7 @@ it('o HTML de um item é limpo na prévia e no arquivo final', async () => {
 it('no Word, texto e tabela do item continuam editáveis, e o desenho vira figura', () => {
   const div = (classe: string, ...blocos: unknown[]) => ({ t: 'Div', c: [['', classe.split(' '), []], blocos] }), para = (t: string) => ({ t: 'Para', c: [{ t: 'Str', c: t }] });
   const arvore = { blocks: [div('pagina fluxo', div('bloco item', div('desenho figura', para('svg')), div('escrito', para('Olá')), div('figura', para('caixa'))), div('bloco elemento', para('e')))] };
-  const texto = JSON.stringify(arvoreParaWord(arvore, projeto(item('f <- function() 1')), [], ['/1.png', '/2.png', '/3.png'].map(arquivo => ({ arquivo, larguraMm: 170, alturaMm: 50 }))));
+  const texto = JSON.stringify(arvoreParaWord(arvore, projeto(item('f <- function() 1')), [], ['/1.png', '/2.png', '/3.png'].map(arquivo => [{ arquivo, larguraMm: 170, alturaMm: 50 }])));
   expect(texto).toContain('Olá');
   expect(texto).not.toMatch(/"svg"|"caixa"/);
   expect(['/1.png', '/2.png', '/3.png'].map(a => texto.indexOf(a) > 0)).toEqual([true, true, true]);

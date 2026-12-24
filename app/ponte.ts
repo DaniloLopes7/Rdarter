@@ -12,7 +12,7 @@ function ouvir<T>(canal:string, receber:(valor:T)=>void) {
 }
 const ponte:PonteRDarter = {
   projeto:{
-    listar:chamar('projeto:listar'), abrir:chamar('projeto:abrir'), criar:chamar('projeto:criar'),
+    listar:chamar('projeto:listar'), abrir:chamar('projeto:abrir'), marca:chamar('projeto:marca'), criar:chamar('projeto:criar'),
     escolherArquivo:chamar('projeto:escolherArquivo'), abrirArquivo:chamar('projeto:abrirArquivo'),
     salvar:chamar('projeto:salvar'), duplicar:chamar('projeto:duplicar'), excluir:chamar('projeto:excluir'),
     importarImagem:chamar('projeto:importarImagem'), importarFonte:chamar('projeto:importarFonte'),
@@ -39,7 +39,7 @@ const ponte:PonteRDarter = {
   },
   configuracoes:{
     ler:chamar('configuracoes:ler'), salvar:chamar('configuracoes:salvar'),
-    escolherPasta:chamar('configuracoes:escolherPasta'),
+    escolherPasta:chamar('configuracoes:escolherPasta'), conexao:chamar('configuracoes:conexao'),
   },
   aoFechar:f=>ouvir(eventos.fechar,()=>f(()=>{ void ipcRenderer.invoke('janela:pronto'); })),
 };

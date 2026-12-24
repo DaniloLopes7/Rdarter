@@ -128,8 +128,8 @@ rodar_item <- function(codigo, ambiente, pasta, id, medida) {
     avisos[[length(avisos) + 1L]] <- list(linha = linha, mensagem = sprintf("A função fez %d desenhos, e só o último aparece. Para juntar, use par(mfrow = c(1, %d)).", length(paginas), length(paginas)))
   pronto <- paginas[length(paginas)]
   extensao <- "svg"
-  # Um vetor muito grande deixaria a página lenta.
-  if (file.size(pronto) > 2e6) {
+  # Um vetor muito grande deixaria a página lenta. Com uma foto dentro, o SVG tem filtros que a janela e o PDF levam meio segundo para pintar.
+  if (file.size(pronto) > 2e6 || any(grepl("<image", readLines(pronto, warn = FALSE), fixed = TRUE, useBytes = TRUE))) {
     pronto <- file.path(rascunho, "desenho.png")
     extensao <- "png"
     grDevices::png(pronto, width = medida[1], height = medida[2], units = "in", res = 300, pointsize = letra, bg = "transparent")

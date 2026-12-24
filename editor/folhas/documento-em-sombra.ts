@@ -1,3 +1,4 @@
+import { comUso, usoDoElemento } from '../../nucleo/blocos';
 import { enderecoDeArquivo } from '../../nucleo/contrato';
 import { escapar } from '../../nucleo/elemento';
 import { familiaCss } from '../../nucleo/fontes';
@@ -27,10 +28,11 @@ const ESTILO = `${estiloDoDocumento.replace(/(^|[\s}])body(?=\s*\{)/, '$1:host')
 const limpos = new WeakMap<Bloco, Bloco>();
 /** Texto e elemento de um projeto que veio de fora podem trazer HTML qualquer. */
 export function limparBloco(b: Bloco): Bloco {
-  if (b.tipo !== 'texto' && !(b.tipo === 'elemento' && b.copia)) return b;
+  const copia = usoDoElemento(b)?.copia;
+  if (b.tipo !== 'texto' && !copia) return b;
   const pronto = limpos.get(b);
   if (pronto) return pronto;
-  const limpo: Bloco = b.tipo === 'texto' ? { ...b, html: limparHtml(b.html) } : { ...b, copia: { ...b.copia!, html: limparHtml(b.copia!.html) } };
+  const limpo: Bloco = b.tipo === 'texto' ? { ...b, html: limparHtml(b.html) } : comUso(b, { copia: { ...copia!, html: limparHtml(copia!.html) } });
   limpos.set(b, limpo);
   return limpo;
 }
@@ -49,8 +51,10 @@ export function limparResultado(r: ResultadoDeBloco): ResultadoDeBloco {
 /** HTML das páginas pedidas, pela mesma função da Prévia. Bloco sem conserto não derruba a tela: a página fica em branco. */
 export function corpoDoDocumento({ projeto, resultados, elementos, pasta }: Documento, indices?: readonly number[]): string {
   const secoes = (indices ? indices.flatMap(i => projeto.secoes[i] ?? []) : projeto.secoes).map(s => ({ ...s, blocos: s.blocos.map(limparBloco) }));
+  // Só os destas páginas: a miniatura mostra uma, e o documento pode ter centenas.
+  const limpos = Object.fromEntries(secoes.flatMap(s => s.blocos.flatMap(b => Object.hasOwn(resultados, b.id) ? [[b.id, limparResultado(resultados[b.id]!)]] : [])));
   try {
-    return projetoParaHtml({ ...projeto, secoes }, Object.fromEntries(elementos.map(e => [e.nome, e])), Object.fromEntries(Object.entries(resultados).map(([id, r]) => [id, limparResultado(r)])), r => pasta ? enderecoDeArquivo(pasta, r) : r);
+    return projetoParaHtml({ ...projeto, secoes }, Object.fromEntries(elementos.map(e => [e.nome, e])), limpos, r => pasta ? enderecoDeArquivo(pasta, r) : r);
   } catch { return ''; }
 }
 

@@ -73,9 +73,35 @@ Os blocos rodam na ordem do documento, e as variáveis passam de um para o outro
 
 ## Elementos
 
-Elementos são peças prontas, como uma caixa de destaque. Use as que vêm com o app, crie outras com HTML e CSS ou importe arquivos.
+Elementos são peças prontas, como uma caixa de destaque. Use as que vêm com o app, crie outras arrastando, escreva HTML e CSS ou importe arquivos.
 
-Escreva `{{titulo}}` no HTML para criar um campo de texto, que muda a cada uso. O botão **Aa** ao lado do campo escolhe uma fonte só para ele. No painel do documento, o mesmo botão muda a fonte apenas naquele uso.
+### Criar arrastando
+
+1. Clique em **Criar elemento**. À esquerda ficam as peças: textos, tabela, indicador, gráfico de barras, progresso, aviso, linha do tempo, lista de verificação, assinatura, código R, formas e imagem.
+2. Arraste uma peça para a prévia, ou clique nela.
+3. Arraste a peça para mudar o lugar e puxe as alças para mudar o tamanho. As guias ajudam a alinhar. `Ctrl` solta das guias, e `Shift` mantém a linha reta.
+4. Com a peça escolhida, mude à direita o conteúdo, a posição, as cores e a letra.
+5. Clique em **Salvar elemento**.
+
+O elemento inteiro acompanha a largura do bloco no documento. Puxe a borda de baixo do quadro para mudar a altura.
+
+O código em HTML e CSS muda junto com o que você arrasta, e o contrário também vale. Para usar o mouse em um elemento antigo, abra-o e clique em **Posicionar livremente**.
+
+### Tabelas e dados
+
+Escolha a peça **Tabela** e preencha a grade à direita. Você pode colar direto do Excel ou do LibreOffice: a tabela cresce sozinha. Há opções para o cabeçalho, a linha de total e as linhas alternadas.
+
+No **Gráfico de barras**, escreva um item por linha, como `Janeiro | 120`. Em listas de verificação, `[x]` marca o que já foi feito.
+
+### Caixas para o código R
+
+A peça **Código R** é o lugar em que o código aparece. Desenhe em volta dela a caixa que quiser e salve. No documento, ela funciona como o bloco de código comum: tem **Executar**, e o resultado e os gráficos saem dentro da caixa.
+
+Para pôr em uma caixa um código que já existe, escolha **Minha caixa** no painel dele. Se você ainda não tem nenhuma, o app abre a tela de criação, e **Salvar e usar** volta com a caixa em volta do seu código.
+
+### Campos
+
+Cada texto de uma peça é um campo, que muda a cada uso. No HTML, escreva `{{titulo}}` para criar um. O botão **Aa** ao lado do campo escolhe uma fonte só para ele. No painel do documento, o mesmo botão muda a fonte apenas naquele uso.
 
 ### Itens feitos com R
 
@@ -106,10 +132,10 @@ Em um elemento de código, escreva `{{nome}}` onde entra uma variável, como em 
 
 ## Prévia e PDF
 
-**Prévia** mostra as páginas com os últimos resultados e permite mudar papel, margens e rodapé. **Gerar PDF** abre uma janela para escolher o nome, a pasta e o tipo do arquivo. Depois, o app roda todos os códigos de novo, em uma sessão limpa, e grava o arquivo.
+**Prévia** mostra as páginas com os últimos resultados e permite mudar papel, margens e rodapé. **Exportar** abre uma janela para escolher o nome, a pasta e o tipo do arquivo. Depois, o app roda todos os códigos de novo, em uma sessão limpa, e grava o arquivo.
 
 - **PDF:** igual à Prévia.
-- **Word (.docx):** texto, código e tabelas continuam editáveis. Páginas livres e elementos viram imagem.
+- **Word (.docx):** texto, código e tabelas continuam editáveis. Páginas livres, elementos e código em **Minha caixa** viram imagem.
 - **Página da web (.html):** um arquivo só, que abre em qualquer navegador.
 - **Imagens (.png):** uma por página.
 - **Quarto (.qmd):** para continuar no RStudio. Este tipo não roda os códigos.
@@ -117,6 +143,10 @@ Em um elemento de código, escreva `{{nome}}` onde entra uma variável, como em 
 Se já houver um arquivo com o mesmo nome, o app avisa antes de trocar.
 
 Se um conteúdo não couber na moldura ou passar da folha, o app avisa antes de gerar.
+
+## Agentes de IA
+
+Programas como o Claude Code e o Codex podem montar documentos no RDarter com você. A opção começa desligada, em **Configurações**, **Agentes de IA**. Veja [como ligar e quais são os limites](agentes-de-ia.md).
 
 ## Projetos de outras pessoas
 
@@ -128,13 +158,13 @@ O código R de um projeto pode ler e apagar arquivos do seu computador. Por isso
 |---|---|
 | `Ctrl+Z` e `Ctrl+Shift+Z` | Desfaz e refaz |
 | `Ctrl+Enter` | Testa todos os blocos |
-| `Ctrl+P` | Gera o PDF |
+| `Ctrl+P` | Abre a janela Exportar |
 | `Ctrl+D` | Duplica o bloco |
 | `Delete` | Exclui o bloco |
 | `Alt+↑` e `Alt+↓` | Move o bloco, em página em fluxo |
 | `Esc` | Cancela o arraste ou fecha o que estiver aberto |
 
-Em página livre:
+Em página livre. As setas e o arraste funcionam do mesmo jeito em Criar elemento, em pixels:
 
 | Tecla | O que faz |
 |---|---|

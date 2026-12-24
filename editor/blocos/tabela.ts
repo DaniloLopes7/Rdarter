@@ -1,3 +1,4 @@
+import { separarCelulas as separar } from '../../nucleo/dados-do-campo';
 import type { BlocoTabela } from '../../nucleo/tipos';
 
 export type Alinhamento = 'left' | 'center' | 'right';
@@ -36,25 +37,6 @@ export const moverColuna = <B extends Parte>(b: B, de: number, para: number): B 
 export const excluirColuna = <B extends Parte>(b: B, j: number): B => totalDeColunas(b.linhas) < 2 ? b : colunas(b, l => l.filter((_, x) => x !== j));
 export const alinharColuna = <B extends Parte>(b: B, j: number, como: Alinhamento): B => ({ ...b, alinhamentos: Array.from({ length: totalDeColunas(b.linhas) }, (_, x) => x === j ? como : b.alinhamentos?.[x] ?? base(b)) });
 
-/** Separa o texto em células, respeitando aspas, com quebra de linha dentro delas. */
-function separar(texto: string, separador: string): string[][] {
-  const linhas: string[][] = [[]];
-  let celula = '', aspas = false;
-  const fechar = () => { linhas.at(-1)!.push(celula.trim()); celula = ''; };
-  for (let i = 0; i < texto.length; i++) {
-    const c = texto[i]!;
-    if (aspas) {
-      if (c !== '"') celula += c;
-      else if (texto[i + 1] === '"') { celula += '"'; i++; }
-      else aspas = false;
-    } else if (c === '"' && !celula.trim()) { aspas = true; celula = ''; }
-    else if (c === separador) fechar();
-    else if (c === '\n') { fechar(); linhas.push([]); }
-    else celula += c;
-  }
-  fechar();
-  return linhas;
-}
 /** Células copiadas do Excel (tabulação) ou de um CSV. `null` quando é só um texto comum, que entra na célula. */
 export function lerColagem(colado: string): string[][] | null {
   const texto = colado.replace(/\r\n?/g, '\n').replace(/\n+$/, '');

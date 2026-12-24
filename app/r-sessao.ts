@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { enderecoDeArquivo, type EventoDeResultado, type PedidoDeTeste, type SituacaoDoR } from '../nucleo/contrato';
 import { rodaR, todosOsBlocos } from '../nucleo/blocos';
 import { codigoDoItem, medidaDoItem } from '../nucleo/item';
-import { medidaDoGrafico, colunasDoCartao } from '../nucleo/json-para-qmd';
+import { medidaDoGrafico, colunasDaSaida } from '../nucleo/json-para-qmd';
 import { iniciar, encerrarArvore } from './processos';
 
 interface Opcoes {
@@ -23,7 +23,7 @@ function blocosDeTeste({projeto}:PedidoDeTeste, padrao:number) {
     id:b.id, r:codigoDoItem(b,projeto.pagina), item:true, executar:true, tempoLimite:padrao, medida:medidaDoItem(b,projeto.pagina), colunas:null,
   }:({
     id:b.id, item:false, r:b.r, executar:b.executar!==false, tempoLimite:b.tempoLimite??padrao,
-    medida:medidaDoGrafico(b,projeto.pagina),colunas:colunasDoCartao(b,projeto.pagina),
+    medida:medidaDoGrafico(b,projeto.pagina),colunas:colunasDaSaida(b,projeto.pagina),
   }));
 }
 

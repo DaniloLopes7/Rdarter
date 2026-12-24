@@ -19,5 +19,5 @@ export function preencherCodigo(r: string, valores: Readonly<Record<string, stri
 /** Bloco pronto para inserir. O documento guarda o código já preenchido, e não os campos. */
 export function elementoPreenchido(e: Elemento, id: string, valores: Readonly<Record<string, string>>): Bloco {
   const b = elementoParaBloco(e, id);
-  return b.tipo === 'codigo' ? { ...b, r: preencherCodigo(b.r, valores) } : b;
+  return e.tipo === 'bloco' && b.tipo === 'codigo' ? { ...b, r: preencherCodigo(b.r, valores) } : b;
 }
