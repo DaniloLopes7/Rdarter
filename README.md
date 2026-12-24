@@ -4,11 +4,13 @@
 
 <p align="center">
   <b>O editor visual para documentos com R.</b><br>
-  Arraste os blocos, rode o código na própria página e gere o PDF.
+  Arraste os blocos, rode o código na própria página e gere o PDF.<br>
+  Até um livro de 300 páginas abre em menos de um segundo.
 </p>
 
 <p align="center">
   <a href="docs/guia-de-uso.md">Guia de uso</a> &nbsp;·&nbsp;
+  <a href="docs/agentes-de-ia.md">Agentes de IA</a> &nbsp;·&nbsp;
   <a href="#instalação">Instalação</a> &nbsp;·&nbsp;
   <a href="docs/desenvolvimento.md">Desenvolvimento</a> &nbsp;·&nbsp;
   <a href="https://github.com/DaniloLopes7/Rdarter/issues">Relatar um problema</a>
@@ -42,6 +44,24 @@ Pare de digitar, e o RDarter testa o código a partir do bloco alterado. Se algo
 
 <br>
 
+## Rápido até em um livro inteiro
+
+O RDarter abre documentos longos, com muito código, sem travar. Ele mantém na tela só as páginas perto da que você está vendo e prepara as próximas enquanto você rola. Escrever na página 85 é tão leve quanto na primeira.
+
+<img src="docs/imagens/livro.webp" alt="Livro de exemplo com 160 páginas e 1.600 blocos aberto na página 85, com um gráfico de regressão feito em R e nenhum erro" width="100%">
+
+Medimos com um livro de verdade: 1.529 blocos, mais de 900 deles com resultado do R, e 302 páginas no PDF.
+
+| O que você faz | Tempo |
+|:--|:--|
+| Abrir o livro e ver a primeira página | **0,3 segundo** |
+| Escrever em qualquer página | normalmente menos de **10 milésimos de segundo** por tecla |
+| Montar a prévia das 302 páginas | **14 segundos**, sem travar a janela |
+
+<sub>Computador com 14 núcleos e 16 GB de memória, no Ubuntu. Simulando um processador quatro vezes mais lento, o livro abre em 0,6 segundo.</sub>
+
+<br>
+
 ## Confira antes de entregar
 
 A Prévia mostra as páginas com os resultados e permite mudar papel, margens e rodapé. Na hora do PDF, o RDarter roda todo o código de novo em uma sessão limpa. Se um conteúdo não couber, ele avisa antes.
@@ -70,9 +90,12 @@ Relatório executivo, artigo científico, painel de indicadores, proposta comerc
 
 | Recurso | O que faz |
 |:--|:--|
+| **Documentos longos** | Centenas de páginas e de blocos de código abrem sem travar, e a lista **Estrutura** leva direto a qualquer um. |
 | **Abre o que você já tem** | Importa arquivos `.R`, `.Rmd` e `.qmd` sem alterar o original. |
 | **Não prende o seu trabalho** | Salva em PDF, Word, página da web, imagens ou `.qmd`, para você continuar no RStudio ou no Quarto. |
-| **Elementos seus** | Crie peças com HTML e CSS ou com uma função em R. Todas ficam em Meus elementos, prontas para qualquer documento. |
+| **Elementos seus** | Monte peças arrastando tabelas, indicadores, gráficos e textos. Se preferir, escreva HTML e CSS ou uma função em R. |
+| **Código com a sua cara** | Desenhe a caixa em que o código e o resultado aparecem no documento. |
+| **Agentes de IA** | Claude Code, Codex, Cursor e outros montam documentos com você, se você ligar a opção. Eles criam os elementos de cada documento e revisam as páginas antes de exportar. Veja [como funciona](docs/agentes-de-ia.md). |
 | **Letras** | 29 fontes, e você pode importar a sua. Cada campo de um elemento pode ter a própria fonte. |
 | **Recentes à mão** | Os quatro últimos documentos ficam na barra lateral, e uma busca encontra os outros. |
 | **Vários papéis** | A4, A5, A3, Carta e Ofício, em retrato ou paisagem. |
@@ -116,6 +139,7 @@ Os mesmos projetos rodam sem abrir janela, o que serve para automatizar relatór
 ```bash
 npx rdarter testar projeto.json          # resultado de cada bloco, em JSON
 npx rdarter pdf projeto.json saida.pdf   # gera o PDF
+npx rdarter mcp                          # servidor para agentes de IA
 ```
 
 <br>
