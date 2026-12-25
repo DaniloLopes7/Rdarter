@@ -1,5 +1,9 @@
 <p align="center">
-  <img src="docs/imagens/capa.webp" alt="RDarter: monte com R, entregue em PDF. A tela do editor mostra um relatório de vendas com gráfico feito em R." width="100%">
+  <a href="docs/capa/rdarter.pdf"><img src="docs/imagens/capa.webp" alt="Capa do RDarter: um dardo vermelho racha um bloco em malha 3D, com a frase Monte com R, entregue em PDF. Atrás dela, o editor aberto e outras nove páginas em estilos diferentes." width="100%"></a>
+</p>
+
+<p align="center">
+  <sub>As dez páginas da imagem são um documento do RDarter, com desenhos feitos em R. <a href="docs/capa/rdarter.pdf">Veja o PDF</a> ou <a href="docs/capa/projeto.json">abra o projeto</a> no app.</sub>
 </p>
 
 <p align="center">
