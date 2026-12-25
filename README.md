@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="docs/capa/rdarter.pdf"><img src="docs/imagens/capa.webp" alt="O editor do RDarter com um cartaz em preto e branco aberto: uma mão em malha segura o globo, com a frase O RDarter põe o mundo dos seus dados na palma da sua mão. Aos lados, dois relatórios e dois cartazes feitos com R." width="100%"></a>
+  <a href="docs/capa/rdarter.pdf"><img src="docs/imagens/capa.webp" alt="O editor do RDarter com um cartaz em preto e branco aberto: uma mão em malha segura o ícone do RDarter, um bloco partido por um dardo vermelho, com a frase O RDarter põe o mundo dos seus dados na palma da sua mão. Aos lados, uma ficha técnica, uma revista, um relatório de campo e um cartaz feitos com R." width="100%"></a>
 </p>
 
 <p align="center">
