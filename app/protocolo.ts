@@ -8,7 +8,7 @@ export const ESQUEMA={scheme:'rdarter',privileges:{standard:true,secure:true,sup
 export const ENDERECO_DO_EDITOR='rdarter://editor/index.html';
 const TIPOS:Record<string,string>={
   '.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8',
-  '.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2','.woff':'font/woff',
+  '.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2','.woff':'font/woff',
   '.json':'application/json','.wasm':'application/wasm',
 };
 /** A interface vem daqui, e não de file:, que daria à janela o alcance de qualquer arquivo do disco. */

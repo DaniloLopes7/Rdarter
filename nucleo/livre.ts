@@ -165,3 +165,6 @@ export function trazerParaDentro(p: Projeto, id: string, medidas: Medidas) {
     };
   });
 }
+
+/** O cartão em que o bloco está: a última forma grande que fica atrás do começo dele. Vazio: direto na folha. */
+export const cartaoDe = (s: Secao, b: Bloco) => s.blocos.slice(0, s.blocos.indexOf(b)).findLast((f) => { const m = f.moldura, t = b.moldura; return f.tipo === 'forma' && !!m && !!t && m.altura > 8 && m.x <= t.x && m.y <= t.y && m.x + m.largura > t.x && m.y + m.altura > t.y; })?.id ?? '';

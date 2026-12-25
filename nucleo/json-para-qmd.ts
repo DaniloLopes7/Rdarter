@@ -95,16 +95,19 @@ function conteudo(b: Exclude<Bloco, BlocoCodigo | BlocoItem>, elementos: Bibliot
       return '';
     case 'imagem': {
       if (!b.arquivo) return '';
+      const canto = b.cantos === undefined ? '' : '; border-radius: ' + b.cantos + 'px';
       const inicio =
         '<img src="' + escapar(endereco(b.arquivo)) + '" alt="' + escapar(b.descricao ?? '') + '"';
       if (b.moldura)
-        return inicio + ' style="object-fit: ' + (b.enquadramento === 'inteira' ? 'contain' : 'cover') + '">';
+        return inicio + ' style="object-fit: ' + (b.enquadramento === 'inteira' ? 'contain' : 'cover') + canto + '">';
       return (
         '<figure>' +
         inicio +
         ' style="width: ' +
         (b.larguraPorcento ?? 100) +
-        '%">' +
+        '%' +
+        canto +
+        '">' +
         (b.legenda ? '<figcaption>' + escapar(b.legenda) + '</figcaption>' : '') +
         '</figure>'
       );
@@ -225,7 +228,9 @@ function documento(
       if (!resultados && corpo) corpo = cerca('{=html}', corpo.replaceAll('`', '&#96;'));
     }
     const canto =
-      b.tipo !== 'forma'
+      b.tipo === 'imagem' && m && b.cantos !== undefined
+        ? b.cantos + 'px'
+        : b.tipo !== 'forma'
         ? null
         : b.forma === 'oval'
           ? '50%'

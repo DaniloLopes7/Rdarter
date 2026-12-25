@@ -10,6 +10,11 @@
 .rd-livre__vazia { position: absolute; left: 0; right: 0; top: 40%; margin: 0; padding: 0 var(--esp-16); text-align: center; color: var(--tinta-suave); pointer-events: none; }
 
 .rd-moldura { position: absolute; overflow: hidden; }
+/* Igual ao PDF: em um título apertado, a cedilha e a perna do g passam da linha. */
+.rd-moldura:not(.rd-moldura--fixa) { overflow: clip; overflow-clip-margin: 48px; }
+/* Sem isto, ninguém acha um texto vazio: a IA pode ter apagado o texto de um modelo. Fica fora do fluxo para não mudar a altura, e herda a cor para aparecer também no cartão escuro. */
+.rd-moldura .rd-texto > p:only-child:empty { position: relative; }
+.rd-moldura .rd-texto > p:only-child:empty::after { content: 'Texto vazio'; position: absolute; inset: 0; display: grid; align-content: center; font: 400 13px/1 var(--font-interface); letter-spacing: 0; white-space: nowrap; opacity: .55; pointer-events: none; }
 /* Só a imagem precisa do canto da moldura. Nos outros, ele cortaria a primeira letra do texto ou a ponta do gráfico; o fundo e a borda têm o próprio arredondamento, na caixa. */
 .rd-moldura:has(.rd-imagem--moldura, .rd-imagem--vazia) { border-radius: var(--raio-bloco); }
 /* A regra de fora vence a do `:host`: sem isto, o elemento não preenche a moldura fixa. */

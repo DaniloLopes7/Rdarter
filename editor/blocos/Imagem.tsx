@@ -18,7 +18,7 @@ export function Imagem({ bloco }: { bloco: BlocoImagem }) {
   return <>
     {visivel && (
       <figure className="rd-imagem">
-        <img src={src} alt={bloco.descricao ?? ''} draggable={false} style={{ width: `${bloco.larguraPorcento ?? 100}%`, margin: MARGENS[bloco.estilo?.alinhamento ?? 'left'] }} onError={() => setFalhou(src)} />
+        <img src={src} alt={bloco.descricao ?? ''} draggable={false} style={{ width: `${bloco.larguraPorcento ?? 100}%`, margin: MARGENS[bloco.estilo?.alinhamento ?? 'left'], borderRadius: bloco.cantos }} onError={() => setFalhou(src)} />
         {bloco.legenda && <figcaption>{bloco.legenda}</figcaption>}
       </figure>
     )}

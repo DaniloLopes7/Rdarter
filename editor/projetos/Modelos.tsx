@@ -1,13 +1,11 @@
 import { memo, useState } from 'react';
+import { GRUPOS_DE_MODELOS } from '../../nucleo/modelos';
 import { Botao } from '../comum/Botao';
 import { criarProjeto } from '../estado/navegacao';
-import { MiniaturaDoDocumento } from '../folhas/MiniaturaDoDocumento';
 import { modelosProntos } from './modelos-prontos';
 
-const grupos = [...new Set(modelosProntos.map((m) => m.grupo))];
-
 export const Modelos = memo(function Modelos() {
-  const [grupo, escolher] = useState(grupos[0]!);
+  const [grupo, escolher] = useState<(typeof GRUPOS_DE_MODELOS)[number]>('Básicos');
   const lista = modelosProntos.filter((m) => m.grupo === grupo);
   return (
     <section aria-labelledby="novo-documento">
@@ -15,7 +13,7 @@ export const Modelos = memo(function Modelos() {
         Novo documento
       </h2>
       <div className="rd-grupos-modelos" role="group" aria-label="Grupos de modelos">
-        {grupos.map((g) => (
+        {GRUPOS_DE_MODELOS.map((g) => (
           <Botao
             key={g}
             aria-pressed={g === grupo}
@@ -35,13 +33,7 @@ export const Modelos = memo(function Modelos() {
             onClick={() => void criarProjeto(m.criar())}
           >
             <span className="rd-modelo__folha" aria-hidden="true">
-              <MiniaturaDoDocumento
-                projeto={m.projeto}
-                indice={0}
-                resultados={m.resultados}
-                pasta={null}
-                largura={m.projeto.pagina.orientacao === 'paisagem' ? 134 : 96}
-              />
+              {m.capa ? <img src={m.capa} alt="" decoding="async" /> : <span className="rd-modelo__vazia" />}
             </span>
             <span className="rd-modelo__texto">
               <strong>{m.nome}</strong>

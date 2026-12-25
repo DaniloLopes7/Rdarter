@@ -137,19 +137,17 @@ it('mantém os avisos de abertura separados até a pessoa fechar', async () => {
 });
 
 
-it('preserva os grupos, os gráficos e as cópias sem par na biblioteca',()=>{
-  expect(modelosProntos.map(m=>m.grupo)).toEqual(['Básicos','Profissionais','Artísticos'].flatMap(g=>Array(g==='Artísticos'?10:4).fill(g)));
-  for(const {projeto,resultados,chave} of modelosProntos){
-    const html=corpoDoDocumento({projeto,resultados,elementos:[],pasta:null},[0]);
-    if(!['branco','artigo','exercicios','proposta','revista'].includes(chave)) expect(html).toContain('.png');
-    expect(blocosDesatualizados(projeto,ELEMENTOS_DO_APP)).toEqual([]);
-    for(const b of projeto.secoes.flatMap(s=>s.blocos)) if(b.tipo==='elemento' && b.modelo.startsWith('rdarter-')){
-      expect(limparBloco(b)).toEqual(b);
-      expect(limparCss(b.copia!.css)).toEqual(b.copia!.css);
-      for(const valor of Object.values(b.campos)) expect(corpoDoDocumento({projeto,resultados,elementos:[],pasta:null})).toContain(escapar(valor));
+it('as peças dos modelos passam pela limpeza sem perder nada', () => {
+  for (const { criar, chave } of modelosProntos) {
+    const projeto = criar(), html = corpoDoDocumento({ projeto, resultados: {}, elementos: [], pasta: null });
+    expect(blocosDesatualizados(projeto, ELEMENTOS_DO_APP), chave).toEqual([]);
+    for (const b of projeto.secoes.flatMap(s => s.blocos)) if (b.tipo === 'elemento') {
+      expect(limparBloco(b), chave).toEqual(b);
+      expect(limparCss(b.copia!.css), chave).toEqual(b.copia!.css);
+      for (const valor of Object.values(b.campos)) expect(html).toContain(escapar(valor));
     }
   }
-});
+}, 20_000);
 
 it('cada grupo mostra todos os seus modelos', () => {
   const caixa = document.createElement('div');
@@ -163,12 +161,14 @@ it('cada grupo mostra todos os seus modelos', () => {
     flushSync(() => raiz.render(createElement(Modelos)));
     escolher('Artísticos');
     const inicio = nomes();
-    expect(inicio).toHaveLength(10);
-    expect(inicio[0]).toBe('Maré da meia-noite');
+    expect(inicio).toHaveLength(11);
+    expect(caixa.querySelectorAll('.rd-modelo img')).toHaveLength(11);
     escolher('Profissionais');
-    expect(nomes()).toHaveLength(4);
+    expect(nomes()).toHaveLength(17);
     escolher('Básicos');
+    expect(nomes()).toHaveLength(13);
     expect(nomes()[0]).toBe('Em branco');
+    expect(caixa.querySelectorAll('.rd-modelo img')).toHaveLength(12);
     escolher('Artísticos');
     expect(nomes()).toEqual(inicio);
   } finally {

@@ -20,7 +20,7 @@ function usarConteudo(b: Bloco): Bloco {
   }, [b]);
 }
 
-const canto = (b: Bloco) => b.tipo !== 'forma' ? undefined : b.forma === 'oval' ? '50%' : b.forma === 'linha' ? 0 : b.cantos ?? 10;
+const canto = (b: Bloco) => b.tipo === 'imagem' ? b.cantos : b.tipo !== 'forma' ? undefined : b.forma === 'oval' ? '50%' : b.forma === 'linha' ? 0 : b.cantos ?? 10;
 
 /** O editor de texto consome o Esc, e os atalhos gerais não o recebem. */
 function sairDoTexto(e: KeyboardEvent) {

@@ -4,7 +4,7 @@ import { classes } from '../comum/classes';
 import { Reticencias } from '../comum/Reticencias';
 import { usarInterface } from '../estado/interface';
 import { usarMedidas } from '../estado/medidas';
-import { uniao } from './acoes';
+import { editarBloco, uniao } from './acoes';
 import { caixaDe, lugar, type Papel } from './caixa';
 import { usarGesto } from './gesto';
 import { puxarAlca, type Alca } from './gestos';
@@ -40,6 +40,8 @@ export const Selecao = memo(function Selecao({ secao, papel, pxPorMm }: { secao:
         <span
           key={`${alca.x}${alca.y}`} className={`rd-alca rd-alca--${classe}`} data-alca={`${alca.x},${alca.y}`} style={{ ...ponto(U.x + U.largura * (alca.x + 1) / 2, U.y + U.altura * (alca.y + 1) / 2), cursor }}
           onPointerDown={e => { e.preventDefault(); puxarAlca(e, um!.id, secao.id, alca); }}
+          // Em um texto de uma linha, as alças cobrem o meio do bloco e recebem o segundo clique.
+          onDoubleClick={e => { e.stopPropagation(); editarBloco(um!); }}
         />
       ))}
       {!gesto && !comMenu && editando !== selecao[0] && (

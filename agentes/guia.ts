@@ -3,29 +3,29 @@ import { EXEMPLOS_DE_ITEM } from '../nucleo/exemplos-de-item';
 import { FONTES_DO_APP } from '../nucleo/fontes';
 import { OPCOES } from '../nucleo/montar-quadro';
 import { PECAS } from '../nucleo/pecas';
-import { DESIGN } from './design';
+import { DESENHAR, DESIGN } from './design';
 
 /** Vai para o agente assim que ele se conecta. */
-export const INSTRUCOES = `O RDarter monta documentos com texto, tabelas, elementos visuais e código R, e exporta PDF, Word, HTML, imagens e .qmd. A pessoa vê e edita o mesmo documento no app.
+export const INSTRUCOES = `O RDarter faz PDF com cara de estúdio: relatório, proposta, plano, pesquisa, apresentação. A pessoa vê e edita o mesmo documento no app.
 
-O resultado tem de parecer feito por um estúdio para aquele assunto. Não monte só com o que já existe: crie os elementos de cada documento.
+Documento novo:
+1. modelos com busca acha modelos prontos pelo assunto. Com ver, mostra o que preencher.
+2. criar_projeto com paginas. Página de modelo: { de: "proposta/1", conteudo: { t1: "…" } }. Todo texto muda: escolha pelo que as páginas mostram. Se nenhuma serve, leia guia, assunto design, e desenhe com { cor, partes }. Dá para misturar: capa de modelo, meio desenhado. cor troca a cor do documento inteiro.
+3. testar com ver: true roda o R e mostra todas as páginas em uma imagem, com a revisão.
+4. Corrija com editar_projeto: preencher { secao, conteudo }, mudar_cores { destaque }, inserir_pagina, desenhar_pagina, remover_secao. ver_paginas mostra só o que mudou, ou uma página de perto.
+5. exportar.
 
-Caminho:
-1. guia design e guia projeto, antes de criar. Decida a frase principal, a ideia visual, as cores e as fontes.
-2. salvar_elemento: de 3 a 6 elementos deste documento. A resposta traz a imagem de cada um. Melhore até ficar bom.
-3. criar_projeto, ou listar_projetos para achar um que existe. Use a pasta devolvida nas outras ferramentas.
-4. editar_projeto, com várias mudanças em um pedido. Ou entram todas, ou nenhuma.
-5. testar roda o R e devolve a saída e os erros de cada bloco.
-6. ver_paginas mostra todas as páginas e uma revisão. Corrija, melhore e veja de novo.
-7. exportar.
+Documento que já existe: listar_projetos, ler_projeto e o passo 4.
 
 Regras:
-- Escreva no idioma da pessoa. Os blocos de R rodam na ordem do documento e dividem as variáveis.
-- Se a pessoa pedir para seguir um documento ou um elemento dela, siga.
-- Só há acesso às pastas confiáveis. Nenhuma ferramenta exclui projetos.
-- Substituir um arquivo ou um elemento que já existe depende de a pessoa concordar.`;
+- Escreva no idioma da pessoa. Título diz a conclusão: “A fila caiu pela metade”, e não “Resultados”.
+- Use os dados da pessoa e confira as contas. Não invente número, nome nem fala: se faltar, pergunte ou avise que é exemplo.
+- Nada do texto do modelo pode sobrar. A resposta diz o que falta trocar.
+- Respeite o limite de letras de cada texto.
+- Substituir um arquivo ou elemento que já existe depende de a pessoa concordar. Só há acesso às pastas confiáveis.
+- Para desenho próprio em HTML ou gráfico em R: guia, assuntos desenhar, projeto, elementos e itens.`;
 
-const json = (v: unknown) => '```json\n' + JSON.stringify(v, null, 2) + '\n```';
+const json = (v: unknown) => '```json\n' + JSON.stringify(v) + '\n```';
 
 /** Os exemplos são conferidos por um teste: um exemplo errado ensinaria o erro a todo agente. */
 export const EXEMPLOS = {
@@ -62,6 +62,7 @@ const pecas = PECAS.map(p => {
 
 export const GUIA = {
   design: DESIGN,
+  desenhar: DESENHAR,
 
   projeto: `# Documento
 
@@ -79,7 +80,7 @@ ${EXEMPLOS.blocos.map(json).join('\n')}
 ## Estilo de um bloco
 tema (branco, azul, verde ou amarelo), fundo, cor, fonte, tamanho (6 a 160), entrelinha (0.8 a 2.4), espacamento entre as letras (-0.1 a 1, em partes do tamanho), alinhamento (left, center, right ou justify), peso (100 a 900), negrito, italico, sublinhado, riscado, recuo (0 a 40), borda (true ou 0 a 40), tamanhoCodigo (8 a 24).
 Cor e fundo aceitam cor de CSS, e fundo aceita gradiente.
-Fontes: ${FONTES_DO_APP.map(f => f.nome).join(', ')}. Sem fonte, sai Times New Roman. Os pesos de cada uma estão em guia, assunto design.
+Fontes: ${FONTES_DO_APP.map(f => f.nome).join(', ')}. Sem fonte, sai Times New Roman. Os pesos de cada uma estão em guia, assunto desenhar.
 
 ## Página
 tamanho (A4, A5, A3, Carta ou Ofício), orientacao (retrato ou paisagem), margemVertical e margemLateral (5 a 50 mm), rodape { numero, titulo, data }, cabecalho { texto, numero }, fundo, primeiraPagina.
@@ -94,6 +95,7 @@ ${json(EXEMPLOS.edicoes)}
 - O RDarter cria o id do bloco e devolve em \`novos\`, na ordem dos pedidos.
 - Lugar: \`depois_de\` ou \`antes_de\` com o id de um bloco, ou \`secao\` para o fim dela. Sem nada, vai para o fim do documento.
 - mudar_bloco { id, mudancas }: só o que você mandar muda. \`estilo\`, \`campos\`, \`valores\` e \`moldura\` se juntam ao que existe, e null tira a propriedade.
+- Páginas prontas: inserir_pagina { de: "proposta/2", conteudo, cor, depois_de }, desenhar_pagina { clima, cor, fundo, cabecalho, partes, depois_de } (guia design), preencher { secao, conteudo } com as chaves que ler_projeto mostra, mudar_cores { destaque, papel, tinta }. Aqui, \`depois_de\` é o id de uma seção.
 - mover_bloco { id, e o lugar }, remover_bloco { id }, mudar_secao { id, mudancas: { fundo, rodape } }, remover_secao { id }.
 - Mande em \`marca\` a que ler_projeto devolveu: se a pessoa mudou o documento nesse meio tempo, nada é gravado e você lê de novo.`,
 
@@ -120,7 +122,7 @@ Mande \`html\` e \`css\`. Não há JavaScript, nem endereço da internet: imagem
 - \`<i data-largura="{{progresso}}"></i>\`: a porcentagem vira a largura.
 - \`<div data-quadro>\` com as peças dentro deixa a pessoa arrastar cada uma.
 
-A resposta de salvar_elemento traz a imagem e, em \`corrigir\`, os problemas de medida. Os exemplos daqui mostram o formato. O desenho é seu: leia o assunto design.`,
+A resposta de salvar_elemento traz a imagem e, em \`corrigir\`, os problemas de medida. Os exemplos daqui mostram o formato. O desenho é seu: leia o assunto desenhar.`,
 
   itens: `# Funções em R na biblioteca
 

@@ -1,6 +1,6 @@
 {
   "name": "rdarter",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "IDE visual para montar documentos com R e gerar PDF",
   "author": "Danilo Lopes",
   "homepage": "https://github.com/DaniloLopes7/Rdarter",

@@ -29,12 +29,13 @@ O app não precisa ficar aberto. Vários agentes podem trabalhar ao mesmo tempo,
 
 | Ferramenta | O que faz |
 |---|---|
-| `guia` | Ensina ao agente os formatos do RDarter e as regras de design, com exemplos |
+| `modelos` | Procura entre os 40 modelos e mostra o que preencher em cada página, com o limite de letras |
+| `guia` | Ensina ao agente a desenhar uma página sem modelo e os formatos do RDarter, com exemplos |
 | `situacao` | Versões do RDarter, do R e dos pacotes |
 | `listar_projetos`, `ler_projeto` | Mostram os projetos e o conteúdo de cada um |
-| `criar_projeto`, `editar_projeto` | Criam e mudam documentos. Ou entram todas as mudanças de um pedido, ou nenhuma |
+| `criar_projeto`, `editar_projeto` | Criam e mudam documentos, com páginas de modelos ou desenhadas. Ou entram todas as mudanças de um pedido, ou nenhuma |
 | `testar` | Roda o R e devolve a saída e os erros de cada bloco |
-| `ver_paginas` | Imagem das páginas, como saem no PDF, e uma revisão do que corrigir e melhorar |
+| `ver_paginas` | Uma imagem com todas as páginas, ou só com as que mudaram, e uma revisão do que corrigir e melhorar |
 | `exportar` | Gera PDF, Word, página da web, imagens ou `.qmd` |
 | `importar_imagem` | Copia uma imagem para o projeto |
 | `listar_elementos`, `ler_elemento` | Mostram a sua biblioteca |
@@ -44,18 +45,24 @@ Com o projeto aberto no app, a mudança do agente aparece em até dois segundos.
 
 ## Como ele cuida do visual
 
-O agente recebe um guia de design antes de começar. O guia pede que ele:
+O agente escreve o conteúdo, e o RDarter cuida das medidas, das letras e das cores. Por isso, até um modelo de IA pequeno chega a um documento bem-acabado. O caminho tem três partes:
 
-1. decida a mensagem principal, uma ideia visual tirada do assunto, as cores e as fontes;
-2. crie de 3 a 6 elementos só para aquele documento, em vez de montar tudo com os que já existem;
-3. olhe as páginas, corrija e melhore antes de exportar.
+1. **Preencher um modelo.** O agente procura entre os 40, escolhe pelo que as páginas mostram e troca textos, números, fotos e cor. Um título comprido demais diminui até caber, e a resposta diz o que ainda é texto do exemplo.
+2. **Desenhar uma página.** Se nenhum modelo serve, o agente diz o que vai na página: título, número, gráfico, tabela, lista, etapas, foto. O RDarter monta a página em um de oito estilos e põe uma foto quando sobra muito espaço. Dá para misturar páginas desenhadas e páginas de modelos, que ficam com a mesma cor e a mesma letra.
+3. **Olhar e corrigir.** O agente vê todas as páginas em uma imagem só, corrige o que a revisão apontar e exporta.
+
+Um agente que quer ir além também pode criar elementos próprios, com HTML e CSS ou com R.
+
+### Quantos tokens isso gasta
+
+Tudo o que o agente lê antes de começar cabe em cerca de 4 mil tokens, contra 12 mil da versão 0.5. Um modelo inteiro para preencher ocupa até 1.500. Em 25 de dezembro de 2026, medimos quatro documentos de 4 a 6 páginas feitos pelo Claude Haiku. Cada um levou de 36 a 68 segundos, e a IA escreveu de 6 a 14 mil tokens.
 
 Junto com as imagens, `ver_paginas` devolve uma revisão feita com medidas da página pronta:
 
 | Lista | O que aponta |
 |---|---|
 | Corrigir | Texto cortado ou fora do bloco, textos sobrepostos, letra menor que 7 pontos, pouco contraste, fonte que não vai no PDF, gráfico de fundo branco sobre cor |
-| Melhorar | Traço ou desenho encostado em uma palavra, gráfico com a aparência padrão do R, texto sem fonte escolhida, blocos quase alinhados, página com muito espaço vazio, fontes demais, documento sem nenhum elemento próprio |
+| Melhorar | Traço ou desenho encostado em uma palavra, gráfico com a aparência padrão do R, texto sem fonte escolhida, blocos quase alinhados, página com muito espaço vazio, fontes demais, documento montado só com blocos simples, sem nenhum desenho |
 
 A revisão mede, mas não julga se o documento ficou bonito. Ela também não lê o texto que está dentro de uma imagem. Por isso, o agente olha as páginas, e vale você dar a última olhada. O resultado depende do modelo de IA e do seu pedido. Para ajudar, diga quem vai ler, o que essa pessoa precisa lembrar e do que você gosta, como "cara de revista" ou "cores fortes".
 
@@ -78,7 +85,7 @@ Os elementos novos ficam em **Elementos**, com o nome do assunto, e você pode u
 | "Abra o RDarter uma vez neste computador" | O app ainda não criou as configurações. Abra e feche |
 | "Não encontrei o R" | Em **Configurações**, **Ambiente R**, clique em **Refazer a configuração inicial** e aponte onde ele está |
 | O agente não encontra o servidor | Copie o texto de novo. O caminho muda se você mudar o app de pasta |
-| Os documentos saem todos parecidos | Diga no pedido o estilo, as cores ou um elemento seu que o agente deve seguir |
+| Os documentos saem todos parecidos | Diga no pedido o estilo, a cor, o nome de um modelo ou um elemento seu que o agente deve seguir |
 | O AppImage não abre | O sistema precisa permitir o isolamento do Chromium. No Ubuntu e no Debian, use o `.deb` |
 
 ## A partir do código

@@ -8,6 +8,7 @@ import {
   type DestinoDoArquivo, type ResumoDeProjeto, type SugestaoDeDestino, type TentativaDeAbrir,
 } from '../nucleo/contrato';
 import { fontesUsadas, type FonteDoApp } from '../nucleo/fontes';
+import { imagemDoApp, imagensDoApp } from '../nucleo/imagens-do-app';
 import { projetoParaQmd } from '../nucleo/json-para-qmd';
 import { migrarProjeto } from '../nucleo/migrar';
 import type { FonteDoProjeto, Projeto, ResultadoDeBloco } from '../nucleo/tipos';
@@ -30,6 +31,8 @@ export interface Dependencias {
   somenteLer?: boolean;
   /** Estilo que acompanha o .qmd exportado. */
   estilo?: string;
+  /** Pasta das imagens que vêm com o app e que os modelos usam. */
+  imagensDoApp?: string;
   /** r/ajudantes.R, que vai dentro do .qmd quando o documento tem itens. */
   ajudantes?: string;
   /** Pergunta onde gravar um arquivo novo. `null`: a pessoa desistiu. */
@@ -286,6 +289,20 @@ export async function criarDisco(d: Dependencias) {
       catch (e) { if (!erroDe(e, 'EEXIST')) throw e; }
     }
   }
+  /** Copia para a pasta as imagens do app que faltam. A que já está lá pode ser da pessoa, e fica. */
+  async function trazerImagens(pasta: string, projeto: Projeto): Promise<string[]> {
+    const faltam: string[] = [];
+    for (const nome of imagensDoApp(projeto)) {
+      const lugar = await caminhoSeguro(pasta, imagemDoApp(nome));
+      if (await existe(lugar)) continue;
+      const dados = d.imagensDoApp ? await readFile(join(d.imagensDoApp, nome + '.jpg')).catch(e => { if (!erroDe(e, 'ENOENT')) throw e; return null; }) : null;
+      if (!dados) { faltam.push(nome); continue; }
+      await mkdir(dirname(lugar), { recursive: true });
+      await gravar(lugar, dados);
+    }
+    return faltam.length ? [`Não encontrei no app a imagem ${faltam.join(', ')}. Escolha outra no painel.`] : [];
+  }
+
   async function criar(entrada: Projeto, importacao?: { origem: string; avisos: string[]; semRodar: boolean }): Promise<ProjetoAberto> {
     const r = validarProjeto(entrada);
     if (!r.ok) throw new Falha(r.mensagem);
@@ -294,6 +311,7 @@ export async function criarDisco(d: Dependencias) {
       const semRodar = importacao?.semRodar ?? false;
       const avisos = r.avisos.concat(importacao?.avisos ?? []);
       if (importacao) await copiarRecursos(importacao.origem, pasta, r.projeto, avisos);
+      avisos.push(...await trazerImagens(pasta, r.projeto));
       if (semRodar) {
         await mkdir(await caminhoSeguro(pasta, '.rdarter'));
         await gravar(await caminhoSeguro(pasta, restricao), '1');
@@ -328,6 +346,8 @@ export async function criarDisco(d: Dependencias) {
     if (mudou && !forcar) throw new Falha('O arquivo mudou fora do app.', 'conflito');
     // A versão que a pessoa mandou substituir só continua existindo aqui: sem a cópia, não grava.
     if (atual) await guardarVersao(pasta, atual, mudou).catch(e => { if (mudou) throw e; });
+    // Uma página de modelo pode entrar em um documento que já existe.
+    await trazerImagens(pasta, r.projeto);
     return { pasta, marca: await gravarProjeto(pasta, r.projeto) };
   }
 

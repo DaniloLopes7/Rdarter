@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { criarOficina } from '../../agentes/oficina';
 import type { Edicao } from '../../nucleo/edicoes';
+import type { Trabalho } from '../../app/pedido-de-trabalho';
 import { instalar, pastaDeTeste } from './base';
 
 const texto = (t: string): Edicao => ({ acao: 'inserir_bloco', bloco: { tipo: 'texto', html: `<p>${t}</p>` } });
@@ -119,6 +120,33 @@ describe('revisão', () => {
     expect(await oficina.verPaginas(pasta, { paginas: [2] })).toMatchObject({ naoVistas: [] });
     // O corte da primeira versão foi corrigido: as páginas 1 e 3 não guardam o problema antigo.
     expect((await oficina.exportar(pasta, 'pdf')).aviso).toBeUndefined();
+  });
+  it('sem paginas, pede uma folha só com todas; depois, só as que mudaram', async () => {
+    const png = join(await pastaDeTeste('juntas'), 'p.png'), pedidos: Trabalho[] = [];
+    await writeFile(png, 'png');
+    let digitais = ['a', 'b', 'c'];
+    const { oficina } = await instalar({ chromium: async (t, usar) => {
+      if (t.tipo === 'limpar') return usar(t.trechos as never);
+      pedidos.push(t);
+      const vistas = t.tipo === 'ver' ? t.juntas?.vistas ?? {} : {}, quais = [1, 2, 3].filter(n => vistas[n] !== digitais[n - 1]);
+      return usar({ total: 3, digitais, medidas: {}, folhas: [], juntas: true, paginas: quais.map(numero => ({ numero, arquivo: png })) } as never);
+    } });
+    const { pasta } = await oficina.criarProjeto('Notas', [texto('um')]), r = await oficina.verPaginas(pasta);
+    expect(pedidos.at(-1)).toMatchObject({ tipo: 'ver', juntas: { vistas: {} } });
+    expect(r).toMatchObject({ naoVistas: [], iguais: [], imagens: [{ titulo: 'Páginas 1, 2 e 3 de 3' }] });
+    await oficina.editarProjeto(pasta, [texto('dois')]);
+    digitais = ['a', 'B', 'c'];
+    expect(await oficina.verPaginas(pasta)).toMatchObject({ naoVistas: [], iguais: [1, 3], imagens: [{ titulo: 'Página 2 de 3' }] });
+    expect(await oficina.verPaginas(pasta)).toMatchObject({ iguais: [1, 2, 3], imagens: [] });
+  });
+  it('diz o que ainda é texto do modelo, ao criar e ao ver', async () => {
+    const { oficina } = await comTresPaginas(), r = await oficina.criarProjeto('Proposta', [{ acao: 'inserir_pagina', de: 'proposta/1', conteudo: { t1: 'Sul Projetos' } }]);
+    expect(r.novos).toEqual(['s1']);
+    expect(r.doExemplo[0]!.faltam.join()).toContain('t2: Proposta comercial');
+    const visto = await oficina.verPaginas(r.pasta);
+    expect(visto.textoDoModelo.join()).toMatch(/s1: .*“Como entregar em seis dias/);
+    // Um rótulo que serve em qualquer documento não é sobra.
+    expect(visto.textoDoModelo.join()).not.toContain('Proposta comercial');
   });
   it('sem nada para corrigir e com tudo visto, exporta sem aviso', async () => {
     const { oficina } = await comTresPaginas(), { pasta } = await oficina.criarProjeto('Notas');

@@ -18,6 +18,7 @@ export async function construirProcessos() {
       banner:{js:"#!/usr/bin/env node\nimport { createRequire as criarRequire } from 'node:module';const require=criarRequire(import.meta.url);"} })
       .then(()=>chmod('dist/cli/rdarter.mjs',0o755)),
     mkdir('dist',{recursive:true}).then(()=>writeFile('dist/LICENCAS.txt',textoDasLicencas())),
+    cp('recursos/modelos','dist/modelos',{recursive:true}),
     ...['r','estilos'].map(pasta=>cp(pasta,'dist/'+pasta,{recursive:true})),
   ]);
 }

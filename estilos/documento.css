@@ -16,6 +16,8 @@ body { margin: 0; font: 17px/1.45 'Times New Roman', Tinos, serif; color: #17181
 .livre { page: livre; position: relative; overflow: hidden; break-inside: avoid; }
 .livre.inteira { page: inteira; }
 .moldura { position: absolute; overflow: hidden; }
+/* Com altura automática nada falta no fim, e só a letra passa da linha: a cedilha, a perna do g e o acento de um título apertado. */
+.moldura:not(.fixa) { overflow: clip; overflow-clip-margin: 48px; }
 /* Só a imagem precisa do canto da moldura. Nos outros, ele cortaria a primeira letra do texto ou a ponta do gráfico; o fundo e a borda já vêm arredondados do bloco. */
 .moldura:has(> .bloco.imagem) { border-radius: 14px; }
 .moldura > .bloco { margin: 0; display: flex; flex-direction: column; min-height: 100%; }

@@ -20,8 +20,9 @@
 .rd-modelos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--esp-16); }
 .rd-app .rd-modelo { display: grid; grid-template-rows: auto 1fr; min-width: 0; overflow-wrap: anywhere; overflow: hidden; background: var(--superficie); border-radius: var(--raio-cartao); box-shadow: var(--sombra-cartao); text-align: left; }
 .rd-app .rd-modelo:hover { box-shadow: var(--sombra-cartao-sobre); }
-.rd-modelo__folha { display: grid; place-items: center; min-height: 160px; background: var(--fundo-trilho); }
-.rd-modelo__folha > .rd-mini-folha { border-radius: var(--raio-papel); box-shadow: var(--sombra-folha-modelo); }
+.rd-modelo__folha { display: grid; place-items: center; height: 232px; padding: var(--esp-16); background: var(--fundo-trilho); }
+.rd-modelo__folha > * { display: block; min-width: 0; max-width: 100%; max-height: 200px; border-radius: var(--raio-papel); box-shadow: var(--sombra-folha-modelo); }
+.rd-modelo__vazia { height: 200px; aspect-ratio: 210 / 297; background: var(--doc-branco); }
 .rd-modelo__texto { padding: var(--esp-12); }
 .rd-tela-de-projetos { container-type: inline-size; }
 @container (width < 632px) { .rd-modelos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
