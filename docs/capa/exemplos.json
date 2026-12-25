@@ -1,0 +1,1116 @@
+{
+  "formato": "rdarter/projeto",
+  "versao": 2,
+  "titulo": "Exemplos do RDarter",
+  "pagina": {
+    "tamanho": "A4",
+    "orientacao": "retrato",
+    "margemVertical": 18,
+    "margemLateral": 18,
+    "rodape": {
+      "numero": false,
+      "titulo": false,
+      "data": false
+    }
+  },
+  "secoes": [
+    {
+      "id": "c52",
+      "modo": "livre",
+      "rodape": false,
+      "fundo": "#1b272e",
+      "blocos": [
+        {
+          "tipo": "codigo",
+          "id": "c1",
+          "r": "par(bg = \"#1b272e\", mar = rep(0, 4), xaxs = \"i\", yaxs = \"i\")\nplot.new(); plot.window(c(0, 210), c(297, 0))\n\n# O vulcão Maunga Whau, medido de 10 em 10 metros, refinado com curvas\nalisar <- function(m) apply(m, 2, function(v) { w <- c(v[c(3, 2)], v, v[length(v) - 1:2]); stats::filter(w, c(1, 4, 6, 4, 1) / 16)[seq_along(v) + 2] })\nrelevo <- volcano + 0\nfor (i in 1:2) relevo <- t(alisar(t(alisar(relevo))))\nfino <- function(m, k) apply(m, 2, function(v) spline(seq_along(v), v, n = length(v) * k)$y)\nv <- t(fino(t(fino(relevo, 4)), 4))\nv <- rbind(0, cbind(0, v, 0), 0)\nnx <- nrow(v); ny <- ncol(v)\n\n# Vista de cima e de lado: cada camada sobe conforme a altitude\nolhar <- function(p, q, z) list(x = 105 + (p - .5) * 146 + (q - .5) * 52, y = 196 + (q - .5) * 78 - (p - .5) * 34 - z)\nniveis <- seq(95, 192, by = 5)\ncores <- colorRampPalette(c(\"#2c404a\", \"#3d5762\", \"#587580\", \"#80979b\", \"#aeb5ab\", \"#d3ccb6\", \"#ebe2cc\", \"#faf5e9\"), space = \"Lab\")(length(niveis))\nescuro <- function(cor, f) rgb(t(col2rgb(cor) * f), maxColorValue = 255)\nfor (i in seq_along(niveis)) {\n  linhas <- contourLines(seq(0, 1, length.out = nx), seq(0, 1, length.out = ny), v, levels = niveis[i])\n  px <- unlist(lapply(linhas, function(l) c(l$x, NA))); py <- unlist(lapply(linhas, function(l) c(l$y, NA)))\n  px <- px[-length(px)]; py <- py[-length(py)]\n  base <- (i - 1) * 6.6\n  # sombra na camada de baixo\n  s <- olhar(px + .012, py + .03, base - 5.6); polypath(s$x, s$y, col = \"#0a121755\", border = NA, rule = \"evenodd\")\n  # lateral\n  for (z in seq(0, 2.6, .2)) { s <- olhar(px, py, base + z); polypath(s$x, s$y, col = escuro(cores[i], .62), border = NA, rule = \"evenodd\") }\n  s <- olhar(px, py, base + 2.8)\n  polypath(s$x, s$y, col = cores[i], border = escuro(cores[i], 1.0), lwd = .6, rule = \"evenodd\")\n}",
+          "mostrarCodigo": false,
+          "tempoLimite": 60,
+          "travado": true,
+          "moldura": {
+            "x": 0,
+            "y": 0,
+            "largura": 210,
+            "altura": 297,
+            "alturaAutomatica": false
+          },
+          "camada": 1
+        },
+        {
+          "tipo": "texto",
+          "id": "c2",
+          "html": "<p>Maunga<br>Whau</p>",
+          "estilo": {
+            "fonte": "Newsreader Display",
+            "tamanho": 98,
+            "cor": "#f3ecdb",
+            "entrelinha": 1.0,
+            "peso": 400,
+            "alinhamento": "left",
+            "espacamento": -0.04
+          },
+          "moldura": {
+            "x": 12.5,
+            "y": 11,
+            "largura": 150,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 2
+        },
+        {
+          "tipo": "texto",
+          "id": "c3",
+          "html": "<p>Vulcão em Auckland, Nova Zelândia. São 20 fatias de 5 metros cada.</p>",
+          "estilo": {
+            "fonte": "Newsreader",
+            "tamanho": 14.5,
+            "cor": "#d9d2bf",
+            "entrelinha": 1.45,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 14,
+            "y": 266,
+            "largura": 72,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 3
+        },
+        {
+          "tipo": "texto",
+          "id": "c4",
+          "html": "<p>Escala vertical ampliada.<br>Dados: volcano, do R.</p>",
+          "estilo": {
+            "fonte": "Newsreader",
+            "tamanho": 14.5,
+            "cor": "#9fb0b3",
+            "entrelinha": 1.45,
+            "peso": 400,
+            "alinhamento": "right"
+          },
+          "moldura": {
+            "x": 126,
+            "y": 271.5,
+            "largura": 70,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 4
+        }
+      ]
+    },
+    {
+      "id": "c53",
+      "modo": "livre",
+      "rodape": false,
+      "fundo": "#12100d",
+      "blocos": [
+        {
+          "tipo": "codigo",
+          "id": "c5",
+          "r": "par(bg = \"#12100d\", mar = rep(0, 4), xaxs = \"i\", yaxs = \"i\")\nplot.new(); plot.window(c(0, 210), c(297, 0))\n\n# O brilho atrás do Sol\ng <- expand.grid(x = seq(0, 210, length.out = 210), y = seq(0, 297, length.out = 297))\nd <- sqrt((g$x - 105)^2 + (g$y - 128)^2)\ntons <- colorRampPalette(c(\"#2b2317\", \"#211b13\", \"#191510\", \"#12100d\", \"#12100d\"))(200)\nrasterImage(as.raster(matrix(tons[pmin(200, 1 + round(d))], 297, byrow = TRUE)), 0, 297, 210, 0)\n\n# Manchas solares, mês a mês, de 1749 a 1983: uma volta a cada 11 anos\nmanchas <- as.numeric(sunspots); anos <- (seq_along(manchas) - 1) / 12\nvolta <- anos / 11 * 2 * pi - pi / 2\nraio <- 17 + anos / max(anos) * 80\nforca <- manchas / max(manchas)\nx <- 105 + raio * cos(volta); y <- 128 + raio * sin(volta)\nfogo <- colorRampPalette(c(\"#3d311c\", \"#66512a\", \"#94753a\", \"#c39d54\", \"#e6cd92\", \"#fdf6e3\"))(100)\no <- order(forca)\nsymbols(x[o], y[o], circles = .28 + 2.9 * forca[o]^.8, inches = FALSE, add = TRUE,\n        bg = fogo[1 + round(99 * forca[o]^.75)], fg = NA)",
+          "mostrarCodigo": false,
+          "tempoLimite": 60,
+          "travado": true,
+          "moldura": {
+            "x": 0,
+            "y": 0,
+            "largura": 210,
+            "altura": 297,
+            "alturaAutomatica": false
+          },
+          "camada": 1
+        },
+        {
+          "tipo": "texto",
+          "id": "c6",
+          "html": "<p>235 anos<br>de Sol</p>",
+          "estilo": {
+            "fonte": "Newsreader Display",
+            "tamanho": 88,
+            "cor": "#f6ecd6",
+            "entrelinha": 1.02,
+            "peso": 300,
+            "alinhamento": "right",
+            "espacamento": -0.035
+          },
+          "moldura": {
+            "x": 60,
+            "y": 228,
+            "largura": 137,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 2
+        },
+        {
+          "tipo": "texto",
+          "id": "c7",
+          "html": "<p>Cada ponto é um mês de manchas solares, de 1749 a 1983. Cada volta dura 11 anos.</p>",
+          "estilo": {
+            "fonte": "Newsreader",
+            "tamanho": 14.5,
+            "cor": "#b9a988",
+            "entrelinha": 1.45,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 14,
+            "y": 266,
+            "largura": 76,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 3
+        },
+        {
+          "tipo": "texto",
+          "id": "c8",
+          "html": "<p>Dados: sunspots, do R.</p>",
+          "estilo": {
+            "fonte": "Newsreader",
+            "tamanho": 14.5,
+            "cor": "#b9a988",
+            "entrelinha": 1.4,
+            "peso": 400,
+            "alinhamento": "right"
+          },
+          "moldura": {
+            "x": 117,
+            "y": 281,
+            "largura": 80,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 4
+        }
+      ]
+    },
+    {
+      "id": "c54",
+      "modo": "livre",
+      "rodape": false,
+      "fundo": "#ffffff",
+      "blocos": [
+        {
+          "tipo": "forma",
+          "id": "c9",
+          "forma": "retangulo",
+          "cantos": 0,
+          "estilo": {
+            "fundo": "#173b6c"
+          },
+          "moldura": {
+            "x": 0,
+            "y": 0,
+            "largura": 210,
+            "altura": 5,
+            "alturaAutomatica": false
+          },
+          "camada": 1
+        },
+        {
+          "tipo": "texto",
+          "id": "c10",
+          "html": "<p><strong>Relatório estatístico</strong></p>",
+          "estilo": {
+            "fonte": "IBM Plex Sans",
+            "tamanho": 12,
+            "cor": "#1b2430",
+            "entrelinha": 1.3,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 14,
+            "y": 12,
+            "largura": 90,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 2
+        },
+        {
+          "tipo": "texto",
+          "id": "c11",
+          "html": "<p>Dados: AirPassengers, do R</p>",
+          "estilo": {
+            "fonte": "IBM Plex Sans",
+            "tamanho": 12,
+            "cor": "#5c6675",
+            "entrelinha": 1.3,
+            "peso": 400,
+            "alinhamento": "right"
+          },
+          "moldura": {
+            "x": 106,
+            "y": 12,
+            "largura": 90,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 3
+        },
+        {
+          "tipo": "texto",
+          "id": "c12",
+          "html": "<p>O tráfego aéreo cresceu 3,8 vezes<br>entre 1949 e 1960</p>",
+          "estilo": {
+            "fonte": "Source Serif 4",
+            "tamanho": 42,
+            "cor": "#1b2430",
+            "entrelinha": 1.16,
+            "peso": 600,
+            "alinhamento": "left",
+            "espacamento": -0.025
+          },
+          "moldura": {
+            "x": 14,
+            "y": 24,
+            "largura": 182,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 4
+        },
+        {
+          "tipo": "forma",
+          "id": "c13",
+          "forma": "retangulo",
+          "cantos": 0,
+          "estilo": {
+            "fundo": "#173b6c"
+          },
+          "moldura": {
+            "x": 14,
+            "y": 60,
+            "largura": 42,
+            "altura": 0.4,
+            "alturaAutomatica": false
+          },
+          "camada": 5
+        },
+        {
+          "tipo": "texto",
+          "id": "c14",
+          "html": "<p>5,7 mi</p>",
+          "estilo": {
+            "fonte": "Source Serif 4",
+            "tamanho": 38,
+            "cor": "#173b6c",
+            "entrelinha": 1.2,
+            "peso": 600,
+            "alinhamento": "left",
+            "espacamento": -0.03
+          },
+          "moldura": {
+            "x": 14,
+            "y": 63,
+            "largura": 46,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 6
+        },
+        {
+          "tipo": "texto",
+          "id": "c15",
+          "html": "<p>passageiros em 1960, contra 1,5 milhão em 1949</p>",
+          "estilo": {
+            "fonte": "IBM Plex Sans",
+            "tamanho": 11.5,
+            "cor": "#5c6675",
+            "entrelinha": 1.4,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 14,
+            "y": 76.5,
+            "largura": 42,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 7
+        },
+        {
+          "tipo": "forma",
+          "id": "c16",
+          "forma": "retangulo",
+          "cantos": 0,
+          "estilo": {
+            "fundo": "#173b6c"
+          },
+          "moldura": {
+            "x": 14,
+            "y": 98,
+            "largura": 42,
+            "altura": 0.4,
+            "alturaAutomatica": false
+          },
+          "camada": 8
+        },
+        {
+          "tipo": "texto",
+          "id": "c17",
+          "html": "<p>+12,8%</p>",
+          "estilo": {
+            "fonte": "Source Serif 4",
+            "tamanho": 38,
+            "cor": "#173b6c",
+            "entrelinha": 1.2,
+            "peso": 600,
+            "alinhamento": "left",
+            "espacamento": -0.03
+          },
+          "moldura": {
+            "x": 14,
+            "y": 101,
+            "largura": 46,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 9
+        },
+        {
+          "tipo": "texto",
+          "id": "c18",
+          "html": "<p>de crescimento médio por ano</p>",
+          "estilo": {
+            "fonte": "IBM Plex Sans",
+            "tamanho": 11.5,
+            "cor": "#5c6675",
+            "entrelinha": 1.4,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 14,
+            "y": 114.5,
+            "largura": 42,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 10
+        },
+        {
+          "tipo": "forma",
+          "id": "c19",
+          "forma": "retangulo",
+          "cantos": 0,
+          "estilo": {
+            "fundo": "#173b6c"
+          },
+          "moldura": {
+            "x": 14,
+            "y": 136,
+            "largura": 42,
+            "altura": 0.4,
+            "alturaAutomatica": false
+          },
+          "camada": 11
+        },
+        {
+          "tipo": "texto",
+          "id": "c20",
+          "html": "<p>+23%</p>",
+          "estilo": {
+            "fonte": "Source Serif 4",
+            "tamanho": 38,
+            "cor": "#173b6c",
+            "entrelinha": 1.2,
+            "peso": 600,
+            "alinhamento": "left",
+            "espacamento": -0.03
+          },
+          "moldura": {
+            "x": 14,
+            "y": 139,
+            "largura": 46,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 12
+        },
+        {
+          "tipo": "texto",
+          "id": "c21",
+          "html": "<p>em julho, o mês de pico, em relação à tendência</p>",
+          "estilo": {
+            "fonte": "IBM Plex Sans",
+            "tamanho": 11.5,
+            "cor": "#5c6675",
+            "entrelinha": 1.4,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 14,
+            "y": 152.5,
+            "largura": 42,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 13
+        },
+        {
+          "tipo": "forma",
+          "id": "c22",
+          "forma": "retangulo",
+          "cantos": 0,
+          "estilo": {
+            "fundo": "#d5dae1"
+          },
+          "moldura": {
+            "x": 68,
+            "y": 60,
+            "largura": 128,
+            "altura": 0.4,
+            "alturaAutomatica": false
+          },
+          "camada": 14
+        },
+        {
+          "tipo": "texto",
+          "id": "c23",
+          "html": "<p>O número de passageiros subiu em todos os anos da série. O menor avanço foi em 1958, com 3,4%. O maior foi em 1951, com 21,8%. A diferença entre os meses cheios e os vazios cresce junto com o total.</p>",
+          "estilo": {
+            "fonte": "IBM Plex Sans",
+            "tamanho": 14.5,
+            "cor": "#1b2430",
+            "entrelinha": 1.5,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 68,
+            "y": 63.5,
+            "largura": 128,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 15
+        },
+        {
+          "tipo": "texto",
+          "id": "c24",
+          "html": "<p><strong>Passageiros por mês, em milhares</strong></p>",
+          "estilo": {
+            "fonte": "IBM Plex Sans",
+            "tamanho": 12.5,
+            "cor": "#1b2430",
+            "entrelinha": 1.3,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 68,
+            "y": 91,
+            "largura": 128,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 16
+        },
+        {
+          "tipo": "codigo",
+          "id": "c25",
+          "r": "voos <- as.numeric(AirPassengers); quando <- as.numeric(time(AirPassengers))\nmedia <- tapply(voos, floor(quando + 1e-6), mean); ano <- as.numeric(names(media))\npar(bg = \"white\", mar = c(1.9, 2.6, .5, 4.6), las = 1, mgp = c(2, .45, 0), cex.axis = .9, col.axis = \"#5c6675\", family = \"sans\")\nplot(NULL, xlim = c(1949, 1961), ylim = c(0, 640), axes = FALSE, ann = FALSE, xaxs = \"i\", yaxs = \"i\")\nabline(h = seq(0, 600, 200), col = \"#e3e7ec\")\naxis(1, seq(1949, 1961, 2), tick = FALSE); axis(2, seq(0, 600, 200), tick = FALSE)\nlines(quando, voos, col = \"#9db4d0\", lwd = 1.8)\nlines(ano + .5, media, col = \"#173b6c\", lwd = 3.4)\ntext(1961.1, c(520, 418), c(\"Média\\ndo ano\", \"Mês\"), adj = c(0, .5), xpd = NA, cex = .9, col = \"#1b2430\")",
+          "mostrarCodigo": false,
+          "tempoLimite": 60,
+          "moldura": {
+            "x": 67,
+            "y": 97,
+            "largura": 129,
+            "altura": 74,
+            "alturaAutomatica": false
+          },
+          "camada": 17
+        },
+        {
+          "tipo": "texto",
+          "id": "c26",
+          "html": "<p><strong>Diferença de cada mês em relação à tendência, em %</strong></p>",
+          "estilo": {
+            "fonte": "IBM Plex Sans",
+            "tamanho": 12.5,
+            "cor": "#1b2430",
+            "entrelinha": 1.3,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 68,
+            "y": 179,
+            "largura": 128,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 18
+        },
+        {
+          "tipo": "codigo",
+          "id": "c27",
+          "r": "fator <- decompose(AirPassengers, \"multiplicative\")$figure; desvio <- 100 * (fator - 1)\npar(bg = \"white\", mar = c(2, .2, .4, .2), family = \"sans\")\nplot(NULL, xlim = c(.4, 12.6), ylim = c(-30, 34), axes = FALSE, ann = FALSE, xaxs = \"i\", yaxs = \"i\")\nrect(1:12 - .36, 0, 1:12 + .36, desvio, col = ifelse(desvio == max(desvio), \"#173b6c\", \"#b9c8dc\"), border = NA)\nabline(h = 0, col = \"#5c6675\")\ntext(1:12, desvio + ifelse(desvio > 0, 4.6, -4.6), sprintf(\"%+.0f\", desvio), cex = 1.05, col = \"#1b2430\")\nmtext(c(\"jan\", \"fev\", \"mar\", \"abr\", \"mai\", \"jun\", \"jul\", \"ago\", \"set\", \"out\", \"nov\", \"dez\"), 1, .5, at = 1:12, cex = 1.05, col = \"#5c6675\")",
+          "mostrarCodigo": false,
+          "tempoLimite": 60,
+          "moldura": {
+            "x": 67,
+            "y": 185,
+            "largura": 129,
+            "altura": 42,
+            "alturaAutomatica": false
+          },
+          "camada": 19
+        },
+        {
+          "tipo": "texto",
+          "id": "c28",
+          "html": "<p><strong>Total por ano, em milhares</strong></p>",
+          "estilo": {
+            "fonte": "IBM Plex Sans",
+            "tamanho": 12.5,
+            "cor": "#1b2430",
+            "entrelinha": 1.3,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 68,
+            "y": 235,
+            "largura": 128,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 20
+        },
+        {
+          "tipo": "tabela",
+          "id": "c29",
+          "linhas": [
+            [
+              "Ano",
+              "1955",
+              "1956",
+              "1957",
+              "1958",
+              "1959",
+              "1960"
+            ],
+            [
+              "Total",
+              "3.408",
+              "3.939",
+              "4.421",
+              "4.572",
+              "5.140",
+              "5.714"
+            ],
+            [
+              "Variação",
+              "18,9%",
+              "15,6%",
+              "12,2%",
+              "3,4%",
+              "12,4%",
+              "11,2%"
+            ]
+          ],
+          "alinhamentos": [
+            "left",
+            "right",
+            "right",
+            "right",
+            "right",
+            "right",
+            "right"
+          ],
+          "estilo": {
+            "fonte": "IBM Plex Sans",
+            "tamanho": 12.5,
+            "cor": "#1b2430"
+          },
+          "moldura": {
+            "x": 68,
+            "y": 241.5,
+            "largura": 128,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 21
+        },
+        {
+          "tipo": "texto",
+          "id": "c30",
+          "html": "<p>Como lemos os dados. A tendência é a média móvel de 12 meses. A sazonalidade é multiplicativa, calculada com a função decompose.</p>",
+          "estilo": {
+            "fonte": "IBM Plex Sans",
+            "tamanho": 10.5,
+            "cor": "#5c6675",
+            "entrelinha": 1.5,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 14,
+            "y": 176,
+            "largura": 42,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 22
+        },
+        {
+          "tipo": "forma",
+          "id": "c31",
+          "forma": "retangulo",
+          "cantos": 0,
+          "estilo": {
+            "fundo": "#d5dae1"
+          },
+          "moldura": {
+            "x": 14,
+            "y": 281,
+            "largura": 182,
+            "altura": 0.3,
+            "alturaAutomatica": false
+          },
+          "camada": 23
+        },
+        {
+          "tipo": "texto",
+          "id": "c32",
+          "html": "<p>Relatório montado no RDarter</p>",
+          "estilo": {
+            "fonte": "IBM Plex Sans",
+            "tamanho": 10.5,
+            "cor": "#5c6675",
+            "entrelinha": 1.3,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 14,
+            "y": 283.5,
+            "largura": 90,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 24
+        },
+        {
+          "tipo": "texto",
+          "id": "c33",
+          "html": "<p>Página 1</p>",
+          "estilo": {
+            "fonte": "IBM Plex Sans",
+            "tamanho": 10.5,
+            "cor": "#5c6675",
+            "entrelinha": 1.3,
+            "peso": 400,
+            "alinhamento": "right"
+          },
+          "moldura": {
+            "x": 150,
+            "y": 283.5,
+            "largura": 46,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 25
+        }
+      ]
+    },
+    {
+      "id": "c55",
+      "modo": "livre",
+      "rodape": false,
+      "fundo": "#fbf9f5",
+      "blocos": [
+        {
+          "tipo": "texto",
+          "id": "c34",
+          "html": "<p><strong>Boletim sísmico</strong></p>",
+          "estilo": {
+            "fonte": "IBM Plex Sans",
+            "tamanho": 12.5,
+            "cor": "#1f1d1a",
+            "entrelinha": 1.3,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 14,
+            "y": 12,
+            "largura": 90,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 1
+        },
+        {
+          "tipo": "texto",
+          "id": "c35",
+          "html": "<p>Dados: quakes, do R</p>",
+          "estilo": {
+            "fonte": "IBM Plex Sans",
+            "tamanho": 12.5,
+            "cor": "#6a635a",
+            "entrelinha": 1.3,
+            "peso": 400,
+            "alinhamento": "right"
+          },
+          "moldura": {
+            "x": 106,
+            "y": 12,
+            "largura": 90,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 2
+        },
+        {
+          "tipo": "forma",
+          "id": "c36",
+          "forma": "retangulo",
+          "cantos": 0,
+          "estilo": {
+            "fundo": "#1f1d1a"
+          },
+          "moldura": {
+            "x": 14,
+            "y": 19,
+            "largura": 182,
+            "altura": 0.5,
+            "alturaAutomatica": false
+          },
+          "camada": 3
+        },
+        {
+          "tipo": "texto",
+          "id": "c37",
+          "html": "<p>Quase metade dos tremores perto de Fiji nasce abaixo de 300 km</p>",
+          "estilo": {
+            "fonte": "Source Serif 4",
+            "tamanho": 39,
+            "cor": "#1f1d1a",
+            "entrelinha": 1.16,
+            "peso": 600,
+            "alinhamento": "left",
+            "espacamento": -0.025
+          },
+          "moldura": {
+            "x": 14,
+            "y": 24,
+            "largura": 122,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 4
+        },
+        {
+          "tipo": "texto",
+          "id": "c38",
+          "html": "<p>Os 1.000 registros começam em 1964 e têm magnitude 4 ou maior. Mais da metade nasce em duas faixas: até 100 km ou entre 500 e 650 km de profundidade.</p>",
+          "estilo": {
+            "fonte": "IBM Plex Sans",
+            "tamanho": 14.5,
+            "cor": "#1f1d1a",
+            "entrelinha": 1.5,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 14,
+            "y": 71,
+            "largura": 118,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 5
+        },
+        {
+          "tipo": "texto",
+          "id": "c39",
+          "html": "<p><strong>Onde ocorreram</strong></p>",
+          "estilo": {
+            "fonte": "IBM Plex Sans",
+            "tamanho": 12.5,
+            "cor": "#1f1d1a",
+            "entrelinha": 1.3,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 14,
+            "y": 97,
+            "largura": 118,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 6
+        },
+        {
+          "tipo": "codigo",
+          "id": "c40",
+          "r": "par(bg = \"#fbf9f5\", mar = c(2, 2.9, .4, .4), las = 1, mgp = c(2, .45, 0), cex.axis = .8, col.axis = \"#6a635a\", family = \"sans\")\nq <- quakes[order(-quakes$mag), ]\nplot(q$long, q$lat, type = \"n\", axes = FALSE, ann = FALSE, xlim = c(165, 189), ylim = c(-39, -10), xaxs = \"i\", yaxs = \"i\")\nabline(h = seq(-35, -15, 10), v = seq(165, 185, 5), col = \"#e8e2d8\")\naxis(1, c(165, 170, 175, 180, 185), c(\"165° L\", \"170° L\", \"175° L\", \"180°\", \"175° O\"), tick = FALSE); axis(2, seq(-35, -15, 10), c(\"35° S\", \"25° S\", \"15° S\"), tick = FALSE)\nsymbols(q$long, q$lat, circles = .07 + .10 * (q$mag - 4)^1.25, inches = FALSE, add = TRUE, bg = ifelse(q$depth > 300, \"#b5482ab0\", \"#3b372f80\"), fg = NA)",
+          "mostrarCodigo": false,
+          "tempoLimite": 60,
+          "moldura": {
+            "x": 12,
+            "y": 103,
+            "largura": 122,
+            "altura": 112,
+            "alturaAutomatica": false
+          },
+          "camada": 7
+        },
+        {
+          "tipo": "texto",
+          "id": "c41",
+          "html": "<p><strong>Profundidade, em km</strong></p>",
+          "estilo": {
+            "fonte": "IBM Plex Sans",
+            "tamanho": 12.5,
+            "cor": "#1f1d1a",
+            "entrelinha": 1.3,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 144,
+            "y": 24,
+            "largura": 52,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 8
+        },
+        {
+          "tipo": "codigo",
+          "id": "c42",
+          "r": "par(bg = \"#fbf9f5\", mar = c(.4, 3.2, .4, .3), las = 1, mgp = c(2, .45, 0), cex.axis = 1.15, col.axis = \"#6a635a\", family = \"sans\")\nconta <- hist(quakes$depth, breaks = seq(0, 700, 20), plot = FALSE)\nplot(NULL, xlim = c(0, max(conta$counts) * 1.06), ylim = c(700, 0), axes = FALSE, ann = FALSE, xaxs = \"i\", yaxs = \"i\")\nabline(h = seq(0, 700, 100), col = \"#e8e2d8\"); axis(2, seq(0, 700, 100), tick = FALSE)\nrect(0, conta$breaks[-36] + 1.6, conta$counts, conta$breaks[-1] - 1.6, col = ifelse(conta$mids > 300, \"#b5482a\", \"#3b372f\"), border = NA)",
+          "mostrarCodigo": false,
+          "tempoLimite": 60,
+          "moldura": {
+            "x": 142,
+            "y": 31,
+            "largura": 54,
+            "altura": 184,
+            "alturaAutomatica": false
+          },
+          "camada": 9
+        },
+        {
+          "tipo": "forma",
+          "id": "c43",
+          "forma": "retangulo",
+          "cantos": 0,
+          "estilo": {
+            "fundo": "#3b372f"
+          },
+          "moldura": {
+            "x": 151,
+            "y": 219.6,
+            "largura": 3,
+            "altura": 3,
+            "alturaAutomatica": false
+          },
+          "camada": 10
+        },
+        {
+          "tipo": "texto",
+          "id": "c44",
+          "html": "<p><strong>548</strong> até 300 km</p>",
+          "estilo": {
+            "fonte": "IBM Plex Sans",
+            "tamanho": 12.5,
+            "cor": "#1f1d1a",
+            "entrelinha": 1.4,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 156,
+            "y": 218,
+            "largura": 40,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 11
+        },
+        {
+          "tipo": "forma",
+          "id": "c45",
+          "forma": "retangulo",
+          "cantos": 0,
+          "estilo": {
+            "fundo": "#b5482a"
+          },
+          "moldura": {
+            "x": 151,
+            "y": 226.6,
+            "largura": 3,
+            "altura": 3,
+            "alturaAutomatica": false
+          },
+          "camada": 12
+        },
+        {
+          "tipo": "texto",
+          "id": "c46",
+          "html": "<p><strong>452</strong> abaixo disso</p>",
+          "estilo": {
+            "fonte": "IBM Plex Sans",
+            "tamanho": 12.5,
+            "cor": "#1f1d1a",
+            "entrelinha": 1.4,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 156,
+            "y": 225,
+            "largura": 40,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 13
+        },
+        {
+          "tipo": "texto",
+          "id": "c47",
+          "html": "<p><strong>Magnitude e estações que registraram o tremor</strong></p>",
+          "estilo": {
+            "fonte": "IBM Plex Sans",
+            "tamanho": 12.5,
+            "cor": "#1f1d1a",
+            "entrelinha": 1.3,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 14,
+            "y": 224,
+            "largura": 118,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 14
+        },
+        {
+          "tipo": "tabela",
+          "id": "c48",
+          "linhas": [
+            [
+              "Magnitude",
+              "Tremores",
+              "Média de estações"
+            ],
+            [
+              "4,0 a 4,5",
+              "484",
+              "20"
+            ],
+            [
+              "4,6 a 5,0",
+              "365",
+              "35"
+            ],
+            [
+              "5,1 a 5,5",
+              "127",
+              "66"
+            ],
+            [
+              "5,6 ou mais",
+              "24",
+              "104"
+            ]
+          ],
+          "alinhamentos": [
+            "left",
+            "right",
+            "right"
+          ],
+          "estilo": {
+            "fonte": "IBM Plex Sans",
+            "tamanho": 12.5,
+            "cor": "#1f1d1a"
+          },
+          "moldura": {
+            "x": 14,
+            "y": 230,
+            "largura": 118,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 15
+        },
+        {
+          "tipo": "forma",
+          "id": "c49",
+          "forma": "retangulo",
+          "cantos": 0,
+          "estilo": {
+            "fundo": "#d9d2c6"
+          },
+          "moldura": {
+            "x": 14,
+            "y": 281,
+            "largura": 182,
+            "altura": 0.3,
+            "alturaAutomatica": false
+          },
+          "camada": 16
+        },
+        {
+          "tipo": "texto",
+          "id": "c50",
+          "html": "<p>Boletim montado no RDarter</p>",
+          "estilo": {
+            "fonte": "IBM Plex Sans",
+            "tamanho": 10.5,
+            "cor": "#6a635a",
+            "entrelinha": 1.3,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 14,
+            "y": 283.5,
+            "largura": 90,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 17
+        },
+        {
+          "tipo": "texto",
+          "id": "c51",
+          "html": "<p>Página 1</p>",
+          "estilo": {
+            "fonte": "IBM Plex Sans",
+            "tamanho": 10.5,
+            "cor": "#6a635a",
+            "entrelinha": 1.3,
+            "peso": 400,
+            "alinhamento": "right"
+          },
+          "moldura": {
+            "x": 150,
+            "y": 283.5,
+            "largura": 46,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 18
+        }
+      ]
+    }
+  ]
+}
