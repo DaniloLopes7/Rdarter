@@ -15,44 +15,43 @@
   },
   "secoes": [
     {
-      "id": "c52",
+      "id": "c157",
       "modo": "livre",
       "rodape": false,
-      "fundo": "#1b272e",
+      "fundo": "#ecedee",
       "blocos": [
         {
-          "tipo": "codigo",
+          "tipo": "forma",
           "id": "c1",
-          "r": "par(bg = \"#1b272e\", mar = rep(0, 4), xaxs = \"i\", yaxs = \"i\")\nplot.new(); plot.window(c(0, 210), c(297, 0))\n\n# O vulcão Maunga Whau, medido de 10 em 10 metros, refinado com curvas\nalisar <- function(m) apply(m, 2, function(v) { w <- c(v[c(3, 2)], v, v[length(v) - 1:2]); stats::filter(w, c(1, 4, 6, 4, 1) / 16)[seq_along(v) + 2] })\nrelevo <- volcano + 0\nfor (i in 1:2) relevo <- t(alisar(t(alisar(relevo))))\nfino <- function(m, k) apply(m, 2, function(v) spline(seq_along(v), v, n = length(v) * k)$y)\nv <- t(fino(t(fino(relevo, 4)), 4))\nv <- rbind(0, cbind(0, v, 0), 0)\nnx <- nrow(v); ny <- ncol(v)\n\n# Vista de cima e de lado: cada camada sobe conforme a altitude\nolhar <- function(p, q, z) list(x = 105 + (p - .5) * 146 + (q - .5) * 52, y = 196 + (q - .5) * 78 - (p - .5) * 34 - z)\nniveis <- seq(95, 192, by = 5)\ncores <- colorRampPalette(c(\"#2c404a\", \"#3d5762\", \"#587580\", \"#80979b\", \"#aeb5ab\", \"#d3ccb6\", \"#ebe2cc\", \"#faf5e9\"), space = \"Lab\")(length(niveis))\nescuro <- function(cor, f) rgb(t(col2rgb(cor) * f), maxColorValue = 255)\nfor (i in seq_along(niveis)) {\n  linhas <- contourLines(seq(0, 1, length.out = nx), seq(0, 1, length.out = ny), v, levels = niveis[i])\n  px <- unlist(lapply(linhas, function(l) c(l$x, NA))); py <- unlist(lapply(linhas, function(l) c(l$y, NA)))\n  px <- px[-length(px)]; py <- py[-length(py)]\n  base <- (i - 1) * 6.6\n  # sombra na camada de baixo\n  s <- olhar(px + .012, py + .03, base - 5.6); polypath(s$x, s$y, col = \"#0a121755\", border = NA, rule = \"evenodd\")\n  # lateral\n  for (z in seq(0, 2.6, .2)) { s <- olhar(px, py, base + z); polypath(s$x, s$y, col = escuro(cores[i], .62), border = NA, rule = \"evenodd\") }\n  s <- olhar(px, py, base + 2.8)\n  polypath(s$x, s$y, col = cores[i], border = escuro(cores[i], 1.0), lwd = .6, rule = \"evenodd\")\n}",
-          "mostrarCodigo": false,
-          "tempoLimite": 60,
-          "travado": true,
+          "forma": "retangulo",
+          "cantos": 0,
+          "estilo": {
+            "fundo": "#f04a1d"
+          },
           "moldura": {
             "x": 0,
             "y": 0,
-            "largura": 210,
+            "largura": 27,
             "altura": 297,
             "alturaAutomatica": false
           },
           "camada": 1
         },
         {
-          "tipo": "texto",
+          "tipo": "elemento",
           "id": "c2",
-          "html": "<p>Maunga<br>Whau</p>",
-          "estilo": {
-            "fonte": "Newsreader Display",
-            "tamanho": 98,
-            "cor": "#f3ecdb",
-            "entrelinha": 1.0,
-            "peso": 400,
-            "alinhamento": "left",
-            "espacamento": -0.04
+          "modelo": "rdarter-vertical",
+          "campos": {
+            "texto": "Ficha técnica"
+          },
+          "copia": {
+            "html": "<div>{{texto}}</div>",
+            "css": "div {writing-mode: vertical-rl; transform: rotate(180deg); font: 600 74px/1 'Inter', sans-serif; letter-spacing: -0.055em; color: #121314; white-space: nowrap;}"
           },
           "moldura": {
-            "x": 12.5,
-            "y": 11,
-            "largura": 150,
+            "x": 3.2,
+            "y": 140,
+            "largura": 22,
             "altura": 12,
             "alturaAutomatica": true
           },
@@ -61,19 +60,20 @@
         {
           "tipo": "texto",
           "id": "c3",
-          "html": "<p>Vulcão em Auckland, Nova Zelândia. São 20 fatias de 5 metros cada.</p>",
+          "html": "<p>MT—74</p>",
           "estilo": {
-            "fonte": "Newsreader",
-            "tamanho": 14.5,
-            "cor": "#d9d2bf",
-            "entrelinha": 1.45,
-            "peso": 400,
-            "alinhamento": "left"
+            "fonte": "Inter",
+            "tamanho": 17,
+            "cor": "#121314",
+            "entrelinha": 1.2,
+            "peso": 700,
+            "alinhamento": "left",
+            "espacamento": -0.05
           },
           "moldura": {
-            "x": 14,
-            "y": 266,
-            "largura": 72,
+            "x": 4.5,
+            "y": 8,
+            "largura": 24,
             "altura": 12,
             "alturaAutomatica": true
           },
@@ -82,36 +82,1443 @@
         {
           "tipo": "texto",
           "id": "c4",
-          "html": "<p>Escala vertical ampliada.<br>Dados: volcano, do R.</p>",
+          "html": "<p>↗</p>",
           "estilo": {
-            "fonte": "Newsreader",
-            "tamanho": 14.5,
-            "cor": "#9fb0b3",
+            "fonte": "Inter",
+            "tamanho": 58,
+            "cor": "#121314",
+            "entrelinha": 1.2,
+            "peso": 500,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 4,
+            "y": 270,
+            "largura": 22,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 4
+        },
+        {
+          "tipo": "texto",
+          "id": "c5",
+          "html": "<p>BASE MTCARS, DO R</p>",
+          "estilo": {
+            "fonte": "IBM Plex Mono",
+            "tamanho": 9.5,
+            "cor": "#121314",
+            "entrelinha": 1.3,
+            "peso": 500,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 34,
+            "y": 8.5,
+            "largura": 60,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 5
+        },
+        {
+          "tipo": "texto",
+          "id": "c6",
+          "html": "<p>32 CARROS</p>",
+          "estilo": {
+            "fonte": "IBM Plex Mono",
+            "tamanho": 9.5,
+            "cor": "#121314",
+            "entrelinha": 1.3,
+            "peso": 500,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 104,
+            "y": 8.5,
+            "largura": 40,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 6
+        },
+        {
+          "tipo": "texto",
+          "id": "c7",
+          "html": "<p>MOTOR TREND, 1974</p>",
+          "estilo": {
+            "fonte": "IBM Plex Mono",
+            "tamanho": 9.5,
+            "cor": "#121314",
+            "entrelinha": 1.3,
+            "peso": 500,
+            "alinhamento": "right"
+          },
+          "moldura": {
+            "x": 150,
+            "y": 8.5,
+            "largura": 52,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 7
+        },
+        {
+          "tipo": "forma",
+          "id": "c8",
+          "forma": "retangulo",
+          "cantos": 0,
+          "estilo": {
+            "fundo": "#121314"
+          },
+          "moldura": {
+            "x": 27,
+            "y": 16,
+            "largura": 183,
+            "altura": 0.3,
+            "alturaAutomatica": false
+          },
+          "camada": 8
+        },
+        {
+          "tipo": "elemento",
+          "id": "c9",
+          "modelo": "rdarter-titulo",
+          "campos": {
+            "linha1": "Mais cilindros,",
+            "linha2": "mais consumo."
+          },
+          "copia": {
+            "html": "<div><span>{{linha1}}</span><span>{{linha2}}</span></div>",
+            "css": "div {padding: 6px 0; text-align: left;} span {display: block; font: 600 82px/0.98 'Inter', sans-serif; letter-spacing: -0.065em; color: #121314; white-space: nowrap;}"
+          },
+          "moldura": {
+            "x": 33.2,
+            "y": 18,
+            "largura": 170,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 9
+        },
+        {
+          "tipo": "texto",
+          "id": "c10",
+          "html": "<p>Os carros de oito cilindros têm 2,5 vezes a potência dos de quatro. Em troca, andam 43% menos com um litro.</p>",
+          "estilo": {
+            "fonte": "IBM Plex Mono",
+            "tamanho": 12.5,
+            "cor": "#121314",
+            "entrelinha": 1.5,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 34,
+            "y": 66.5,
+            "largura": 74,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 10
+        },
+        {
+          "tipo": "forma",
+          "id": "c11",
+          "forma": "retangulo",
+          "cantos": 0,
+          "estilo": {
+            "fundo": "#121314"
+          },
+          "moldura": {
+            "x": 118,
+            "y": 67,
+            "largura": 0.3,
+            "altura": 31,
+            "alturaAutomatica": false
+          },
+          "camada": 11
+        },
+        {
+          "tipo": "texto",
+          "id": "c12",
+          "html": "<p><strong>Câmbio</strong></p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 19,
+            "cor": "#121314",
+            "entrelinha": 1.2,
+            "peso": 600,
+            "alinhamento": "left",
+            "espacamento": -0.03
+          },
+          "moldura": {
+            "x": 122,
+            "y": 66.2,
+            "largura": 38,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 12
+        },
+        {
+          "tipo": "texto",
+          "id": "c13",
+          "html": "<p>Vista explodida. Desenho ilustrativo, feito em R.</p>",
+          "estilo": {
+            "fonte": "IBM Plex Mono",
+            "tamanho": 12.5,
+            "cor": "#121314",
+            "entrelinha": 1.5,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 122,
+            "y": 74.5,
+            "largura": 76,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 13
+        },
+        {
+          "tipo": "tabela",
+          "id": "c14",
+          "linhas": [
+            [
+              "Cilindros",
+              "Carros",
+              "km por litro",
+              "Potência",
+              "Peso"
+            ],
+            [
+              "4",
+              "11",
+              "11,3",
+              "83 hp",
+              "1.037 kg"
+            ],
+            [
+              "6",
+              "7",
+              "8,4",
+              "122 hp",
+              "1.414 kg"
+            ],
+            [
+              "8",
+              "14",
+              "6,4",
+              "209 hp",
+              "1.814 kg"
+            ]
+          ],
+          "alinhamentos": [
+            "left",
+            "right",
+            "right",
+            "right",
+            "right"
+          ],
+          "estilo": {
+            "fonte": "IBM Plex Mono",
+            "tamanho": 13,
+            "cor": "#121314"
+          },
+          "moldura": {
+            "x": 34,
+            "y": 103,
+            "largura": 168,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 14
+        },
+        {
+          "tipo": "codigo",
+          "id": "c15",
+          "r": "par(bg = \"#ecedee\", mar = rep(0, 4), xaxs = \"i\", yaxs = \"i\"); plot.new(); plot.window(c(0, 176), c(150, 0))\n# Vista isométrica: o eixo das peças sobe da esquerda para a direita\neixo <- c(.80, -.42); p <- c(.36, .30); q <- c(.02, -.98); ox <- 21; oy <- 105\nna_folha <- function(s, a, b) list(x = ox + s * eixo[1] + a * p[1] + b * q[1], y = oy + s * eixo[2] + a * p[2] + b * q[2])\nvolta <- seq(0, 2 * pi, length.out = 241)[-241]; tinta <- \"#151515\"; papel <- \"#ecedee\"\ndisco <- function(s, r) na_folha(s, r * cos(volta) * 1.0, r * sin(volta))\npeca <- function(s, fundura, r, cor = papel, lwd = 1.5) {\n  passos <- seq(0, fundura, length.out = max(3, ceiling(fundura * 3)))\n  for (k in passos) { f <- disco(s + k, r); polygon(f$x, f$y, border = tinta, col = tinta, lwd = lwd * 1.9) }\n  for (k in passos) { f <- disco(s + k, r); polygon(f$x, f$y, border = NA, col = cor) }\n  f <- disco(s + fundura, r); polygon(f$x, f$y, border = tinta, col = cor, lwd = lwd)\n}\nanel <- function(s, r, lwd = 1, cor = NA) { f <- disco(s, r); polygon(f$x, f$y, border = tinta, col = cor, lwd = lwd) }\ndentes <- function(r, n, alto) { f <- (volta * n / (2 * pi)) %% 1; r + alto * pmin(1, pmax(0, 2.2 - abs(f - .5) * 6)) }\nfuros <- function(s, r, n, raio, cor = tinta, inicio = 0) for (k in seq_len(n)) { t <- inicio + k * 2 * pi / n; f <- na_folha(s, r * cos(t) + raio * cos(volta), r * sin(t) + raio * sin(volta)); polygon(f$x, f$y, col = cor, border = tinta, lwd = 1) }\ncentro <- na_folha(c(-22, 185), 0, 0); lines(centro$x, centro$y, lty = \"82\", col = \"#f04a1d\", lwd = 1.4)\n# Do fundo para a frente\npeca(0, 5, 38 + 3 * (abs((volta * 6 / (2 * pi)) %% 1 - .5) < .16)); anel(5, 33); furos(5, 35.5, 6, 1.7, inicio = pi / 6 * 0); anel(5, 21, 1.4, tinta); anel(5, 18, 1, papel); anel(5, 9, 1.2, tinta)\npeca(20, 5, 20); anel(25, 17); furos(25, 14, 12, 2.2, papel); anel(25, 10.5); anel(25, 8, 1.2, tinta)\npeca(38, 11, dentes(30, 34, 3.4)); anel(49, 27); anel(49, 24); furos(49, 17, 6, 4.6); anel(49, 9.5, 1.3); anel(49, 6.5, 1.2, tinta)\npeca(62, 26, 6); peca(80, 9, dentes(17, 20, 3)); anel(89, 14.5); anel(89, 9); peca(89, 24, 6); for (k in 0:5) { a <- na_folha(c(98, 112), 6 * cos(1.2 + k * .28), 6 * sin(1.2 + k * .28)); lines(a$x, a$y, col = tinta, lwd = .8) }; anel(113, 3.2, 1)\npeca(126, 4, 15); anel(130, 12); furos(130, 9.4, 8, 1.6, papel); anel(130, 6, 1.2, tinta)\npeca(143, 9, 22 + 2.4 * (abs((volta * 4 / (2 * pi)) %% 1 - .5) < .14)); anel(152, 18.5); furos(152, 20, 4, 1.2, inicio = pi / 4); anel(152, 11, 1.3); anel(152, 6.4, 1.2, tinta)\n# Chamadas\nchama <- function(s, r, x, y, n) { a <- na_folha(s, 0, r); lines(c(a$x, x, x + 5), c(a$y, y, y), col = tinta, lwd = 1); points(a$x, a$y, pch = 19, cex = .5); symbols(x + 9, y, circles = 3.6, inches = FALSE, add = TRUE, bg = tinta, fg = NA); text(x + 9, y, n, col = \"white\", cex = 1.0, font = 2, family = \"sans\") }\nchama(3, 38, 25, 48, 1); chama(44, 32, 60, 30, 2); chama(85, 19, 92, 26, 3); chama(147, 22, 146, 8, 4)",
+          "mostrarCodigo": false,
+          "tempoLimite": 60,
+          "moldura": {
+            "x": 28,
+            "y": 139,
+            "largura": 180,
+            "altura": 146.5,
+            "alturaAutomatica": false
+          },
+          "camada": 15
+        },
+        {
+          "tipo": "texto",
+          "id": "c16",
+          "html": "<p>1  Tampa</p>",
+          "estilo": {
+            "fonte": "IBM Plex Mono",
+            "tamanho": 10.5,
+            "cor": "#121314",
+            "entrelinha": 1.3,
+            "peso": 500,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 34,
+            "y": 285.5,
+            "largura": 40,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 16
+        },
+        {
+          "tipo": "texto",
+          "id": "c17",
+          "html": "<p>2  Engrenagem</p>",
+          "estilo": {
+            "fonte": "IBM Plex Mono",
+            "tamanho": 10.5,
+            "cor": "#121314",
+            "entrelinha": 1.3,
+            "peso": 500,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 74,
+            "y": 285.5,
+            "largura": 40,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 17
+        },
+        {
+          "tipo": "texto",
+          "id": "c18",
+          "html": "<p>3  Eixo</p>",
+          "estilo": {
+            "fonte": "IBM Plex Mono",
+            "tamanho": 10.5,
+            "cor": "#121314",
+            "entrelinha": 1.3,
+            "peso": 500,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 122,
+            "y": 285.5,
+            "largura": 40,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 18
+        },
+        {
+          "tipo": "texto",
+          "id": "c19",
+          "html": "<p>4  Flange</p>",
+          "estilo": {
+            "fonte": "IBM Plex Mono",
+            "tamanho": 10.5,
+            "cor": "#121314",
+            "entrelinha": 1.3,
+            "peso": 500,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 160,
+            "y": 285.5,
+            "largura": 40,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 19
+        }
+      ]
+    },
+    {
+      "id": "c158",
+      "modo": "livre",
+      "rodape": false,
+      "fundo": "#0c0c0d",
+      "blocos": [
+        {
+          "tipo": "codigo",
+          "id": "c20",
+          "r": "# Prédios vistos da calçada: um raio por ponto, até a primeira parede\npar(bg = \"#0c0c0d\", mar = rep(0, 4), xaxs = \"i\", yaxs = \"i\"); plot.new(); plot.window(0:1, 0:1)\nw <- 1680; h <- 992; x <- rep((seq_len(w) - .5) / w * 2 - 1, h); y <- rep((1 - (seq_len(h) - .5) / h * 2) * h / w, each = w)\ng <- 17 * pi / 180; a <- x * cos(g) - y * sin(g); b <- x * sin(g) + y * cos(g); p <- 66 * pi / 180\ndx <- a * 1.02; dy <- cos(p) - b * sin(p); dz <- sin(p) + b * cos(p)\n# x0, x1, y0, y1, altura, tipo de fachada, claridade\ntorres <- rbind(c(-60, -13, -20, 26, 170, 1, .9), c(11, 58, -34, 12, 210, 2, .8), c(-34, 2, 34, 74, 250, 3, 1), c(17, 60, 24, 66, 150, 1, .7), c(-70, -24, 34, 80, 120, 2, .6), c(-40, 30, -80, -26, 190, 3, .75))\nperto <- rep(Inf, w * h); luz <- .80 - .34 * pmin(1, sqrt(a^2 + b^2)) + .05 * sin(a * 5 + b * 3)\nfor (i in seq_len(nrow(torres))) {\n  k <- torres[i, ]; x1 <- pmin(k[1] / dx, k[2] / dx); x2 <- pmax(k[1] / dx, k[2] / dx); y1 <- pmin(k[3] / dy, k[4] / dy); y2 <- pmax(k[3] / dy, k[4] / dy)\n  t <- pmax(x1, y1); s <- which(t > 0 & t < pmin(x2, y2) & t < perto & t * dz < k[5] & t * dz > -2); if (!length(s)) next\n  lado <- x1[s] > y1[s]; z <- t[s] * dz[s]; u <- ifelse(lado, dy[s], dx[s]) * t[s]; perto[s] <- t[s]\n  f <- function(v, m, c) (v / m) %% 1 < c\n  parede <- switch(k[6], ifelse(f(z, 3.6, .42), 1, ifelse(f(u, 1.5, .10), .5, .16)), ifelse(f(u, 1.9, .34), 1, ifelse(f(z, 3.8, .12), .45, .12)), ifelse(f(z, 4, .20) | f(u, 3.1, .22), 1, .14 + .22 * ((floor(z / 4) * 7 + floor(u / 3.1) * 13) %% 5 == 0)))\n  luz[s] <- parede * k[7] * ifelse(lado, .86, .40) * (1 - .35 * z / k[5]) + .10 * z / k[5]\n}\nm <- matrix(luz, w); m <- (m[c(TRUE, FALSE), c(TRUE, FALSE)] + m[c(FALSE, TRUE), c(TRUE, FALSE)] + m[c(TRUE, FALSE), c(FALSE, TRUE)] + m[c(FALSE, TRUE), c(FALSE, TRUE)]) / 4\nv <- t(m); n <- nrow(v); some <- pmin(1, (n - seq_len(n)) / (n * .42)) * pmin(1, .12 + seq_len(n) / (n * .34)); v <- .048 + (pmin(pmax(v * 1.04, 0), 1) - .048) * some^.8\nrasterImage(as.raster(v), 0, 0, 1, 1)",
+          "mostrarCodigo": false,
+          "tempoLimite": 60,
+          "moldura": {
+            "x": 0,
+            "y": 0,
+            "largura": 210,
+            "altura": 124,
+            "alturaAutomatica": false
+          },
+          "camada": 1
+        },
+        {
+          "tipo": "texto",
+          "id": "c21",
+          "html": "<p>RDarter</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 15,
+            "cor": "#f2f2f0",
+            "entrelinha": 1.2,
+            "peso": 600,
+            "alinhamento": "left",
+            "espacamento": -0.03
+          },
+          "moldura": {
+            "x": 14,
+            "y": 11,
+            "largura": 60,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 2
+        },
+        {
+          "tipo": "texto",
+          "id": "c22",
+          "html": "<p>Edição 0.5</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 15,
+            "cor": "#f2f2f0",
+            "entrelinha": 1.2,
+            "peso": 500,
+            "alinhamento": "right",
+            "espacamento": -0.02
+          },
+          "moldura": {
+            "x": 136,
+            "y": 11,
+            "largura": 60,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 3
+        },
+        {
+          "tipo": "texto",
+          "id": "c23",
+          "html": "<p>Montar</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 19,
+            "cor": "#f2f2f0",
+            "entrelinha": 1.2,
+            "peso": 600,
+            "alinhamento": "left",
+            "espacamento": -0.03
+          },
+          "moldura": {
+            "x": 14,
+            "y": 122.0,
+            "largura": 60,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 4
+        },
+        {
+          "tipo": "codigo",
+          "id": "c24",
+          "r": "par(bg = \"#0c0c0d\", mar = rep(0, 4), xaxs = \"i\", yaxs = \"i\", family = \"sans\", font = 2)\nplot.new(); plot.window(0:1, 0:1)\ncex <- 1; cex <- .98 * 1 / strwidth(\"01\", cex = 1); text(0, .26, \"01\", adj = c(0, .26), cex = cex, col = \"#f2f2f0\")\nfor (i in 1:60) rect(-.1, (i - 1) / 60 * .72, 1.1, i / 60 * .72, col = adjustcolor(\"#0c0c0d\", (1 - i / 61)^1.1), border = NA)",
+          "mostrarCodigo": false,
+          "tempoLimite": 60,
+          "moldura": {
+            "x": 13.6,
+            "y": 131.0,
+            "largura": 68,
+            "altura": 37,
+            "alturaAutomatica": false
+          },
+          "camada": 5
+        },
+        {
+          "tipo": "forma",
+          "id": "c25",
+          "forma": "retangulo",
+          "cantos": 0,
+          "estilo": {
+            "fundo": "#c9c9c8"
+          },
+          "moldura": {
+            "x": 14,
+            "y": 168.0,
+            "largura": 182,
+            "altura": 0.3,
+            "alturaAutomatica": false
+          },
+          "camada": 6
+        },
+        {
+          "tipo": "texto",
+          "id": "c26",
+          "html": "<p>1.</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 12.5,
+            "cor": "#8d8d8f",
+            "entrelinha": 1.3,
+            "peso": 500,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 94,
+            "y": 123.3,
+            "largura": 10,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 7
+        },
+        {
+          "tipo": "texto",
+          "id": "c27",
+          "html": "<p>Página em fluxo</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 16,
+            "cor": "#f2f2f0",
+            "entrelinha": 1.25,
+            "peso": 600,
+            "alinhamento": "left",
+            "espacamento": -0.02
+          },
+          "moldura": {
+            "x": 103,
+            "y": 123.0,
+            "largura": 90,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 8
+        },
+        {
+          "tipo": "texto",
+          "id": "c28",
+          "html": "<p>Relatórios e artigos, com um bloco abaixo do outro.</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 12,
+            "cor": "#8d8d8f",
             "entrelinha": 1.45,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 103,
+            "y": 130.0,
+            "largura": 84,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 9
+        },
+        {
+          "tipo": "texto",
+          "id": "c29",
+          "html": "<p>2.</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 12.5,
+            "cor": "#8d8d8f",
+            "entrelinha": 1.3,
+            "peso": 500,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 94,
+            "y": 144.8,
+            "largura": 10,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 10
+        },
+        {
+          "tipo": "texto",
+          "id": "c30",
+          "html": "<p>Página livre</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 16,
+            "cor": "#f2f2f0",
+            "entrelinha": 1.25,
+            "peso": 600,
+            "alinhamento": "left",
+            "espacamento": -0.02
+          },
+          "moldura": {
+            "x": 103,
+            "y": 144.5,
+            "largura": 90,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 11
+        },
+        {
+          "tipo": "texto",
+          "id": "c31",
+          "html": "<p>Capas e cartazes, com cada peça em milímetros.</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 12,
+            "cor": "#8d8d8f",
+            "entrelinha": 1.45,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 103,
+            "y": 151.5,
+            "largura": 84,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 12
+        },
+        {
+          "tipo": "texto",
+          "id": "c32",
+          "html": "<p>Calcular</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 19,
+            "cor": "#f2f2f0",
+            "entrelinha": 1.2,
+            "peso": 600,
+            "alinhamento": "left",
+            "espacamento": -0.03
+          },
+          "moldura": {
+            "x": 14,
+            "y": 177.5,
+            "largura": 60,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 13
+        },
+        {
+          "tipo": "codigo",
+          "id": "c33",
+          "r": "par(bg = \"#0c0c0d\", mar = rep(0, 4), xaxs = \"i\", yaxs = \"i\", family = \"sans\", font = 2)\nplot.new(); plot.window(0:1, 0:1)\ncex <- 1; cex <- .98 * 1 / strwidth(\"02\", cex = 1); text(0, .26, \"02\", adj = c(0, .26), cex = cex, col = \"#f2f2f0\")\nfor (i in 1:60) rect(-.1, (i - 1) / 60 * .72, 1.1, i / 60 * .72, col = adjustcolor(\"#0c0c0d\", (1 - i / 61)^1.1), border = NA)",
+          "mostrarCodigo": false,
+          "tempoLimite": 60,
+          "moldura": {
+            "x": 13.6,
+            "y": 186.5,
+            "largura": 68,
+            "altura": 37,
+            "alturaAutomatica": false
+          },
+          "camada": 14
+        },
+        {
+          "tipo": "forma",
+          "id": "c34",
+          "forma": "retangulo",
+          "cantos": 0,
+          "estilo": {
+            "fundo": "#c9c9c8"
+          },
+          "moldura": {
+            "x": 14,
+            "y": 223.5,
+            "largura": 182,
+            "altura": 0.3,
+            "alturaAutomatica": false
+          },
+          "camada": 15
+        },
+        {
+          "tipo": "texto",
+          "id": "c35",
+          "html": "<p>3.</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 12.5,
+            "cor": "#8d8d8f",
+            "entrelinha": 1.3,
+            "peso": 500,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 94,
+            "y": 178.8,
+            "largura": 10,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 16
+        },
+        {
+          "tipo": "texto",
+          "id": "c36",
+          "html": "<p>Código na folha</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 16,
+            "cor": "#f2f2f0",
+            "entrelinha": 1.25,
+            "peso": 600,
+            "alinhamento": "left",
+            "espacamento": -0.02
+          },
+          "moldura": {
+            "x": 103,
+            "y": 178.5,
+            "largura": 90,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 17
+        },
+        {
+          "tipo": "texto",
+          "id": "c37",
+          "html": "<p>O R roda e o resultado aparece no lugar.</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 12,
+            "cor": "#8d8d8f",
+            "entrelinha": 1.45,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 103,
+            "y": 185.5,
+            "largura": 84,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 18
+        },
+        {
+          "tipo": "texto",
+          "id": "c38",
+          "html": "<p>4.</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 12.5,
+            "cor": "#8d8d8f",
+            "entrelinha": 1.3,
+            "peso": 500,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 94,
+            "y": 200.3,
+            "largura": 10,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 19
+        },
+        {
+          "tipo": "texto",
+          "id": "c39",
+          "html": "<p>Tempo limite</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 16,
+            "cor": "#f2f2f0",
+            "entrelinha": 1.25,
+            "peso": 600,
+            "alinhamento": "left",
+            "espacamento": -0.02
+          },
+          "moldura": {
+            "x": 103,
+            "y": 200.0,
+            "largura": 90,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 20
+        },
+        {
+          "tipo": "texto",
+          "id": "c40",
+          "html": "<p>O app encerra um código que travou.</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 12,
+            "cor": "#8d8d8f",
+            "entrelinha": 1.45,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 103,
+            "y": 207.0,
+            "largura": 84,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 21
+        },
+        {
+          "tipo": "texto",
+          "id": "c41",
+          "html": "<p>Entregar</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 19,
+            "cor": "#f2f2f0",
+            "entrelinha": 1.2,
+            "peso": 600,
+            "alinhamento": "left",
+            "espacamento": -0.03
+          },
+          "moldura": {
+            "x": 14,
+            "y": 233.0,
+            "largura": 60,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 22
+        },
+        {
+          "tipo": "codigo",
+          "id": "c42",
+          "r": "par(bg = \"#0c0c0d\", mar = rep(0, 4), xaxs = \"i\", yaxs = \"i\", family = \"sans\", font = 2)\nplot.new(); plot.window(0:1, 0:1)\ncex <- 1; cex <- .98 * 1 / strwidth(\"03\", cex = 1); text(0, .26, \"03\", adj = c(0, .26), cex = cex, col = \"#f2f2f0\")\nfor (i in 1:60) rect(-.1, (i - 1) / 60 * .72, 1.1, i / 60 * .72, col = adjustcolor(\"#0c0c0d\", (1 - i / 61)^1.1), border = NA)",
+          "mostrarCodigo": false,
+          "tempoLimite": 60,
+          "moldura": {
+            "x": 13.6,
+            "y": 242.0,
+            "largura": 68,
+            "altura": 37,
+            "alturaAutomatica": false
+          },
+          "camada": 23
+        },
+        {
+          "tipo": "forma",
+          "id": "c43",
+          "forma": "retangulo",
+          "cantos": 0,
+          "estilo": {
+            "fundo": "#c9c9c8"
+          },
+          "moldura": {
+            "x": 14,
+            "y": 279.0,
+            "largura": 182,
+            "altura": 0.3,
+            "alturaAutomatica": false
+          },
+          "camada": 24
+        },
+        {
+          "tipo": "texto",
+          "id": "c44",
+          "html": "<p>5.</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 12.5,
+            "cor": "#8d8d8f",
+            "entrelinha": 1.3,
+            "peso": 500,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 94,
+            "y": 234.3,
+            "largura": 10,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 25
+        },
+        {
+          "tipo": "texto",
+          "id": "c45",
+          "html": "<p>Prévia</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 16,
+            "cor": "#f2f2f0",
+            "entrelinha": 1.25,
+            "peso": 600,
+            "alinhamento": "left",
+            "espacamento": -0.02
+          },
+          "moldura": {
+            "x": 103,
+            "y": 234.0,
+            "largura": 90,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 26
+        },
+        {
+          "tipo": "texto",
+          "id": "c46",
+          "html": "<p>As folhas como vão sair no PDF.</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 12,
+            "cor": "#8d8d8f",
+            "entrelinha": 1.45,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 103,
+            "y": 241.0,
+            "largura": 84,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 27
+        },
+        {
+          "tipo": "texto",
+          "id": "c47",
+          "html": "<p>6.</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 12.5,
+            "cor": "#8d8d8f",
+            "entrelinha": 1.3,
+            "peso": 500,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 94,
+            "y": 255.8,
+            "largura": 10,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 28
+        },
+        {
+          "tipo": "texto",
+          "id": "c48",
+          "html": "<p>PDF</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 16,
+            "cor": "#f2f2f0",
+            "entrelinha": 1.25,
+            "peso": 600,
+            "alinhamento": "left",
+            "espacamento": -0.02
+          },
+          "moldura": {
+            "x": 103,
+            "y": 255.5,
+            "largura": 90,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 29
+        },
+        {
+          "tipo": "texto",
+          "id": "c49",
+          "html": "<p>Gerado em uma sessão nova do R.</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 12,
+            "cor": "#8d8d8f",
+            "entrelinha": 1.45,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 103,
+            "y": 262.5,
+            "largura": 84,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 30
+        }
+      ]
+    },
+    {
+      "id": "c159",
+      "modo": "livre",
+      "rodape": false,
+      "fundo": "#eeeff0",
+      "blocos": [
+        {
+          "tipo": "texto",
+          "id": "c50",
+          "html": "<p><strong>Old Faithful</strong></p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 11,
+            "cor": "#0f1011",
+            "entrelinha": 1.3,
+            "peso": 600,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 14,
+            "y": 11,
+            "largura": 60,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 1
+        },
+        {
+          "tipo": "texto",
+          "id": "c51",
+          "html": "<p>Base faithful, do R</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 11,
+            "cor": "#77797c",
+            "entrelinha": 1.3,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 76,
+            "y": 11,
+            "largura": 60,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 2
+        },
+        {
+          "tipo": "texto",
+          "id": "c52",
+          "html": "<p>Yellowstone, Estados Unidos</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 11,
+            "cor": "#77797c",
+            "entrelinha": 1.3,
             "peso": 400,
             "alinhamento": "right"
           },
           "moldura": {
             "x": 126,
-            "y": 271.5,
+            "y": 11,
             "largura": 70,
             "altura": 12,
             "alturaAutomatica": true
           },
+          "camada": 3
+        },
+        {
+          "tipo": "elemento",
+          "id": "c53",
+          "modelo": "rdarter-titulo",
+          "campos": {
+            "linha1": "Relatório",
+            "linha2": "de campo"
+          },
+          "copia": {
+            "html": "<div><span>{{linha1}}</span><span>{{linha2}}</span></div>",
+            "css": "div {padding: 6px 0; text-align: left;} span {display: block; font: 500 118px/0.95 'Inter', sans-serif; letter-spacing: -0.065em; color: #0f1011; white-space: nowrap;}"
+          },
+          "moldura": {
+            "x": 12.4,
+            "y": 20,
+            "largura": 190,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
           "camada": 4
+        },
+        {
+          "tipo": "texto",
+          "id": "c54",
+          "html": "<p>O gêiser segue duas rotinas. O tempo de uma erupção avisa quanto falta para a próxima.</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 13,
+            "cor": "#0f1011",
+            "entrelinha": 1.45,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 138,
+            "y": 27,
+            "largura": 58,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 5
+        },
+        {
+          "tipo": "forma",
+          "id": "c55",
+          "forma": "retangulo",
+          "cantos": 26,
+          "estilo": {
+            "fundo": "#0f1011"
+          },
+          "moldura": {
+            "x": 12,
+            "y": 88,
+            "largura": 112,
+            "altura": 92,
+            "alturaAutomatica": false
+          },
+          "camada": 6
+        },
+        {
+          "tipo": "codigo",
+          "id": "c56",
+          "r": "par(bg = \"#0f1011\", mar = rep(0, 4), xaxs = \"i\", yaxs = \"i\"); plot.new(); plot.window(0:1, 0:1)\nw <- 900; h <- 750; m <- matrix(.062, w, h); X <- matrix(seq_len(w), w, h); Y <- matrix(rep(seq_len(h), each = w), w)\ns <- seq(0, 1, length.out = 34); cx <- 165 + 560 * s; cy <- 560 - 270 * sin(pi * s * .86)^1.2\ngiro <- atan2(diff(c(cy, 2 * cy[34] - cy[33])), diff(c(cx, 2 * cx[34] - cx[33])))\nfor (i in seq_along(s)) {\n  R <- 178 + 34 * sin(pi * s[i]); r <- R * .34; co <- cos(giro[i]); se <- sin(giro[i])\n  b <- ((X - cx[i]) * co + (Y - cy[i]) * se) / r; a <- (-(X - cx[i]) * se + (Y - cy[i]) * co) / R; d <- a^2 + b^2; k <- which(d < 1)\n  borda <- pmax(0, (d[k] - .72) / .28)\n  m[k] <- .07 + .20 * (1 - a[k]) / 2 + borda^2 * (.10 + .84 * pmax(0, -a[k] * .75 + .35 - b[k] * .25)^1.4)\n}\nm <- pmin(m, 1); rasterImage(as.raster(t(m)), 0, 0, 1, 1)",
+          "mostrarCodigo": false,
+          "tempoLimite": 60,
+          "moldura": {
+            "x": 17,
+            "y": 93,
+            "largura": 102,
+            "altura": 82,
+            "alturaAutomatica": false
+          },
+          "camada": 7
+        },
+        {
+          "tipo": "forma",
+          "id": "c57",
+          "forma": "retangulo",
+          "cantos": 26,
+          "estilo": {
+            "fundo": "#d8f64a"
+          },
+          "moldura": {
+            "x": 127,
+            "y": 88,
+            "largura": 71,
+            "altura": 44.5,
+            "alturaAutomatica": false
+          },
+          "camada": 8
+        },
+        {
+          "tipo": "texto",
+          "id": "c58",
+          "html": "<p>71</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 76,
+            "cor": "#0f1011",
+            "entrelinha": 1.15,
+            "peso": 500,
+            "alinhamento": "right",
+            "espacamento": -0.065
+          },
+          "moldura": {
+            "x": 133,
+            "y": 90.5,
+            "largura": 59,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 9
+        },
+        {
+          "tipo": "texto",
+          "id": "c59",
+          "html": "<p>minutos de espera,<br>em média</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 12.5,
+            "cor": "#0f1011",
+            "entrelinha": 1.35,
+            "peso": 500,
+            "alinhamento": "right"
+          },
+          "moldura": {
+            "x": 133.6,
+            "y": 116.5,
+            "largura": 58,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 10
+        },
+        {
+          "tipo": "forma",
+          "id": "c60",
+          "forma": "retangulo",
+          "cantos": 26,
+          "estilo": {
+            "fundo": "#ffffff"
+          },
+          "moldura": {
+            "x": 127,
+            "y": 135.5,
+            "largura": 71,
+            "altura": 44.5,
+            "alturaAutomatica": false
+          },
+          "camada": 11
+        },
+        {
+          "tipo": "texto",
+          "id": "c61",
+          "html": "<p>272</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 76,
+            "cor": "#0f1011",
+            "entrelinha": 1.15,
+            "peso": 500,
+            "alinhamento": "right",
+            "espacamento": -0.065
+          },
+          "moldura": {
+            "x": 133,
+            "y": 138,
+            "largura": 59,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 12
+        },
+        {
+          "tipo": "texto",
+          "id": "c62",
+          "html": "<p>erupções<br>medidas</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 12.5,
+            "cor": "#77797c",
+            "entrelinha": 1.35,
+            "peso": 500,
+            "alinhamento": "right"
+          },
+          "moldura": {
+            "x": 133.6,
+            "y": 164,
+            "largura": 58,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 13
+        },
+        {
+          "tipo": "forma",
+          "id": "c63",
+          "forma": "retangulo",
+          "cantos": 26,
+          "estilo": {
+            "fundo": "#ffffff"
+          },
+          "moldura": {
+            "x": 12,
+            "y": 183,
+            "largura": 112,
+            "altura": 101,
+            "alturaAutomatica": false
+          },
+          "camada": 14
+        },
+        {
+          "tipo": "texto",
+          "id": "c64",
+          "html": "<p><strong>Espera até a próxima erupção, em minutos</strong></p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 11.5,
+            "cor": "#0f1011",
+            "entrelinha": 1.3,
+            "peso": 600,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 19,
+            "y": 189,
+            "largura": 98,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 15
+        },
+        {
+          "tipo": "codigo",
+          "id": "c65",
+          "r": "par(bg = \"#ffffff\", mar = c(2.3, 2.4, .6, .6), las = 1, mgp = c(2, .5, 0), cex.axis = 1, col.axis = \"#77797c\", family = \"sans\")\nplot(NULL, xlim = c(1.4, 5.3), ylim = c(38, 100), axes = FALSE, ann = FALSE, xaxs = \"i\", yaxs = \"i\")\nabline(h = seq(40, 100, 20), col = \"#ececed\"); axis(1, 2:5, paste(2:5, \"min\"), tick = FALSE); axis(2, seq(40, 100, 20), tick = FALSE)\nlonga <- faithful$eruptions >= 3\npoints(faithful$eruptions, faithful$waiting, pch = 21, cex = 1.15, lwd = .8, bg = ifelse(longa, \"#121314\", \"#d8f64a\"), col = ifelse(longa, \"white\", \"#121314\"))\ntext(c(2.55, 2.62), c(43, 88), c(\"Curta\", \"Longa\"), adj = c(0, .5), cex = 1.15, font = 2, col = \"#121314\")",
+          "mostrarCodigo": false,
+          "tempoLimite": 60,
+          "moldura": {
+            "x": 17,
+            "y": 197,
+            "largura": 102,
+            "altura": 80,
+            "alturaAutomatica": false
+          },
+          "camada": 16
+        },
+        {
+          "tipo": "forma",
+          "id": "c66",
+          "forma": "retangulo",
+          "cantos": 26,
+          "estilo": {
+            "fundo": "#0f1011"
+          },
+          "moldura": {
+            "x": 127,
+            "y": 183,
+            "largura": 71,
+            "altura": 101,
+            "alturaAutomatica": false
+          },
+          "camada": 17
+        },
+        {
+          "tipo": "texto",
+          "id": "c67",
+          "html": "<p>✳</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 30,
+            "cor": "#d8f64a",
+            "entrelinha": 1.2,
+            "peso": 500,
+            "alinhamento": "right"
+          },
+          "moldura": {
+            "x": 171.6,
+            "y": 187.5,
+            "largura": 20,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 18
+        },
+        {
+          "tipo": "texto",
+          "id": "c68",
+          "html": "<p>Curta</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 23,
+            "cor": "#d8f64a",
+            "entrelinha": 1.2,
+            "peso": 500,
+            "alinhamento": "right",
+            "espacamento": -0.04
+          },
+          "moldura": {
+            "x": 133.6,
+            "y": 207,
+            "largura": 58,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 19
+        },
+        {
+          "tipo": "texto",
+          "id": "c69",
+          "html": "<p>Dura 2 min.<br>A próxima vem em 54 min.</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 12.5,
+            "cor": "#b9bcbe",
+            "entrelinha": 1.45,
+            "peso": 400,
+            "alinhamento": "right"
+          },
+          "moldura": {
+            "x": 133.6,
+            "y": 216.5,
+            "largura": 58,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 20
+        },
+        {
+          "tipo": "forma",
+          "id": "c70",
+          "forma": "retangulo",
+          "cantos": 0,
+          "estilo": {
+            "fundo": "#3a3c3e"
+          },
+          "moldura": {
+            "x": 133.6,
+            "y": 238,
+            "largura": 58,
+            "altura": 0.3,
+            "alturaAutomatica": false
+          },
+          "camada": 21
+        },
+        {
+          "tipo": "texto",
+          "id": "c71",
+          "html": "<p>Longa</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 23,
+            "cor": "#fff",
+            "entrelinha": 1.2,
+            "peso": 500,
+            "alinhamento": "right",
+            "espacamento": -0.04
+          },
+          "moldura": {
+            "x": 133.6,
+            "y": 247,
+            "largura": 58,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 22
+        },
+        {
+          "tipo": "texto",
+          "id": "c72",
+          "html": "<p>Dura 4,3 min.<br>A próxima vem em 80 min.</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 12.5,
+            "cor": "#b9bcbe",
+            "entrelinha": 1.45,
+            "peso": 400,
+            "alinhamento": "right"
+          },
+          "moldura": {
+            "x": 133.6,
+            "y": 256.5,
+            "largura": 58,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 23
         }
       ]
     },
     {
-      "id": "c53",
+      "id": "c160",
       "modo": "livre",
       "rodape": false,
-      "fundo": "#12100d",
+      "fundo": "#e4e5e6",
       "blocos": [
         {
           "tipo": "codigo",
-          "id": "c5",
-          "r": "par(bg = \"#12100d\", mar = rep(0, 4), xaxs = \"i\", yaxs = \"i\")\nplot.new(); plot.window(c(0, 210), c(297, 0))\n\n# O brilho atrás do Sol\ng <- expand.grid(x = seq(0, 210, length.out = 210), y = seq(0, 297, length.out = 297))\nd <- sqrt((g$x - 105)^2 + (g$y - 128)^2)\ntons <- colorRampPalette(c(\"#2b2317\", \"#211b13\", \"#191510\", \"#12100d\", \"#12100d\"))(200)\nrasterImage(as.raster(matrix(tons[pmin(200, 1 + round(d))], 297, byrow = TRUE)), 0, 297, 210, 0)\n\n# Manchas solares, mês a mês, de 1749 a 1983: uma volta a cada 11 anos\nmanchas <- as.numeric(sunspots); anos <- (seq_along(manchas) - 1) / 12\nvolta <- anos / 11 * 2 * pi - pi / 2\nraio <- 17 + anos / max(anos) * 80\nforca <- manchas / max(manchas)\nx <- 105 + raio * cos(volta); y <- 128 + raio * sin(volta)\nfogo <- colorRampPalette(c(\"#3d311c\", \"#66512a\", \"#94753a\", \"#c39d54\", \"#e6cd92\", \"#fdf6e3\"))(100)\no <- order(forca)\nsymbols(x[o], y[o], circles = .28 + 2.9 * forca[o]^.8, inches = FALSE, add = TRUE,\n        bg = fogo[1 + round(99 * forca[o]^.75)], fg = NA)",
+          "id": "c73",
+          "r": "par(bg = \"#e4e5e6\", mar = rep(0, 4), xaxs = \"i\", yaxs = \"i\"); plot.new(); plot.window(c(0, 210), c(297, 0)); set.seed(8)\nrect(9, 9, 201, 288, col = \"#f3f4f4\", border = NA)\n# Cada linha é um ano. A altura da onda segue a vazão do rio naquele ano\nvazao <- as.numeric(Nile); forca <- (vazao - min(vazao)) / diff(range(vazao)); cx <- 118; cy <- 116; R <- 74\nfor (i in 1:100) {\n  y0 <- cy - R + (i - .5) * 2 * R / 100; x <- seq(cx - R, cx + R, .4)\n  y <- y0 + (.35 + 3.4 * forca[i]) * sin(x / 9.5 + i * .16 + 1.2 * sin(i / 17)); fora <- (x - cx)^2 + (y - cy)^2 > R^2; y[fora] <- NA\n  lines(x, y, col = \"#141415\", lwd = 2.15)\n}\n# Círculo de grão e quadrado listrado\nt <- runif(9000, 0, 2 * pi); r <- 25 * sqrt(runif(9000)); symbols(168 + r * cos(t), 190 + r * sin(t), circles = rep(.17, 9000), inches = FALSE, add = TRUE, bg = \"#141415\", fg = NA)\nfor (k in seq(-24, 24, 3)) { x <- c(max(167, 167 + k), min(193, 193 + k)); if (diff(x) > 0) lines(x, 238 + x - 167 - k, col = \"#141415\", lwd = 4, lend = 1) }",
           "mostrarCodigo": false,
           "tempoLimite": 60,
           "travado": true,
@@ -126,21 +1533,20 @@
         },
         {
           "tipo": "texto",
-          "id": "c6",
-          "html": "<p>235 anos<br>de Sol</p>",
+          "id": "c74",
+          "html": "<p>Vazão<br>anual</p>",
           "estilo": {
-            "fonte": "Newsreader Display",
-            "tamanho": 88,
-            "cor": "#f6ecd6",
-            "entrelinha": 1.02,
-            "peso": 300,
-            "alinhamento": "right",
-            "espacamento": -0.035
+            "fonte": "Inter",
+            "tamanho": 11,
+            "cor": "#121314",
+            "entrelinha": 1.4,
+            "peso": 600,
+            "alinhamento": "left"
           },
           "moldura": {
-            "x": 60,
-            "y": 228,
-            "largura": 137,
+            "x": 18,
+            "y": 17,
+            "largura": 40,
             "altura": 12,
             "alturaAutomatica": true
           },
@@ -148,87 +1554,270 @@
         },
         {
           "tipo": "texto",
-          "id": "c7",
-          "html": "<p>Cada ponto é um mês de manchas solares, de 1749 a 1983. Cada volta dura 11 anos.</p>",
+          "id": "c75",
+          "html": "<p>1871<br>a 1970</p>",
           "estilo": {
-            "fonte": "Newsreader",
-            "tamanho": 14.5,
-            "cor": "#b9a988",
-            "entrelinha": 1.45,
-            "peso": 400,
-            "alinhamento": "left"
+            "fonte": "Inter",
+            "tamanho": 11,
+            "cor": "#121314",
+            "entrelinha": 1.4,
+            "peso": 600,
+            "alinhamento": "right"
           },
           "moldura": {
-            "x": 14,
-            "y": 266,
-            "largura": 76,
+            "x": 164,
+            "y": 17,
+            "largura": 28,
             "altura": 12,
             "alturaAutomatica": true
           },
           "camada": 3
         },
         {
-          "tipo": "texto",
-          "id": "c8",
-          "html": "<p>Dados: sunspots, do R.</p>",
-          "estilo": {
-            "fonte": "Newsreader",
-            "tamanho": 14.5,
-            "cor": "#b9a988",
-            "entrelinha": 1.4,
-            "peso": 400,
-            "alinhamento": "right"
+          "tipo": "elemento",
+          "id": "c76",
+          "modelo": "rdarter-titulo",
+          "campos": {
+            "linha1": "NILO"
+          },
+          "copia": {
+            "html": "<div><span>{{linha1}}</span></div>",
+            "css": "div {padding: 6px 0; text-align: left;} span {display: block; font: 700 176px/1 'Montserrat', sans-serif; letter-spacing: -0.055em; color: #121314; white-space: nowrap;}"
           },
           "moldura": {
-            "x": 117,
-            "y": 281,
-            "largura": 80,
+            "x": 16,
+            "y": 86,
+            "largura": 150,
             "altura": 12,
             "alturaAutomatica": true
           },
           "camada": 4
+        },
+        {
+          "tipo": "texto",
+          "id": "c77",
+          "html": "<p>100 ANOS<br>100 LINHAS</p>",
+          "estilo": {
+            "fonte": "Montserrat",
+            "tamanho": 15,
+            "cor": "#121314",
+            "entrelinha": 1.5,
+            "peso": 600,
+            "alinhamento": "left",
+            "espacamento": 0.06
+          },
+          "moldura": {
+            "x": 18.5,
+            "y": 133,
+            "largura": 60,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 5
+        },
+        {
+          "tipo": "texto",
+          "id": "c78",
+          "html": "<p>Cada linha é um ano do rio em Assuã. Quanto mais água, mais alta é a onda.</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 14.5,
+            "cor": "#121314",
+            "entrelinha": 1.5,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 18,
+            "y": 212,
+            "largura": 76,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 6
+        },
+        {
+          "tipo": "forma",
+          "id": "c79",
+          "forma": "retangulo",
+          "cantos": 0,
+          "estilo": {
+            "fundo": "#121314"
+          },
+          "moldura": {
+            "x": 18,
+            "y": 238,
+            "largura": 62,
+            "altura": 0.3,
+            "alturaAutomatica": false
+          },
+          "camada": 7
+        },
+        {
+          "tipo": "texto",
+          "id": "c80",
+          "html": "<p>1.098</p>",
+          "estilo": {
+            "fonte": "Montserrat",
+            "tamanho": 46,
+            "cor": "#121314",
+            "entrelinha": 1.2,
+            "peso": 700,
+            "alinhamento": "left",
+            "espacamento": -0.05
+          },
+          "moldura": {
+            "x": 18,
+            "y": 240.5,
+            "largura": 60,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 8
+        },
+        {
+          "tipo": "texto",
+          "id": "c81",
+          "html": "<p>média até 1898</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 11,
+            "cor": "#121314",
+            "entrelinha": 1.35,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 18,
+            "y": 257,
+            "largura": 44,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 9
+        },
+        {
+          "tipo": "forma",
+          "id": "c82",
+          "forma": "retangulo",
+          "cantos": 0,
+          "estilo": {
+            "fundo": "#121314"
+          },
+          "moldura": {
+            "x": 86,
+            "y": 238,
+            "largura": 62,
+            "altura": 0.3,
+            "alturaAutomatica": false
+          },
+          "camada": 10
+        },
+        {
+          "tipo": "texto",
+          "id": "c83",
+          "html": "<p>850</p>",
+          "estilo": {
+            "fonte": "Montserrat",
+            "tamanho": 46,
+            "cor": "#121314",
+            "entrelinha": 1.2,
+            "peso": 700,
+            "alinhamento": "left",
+            "espacamento": -0.05
+          },
+          "moldura": {
+            "x": 86,
+            "y": 240.5,
+            "largura": 60,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 11
+        },
+        {
+          "tipo": "texto",
+          "id": "c84",
+          "html": "<p>média a partir de 1899</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 11,
+            "cor": "#121314",
+            "entrelinha": 1.35,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 86,
+            "y": 257,
+            "largura": 52,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 12
+        },
+        {
+          "tipo": "texto",
+          "id": "c85",
+          "html": "<p>Em 100 milhões de m³ por ano. Base Nile, do R.</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 10.5,
+            "cor": "#6d6f72",
+            "entrelinha": 1.3,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 18,
+            "y": 275,
+            "largura": 120,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 13
         }
       ]
     },
     {
-      "id": "c54",
+      "id": "c161",
       "modo": "livre",
       "rodape": false,
       "fundo": "#ffffff",
       "blocos": [
         {
           "tipo": "forma",
-          "id": "c9",
+          "id": "c86",
           "forma": "retangulo",
           "cantos": 0,
           "estilo": {
-            "fundo": "#173b6c"
+            "fundo": "#08090b"
           },
           "moldura": {
             "x": 0,
             "y": 0,
             "largura": 210,
-            "altura": 5,
+            "altura": 99,
             "alturaAutomatica": false
           },
           "camada": 1
         },
         {
-          "tipo": "texto",
-          "id": "c10",
-          "html": "<p><strong>Relatório estatístico</strong></p>",
-          "estilo": {
-            "fonte": "IBM Plex Sans",
-            "tamanho": 12,
-            "cor": "#1b2430",
-            "entrelinha": 1.3,
-            "peso": 400,
-            "alinhamento": "left"
+          "tipo": "elemento",
+          "id": "c87",
+          "modelo": "rdarter-titulo",
+          "campos": {
+            "linha1": "TRÁFEGO",
+            "linha2": "AÉREO"
+          },
+          "copia": {
+            "html": "<div><span>{{linha1}}</span><span>{{linha2}}</span></div>",
+            "css": "div {padding: 6px 0; text-align: left;} span {display: block; font: 600 122px/1.03 'Inter', sans-serif; letter-spacing: -0.06em; color: #ffffff; white-space: nowrap;}"
           },
           "moldura": {
-            "x": 14,
-            "y": 12,
-            "largura": 90,
+            "x": 11.5,
+            "y": 5,
+            "largura": 190,
             "altura": 12,
             "alturaAutomatica": true
           },
@@ -236,20 +1825,21 @@
         },
         {
           "tipo": "texto",
-          "id": "c11",
-          "html": "<p>Dados: AirPassengers, do R</p>",
+          "id": "c88",
+          "html": "<p>1949–1960</p>",
           "estilo": {
-            "fonte": "IBM Plex Sans",
-            "tamanho": 12,
-            "cor": "#5c6675",
-            "entrelinha": 1.3,
-            "peso": 400,
-            "alinhamento": "right"
+            "fonte": "Inter",
+            "tamanho": 19,
+            "cor": "#ffffff",
+            "entrelinha": 1.2,
+            "peso": 600,
+            "alinhamento": "left",
+            "espacamento": -0.04
           },
           "moldura": {
-            "x": 106,
-            "y": 12,
-            "largura": 90,
+            "x": 13.5,
+            "y": 82,
+            "largura": 60,
             "altura": 12,
             "alturaAutomatica": true
           },
@@ -257,180 +1847,177 @@
         },
         {
           "tipo": "texto",
-          "id": "c12",
-          "html": "<p>O tráfego aéreo cresceu 3,8 vezes<br>entre 1949 e 1960</p>",
+          "id": "c89",
+          "html": "<p>↗</p>",
           "estilo": {
-            "fonte": "Source Serif 4",
-            "tamanho": 42,
-            "cor": "#1b2430",
-            "entrelinha": 1.16,
-            "peso": 600,
-            "alinhamento": "left",
-            "espacamento": -0.025
+            "fonte": "Inter",
+            "tamanho": 60,
+            "cor": "#ffffff",
+            "entrelinha": 1.2,
+            "peso": 400,
+            "alinhamento": "right"
           },
           "moldura": {
-            "x": 14,
-            "y": 24,
-            "largura": 182,
+            "x": 176,
+            "y": 74.5,
+            "largura": 22,
             "altura": 12,
             "alturaAutomatica": true
           },
           "camada": 4
         },
         {
-          "tipo": "forma",
-          "id": "c13",
-          "forma": "retangulo",
-          "cantos": 0,
+          "tipo": "texto",
+          "id": "c90",
+          "html": "<p>Base AirPassengers, do R</p>",
           "estilo": {
-            "fundo": "#173b6c"
+            "fonte": "Inter",
+            "tamanho": 10.5,
+            "cor": "#a5a8ad",
+            "entrelinha": 1.3,
+            "peso": 400,
+            "alinhamento": "right"
           },
           "moldura": {
-            "x": 14,
-            "y": 60,
-            "largura": 42,
-            "altura": 0.4,
-            "alturaAutomatica": false
+            "x": 126,
+            "y": 12.5,
+            "largura": 70,
+            "altura": 12,
+            "alturaAutomatica": true
           },
           "camada": 5
         },
         {
-          "tipo": "texto",
-          "id": "c14",
-          "html": "<p>5,7 mi</p>",
+          "tipo": "forma",
+          "id": "c91",
+          "forma": "retangulo",
+          "cantos": 0,
           "estilo": {
-            "fonte": "Source Serif 4",
-            "tamanho": 38,
-            "cor": "#173b6c",
-            "entrelinha": 1.2,
-            "peso": 600,
-            "alinhamento": "left",
-            "espacamento": -0.03
+            "fundo": "#1546d2"
           },
           "moldura": {
-            "x": 14,
-            "y": 63,
-            "largura": 46,
-            "altura": 12,
-            "alturaAutomatica": true
+            "x": 0,
+            "y": 99,
+            "largura": 210,
+            "altura": 99,
+            "alturaAutomatica": false
           },
           "camada": 6
         },
         {
-          "tipo": "texto",
-          "id": "c15",
-          "html": "<p>passageiros em 1960, contra 1,5 milhão em 1949</p>",
-          "estilo": {
-            "fonte": "IBM Plex Sans",
-            "tamanho": 11.5,
-            "cor": "#5c6675",
-            "entrelinha": 1.4,
-            "peso": 400,
-            "alinhamento": "left"
+          "tipo": "elemento",
+          "id": "c92",
+          "modelo": "rdarter-titulo",
+          "campos": {
+            "linha1": "RESULTADO"
+          },
+          "copia": {
+            "html": "<div><span>{{linha1}}</span></div>",
+            "css": "div {padding: 6px 0; text-align: left;} span {display: block; font: 600 52px/1 'Inter', sans-serif; letter-spacing: -0.055em; color: #ffffff; white-space: nowrap;}"
           },
           "moldura": {
-            "x": 14,
-            "y": 76.5,
-            "largura": 42,
+            "x": 12.6,
+            "y": 104,
+            "largura": 150,
             "altura": 12,
             "alturaAutomatica": true
           },
           "camada": 7
         },
         {
-          "tipo": "forma",
-          "id": "c16",
-          "forma": "retangulo",
-          "cantos": 0,
-          "estilo": {
-            "fundo": "#173b6c"
-          },
-          "moldura": {
-            "x": 14,
-            "y": 98,
-            "largura": 42,
-            "altura": 0.4,
-            "alturaAutomatica": false
-          },
-          "camada": 8
-        },
-        {
           "tipo": "texto",
-          "id": "c17",
-          "html": "<p>+12,8%</p>",
+          "id": "c93",
+          "html": "<p>Passageiros por mês e média de cada ano. O total subiu em todos os anos da série.</p>",
           "estilo": {
-            "fonte": "Source Serif 4",
-            "tamanho": 38,
-            "cor": "#173b6c",
-            "entrelinha": 1.2,
-            "peso": 600,
-            "alinhamento": "left",
-            "espacamento": -0.03
-          },
-          "moldura": {
-            "x": 14,
-            "y": 101,
-            "largura": 46,
-            "altura": 12,
-            "alturaAutomatica": true
-          },
-          "camada": 9
-        },
-        {
-          "tipo": "texto",
-          "id": "c18",
-          "html": "<p>de crescimento médio por ano</p>",
-          "estilo": {
-            "fonte": "IBM Plex Sans",
-            "tamanho": 11.5,
-            "cor": "#5c6675",
-            "entrelinha": 1.4,
+            "fonte": "Inter",
+            "tamanho": 12.5,
+            "cor": "#dbe4fd",
+            "entrelinha": 1.45,
             "peso": 400,
             "alinhamento": "left"
           },
           "moldura": {
-            "x": 14,
-            "y": 114.5,
-            "largura": 42,
+            "x": 126,
+            "y": 108.5,
+            "largura": 70,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 8
+        },
+        {
+          "tipo": "codigo",
+          "id": "c94",
+          "r": "voos <- as.numeric(AirPassengers); quando <- as.numeric(time(AirPassengers)); media <- tapply(voos, floor(quando + 1e-6), mean)\npar(bg = \"#1546d2\", mar = c(2.2, .2, .4, .2), mgp = c(2, .55, 0), cex.axis = 1.05, col.axis = \"#c9d6fb\", family = \"sans\")\nplot(NULL, xlim = c(1949, 1961), ylim = c(0, 650), axes = FALSE, ann = FALSE, xaxs = \"i\", yaxs = \"i\")\nabline(h = seq(0, 600, 200), col = \"#4a70e3\"); text(1949, c(200, 400, 600) + 24, c(\"200\", \"400\", \"600 mil por mês\"), adj = 0, col = \"#c9d6fb\", cex = 1.05)\naxis(1, seq(1950, 1960, 2), tick = FALSE); lines(quando, voos, col = \"#8fa9f3\", lwd = 2); lines(1949:1960 + .5, media, col = \"white\", lwd = 5)",
+          "mostrarCodigo": false,
+          "tempoLimite": 60,
+          "moldura": {
+            "x": 13,
+            "y": 127,
+            "largura": 184,
+            "altura": 66,
+            "alturaAutomatica": false
+          },
+          "camada": 9
+        },
+        {
+          "tipo": "elemento",
+          "id": "c95",
+          "modelo": "rdarter-titulo",
+          "campos": {
+            "linha1": "TRÊS NÚMEROS"
+          },
+          "copia": {
+            "html": "<div><span>{{linha1}}</span></div>",
+            "css": "div {padding: 6px 0; text-align: left;} span {display: block; font: 600 52px/1 'Inter', sans-serif; letter-spacing: -0.055em; color: #08090b; white-space: nowrap;}"
+          },
+          "moldura": {
+            "x": 12.6,
+            "y": 203,
+            "largura": 170,
             "altura": 12,
             "alturaAutomatica": true
           },
           "camada": 10
         },
         {
-          "tipo": "forma",
-          "id": "c19",
-          "forma": "retangulo",
-          "cantos": 0,
+          "tipo": "texto",
+          "id": "c96",
+          "html": "<p>↗</p>",
           "estilo": {
-            "fundo": "#173b6c"
+            "fonte": "Inter",
+            "tamanho": 44,
+            "cor": "#08090b",
+            "entrelinha": 1.2,
+            "peso": 400,
+            "alinhamento": "left"
           },
           "moldura": {
-            "x": 14,
-            "y": 136,
-            "largura": 42,
-            "altura": 0.4,
-            "alturaAutomatica": false
+            "x": 13,
+            "y": 268,
+            "largura": 22,
+            "altura": 12,
+            "alturaAutomatica": true
           },
           "camada": 11
         },
         {
           "tipo": "texto",
-          "id": "c20",
-          "html": "<p>+23%</p>",
+          "id": "c97",
+          "html": "<p>5,7 mi</p>",
           "estilo": {
-            "fonte": "Source Serif 4",
-            "tamanho": 38,
-            "cor": "#173b6c",
+            "fonte": "Inter",
+            "tamanho": 45,
+            "cor": "#1546d2",
             "entrelinha": 1.2,
-            "peso": 600,
+            "peso": 500,
             "alinhamento": "left",
-            "espacamento": -0.03
+            "espacamento": -0.06
           },
           "moldura": {
-            "x": 14,
-            "y": 139,
-            "largura": 46,
+            "x": 38,
+            "y": 224,
+            "largura": 60,
             "altura": 12,
             "alturaAutomatica": true
           },
@@ -438,58 +2025,63 @@
         },
         {
           "tipo": "texto",
-          "id": "c21",
-          "html": "<p>em julho, o mês de pico, em relação à tendência</p>",
+          "id": "c98",
+          "html": "<p>de passageiros em 1960</p>",
           "estilo": {
-            "fonte": "IBM Plex Sans",
-            "tamanho": 11.5,
-            "cor": "#5c6675",
+            "fonte": "Inter",
+            "tamanho": 12,
+            "cor": "#08090b",
             "entrelinha": 1.4,
-            "peso": 400,
+            "peso": 500,
             "alinhamento": "left"
           },
           "moldura": {
-            "x": 14,
-            "y": 152.5,
-            "largura": 42,
+            "x": 38.6,
+            "y": 240.5,
+            "largura": 48,
             "altura": 12,
             "alturaAutomatica": true
           },
           "camada": 13
         },
         {
-          "tipo": "forma",
-          "id": "c22",
-          "forma": "retangulo",
-          "cantos": 0,
+          "tipo": "texto",
+          "id": "c99",
+          "html": "<p>+12,8%</p>",
           "estilo": {
-            "fundo": "#d5dae1"
+            "fonte": "Inter",
+            "tamanho": 45,
+            "cor": "#1546d2",
+            "entrelinha": 1.2,
+            "peso": 500,
+            "alinhamento": "left",
+            "espacamento": -0.06
           },
           "moldura": {
-            "x": 68,
-            "y": 60,
-            "largura": 128,
-            "altura": 0.4,
-            "alturaAutomatica": false
+            "x": 88,
+            "y": 238,
+            "largura": 60,
+            "altura": 12,
+            "alturaAutomatica": true
           },
           "camada": 14
         },
         {
           "tipo": "texto",
-          "id": "c23",
-          "html": "<p>O número de passageiros subiu em todos os anos da série. O menor avanço foi em 1958, com 3,4%. O maior foi em 1951, com 21,8%. A diferença entre os meses cheios e os vazios cresce junto com o total.</p>",
+          "id": "c100",
+          "html": "<p>por ano, em média</p>",
           "estilo": {
-            "fonte": "IBM Plex Sans",
-            "tamanho": 14.5,
-            "cor": "#1b2430",
-            "entrelinha": 1.5,
-            "peso": 400,
+            "fonte": "Inter",
+            "tamanho": 12,
+            "cor": "#08090b",
+            "entrelinha": 1.4,
+            "peso": 500,
             "alinhamento": "left"
           },
           "moldura": {
-            "x": 68,
-            "y": 63.5,
-            "largura": 128,
+            "x": 88.6,
+            "y": 254.5,
+            "largura": 48,
             "altura": 12,
             "alturaAutomatica": true
           },
@@ -497,316 +2089,669 @@
         },
         {
           "tipo": "texto",
-          "id": "c24",
-          "html": "<p><strong>Passageiros por mês, em milhares</strong></p>",
+          "id": "c101",
+          "html": "<p>+23%</p>",
           "estilo": {
-            "fonte": "IBM Plex Sans",
-            "tamanho": 12.5,
-            "cor": "#1b2430",
-            "entrelinha": 1.3,
-            "peso": 400,
-            "alinhamento": "left"
+            "fonte": "Inter",
+            "tamanho": 45,
+            "cor": "#1546d2",
+            "entrelinha": 1.2,
+            "peso": 500,
+            "alinhamento": "left",
+            "espacamento": -0.06
           },
           "moldura": {
-            "x": 68,
-            "y": 91,
-            "largura": 128,
+            "x": 146,
+            "y": 252,
+            "largura": 60,
             "altura": 12,
             "alturaAutomatica": true
           },
           "camada": 16
         },
         {
-          "tipo": "codigo",
-          "id": "c25",
-          "r": "voos <- as.numeric(AirPassengers); quando <- as.numeric(time(AirPassengers))\nmedia <- tapply(voos, floor(quando + 1e-6), mean); ano <- as.numeric(names(media))\npar(bg = \"white\", mar = c(1.9, 2.6, .5, 4.6), las = 1, mgp = c(2, .45, 0), cex.axis = .9, col.axis = \"#5c6675\", family = \"sans\")\nplot(NULL, xlim = c(1949, 1961), ylim = c(0, 640), axes = FALSE, ann = FALSE, xaxs = \"i\", yaxs = \"i\")\nabline(h = seq(0, 600, 200), col = \"#e3e7ec\")\naxis(1, seq(1949, 1961, 2), tick = FALSE); axis(2, seq(0, 600, 200), tick = FALSE)\nlines(quando, voos, col = \"#9db4d0\", lwd = 1.8)\nlines(ano + .5, media, col = \"#173b6c\", lwd = 3.4)\ntext(1961.1, c(520, 418), c(\"Média\\ndo ano\", \"Mês\"), adj = c(0, .5), xpd = NA, cex = .9, col = \"#1b2430\")",
-          "mostrarCodigo": false,
-          "tempoLimite": 60,
+          "tipo": "texto",
+          "id": "c102",
+          "html": "<p>em julho, o mês de pico, em relação à tendência</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 12,
+            "cor": "#08090b",
+            "entrelinha": 1.4,
+            "peso": 500,
+            "alinhamento": "left"
+          },
           "moldura": {
-            "x": 67,
-            "y": 97,
-            "largura": 129,
-            "altura": 74,
+            "x": 146.6,
+            "y": 268.5,
+            "largura": 48,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 17
+        }
+      ]
+    },
+    {
+      "id": "c162",
+      "modo": "livre",
+      "rodape": false,
+      "fundo": "#a7b2aa",
+      "blocos": [
+        {
+          "tipo": "forma",
+          "id": "c103",
+          "forma": "retangulo",
+          "cantos": 0,
+          "estilo": {
+            "fundo": "#0f1011"
+          },
+          "moldura": {
+            "x": 15,
+            "y": 14,
+            "largura": 180,
+            "altura": 84,
             "alturaAutomatica": false
+          },
+          "camada": 1
+        },
+        {
+          "tipo": "elemento",
+          "id": "c104",
+          "modelo": "rdarter-pilula",
+          "campos": {
+            "texto": "Capítulo 1"
+          },
+          "copia": {
+            "html": "<span>{{texto}}</span>",
+            "css": "span {display: inline-block; padding: 4px 11px; border: 1px solid #59605b; border-radius: 99px; background: #0f1011; font: 500 10.5px/1.3 'Inter', sans-serif; letter-spacing: -0.01em; color: #e9eeea; white-space: nowrap;}"
+          },
+          "moldura": {
+            "x": 22,
+            "y": 20,
+            "largura": 40,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 2
+        },
+        {
+          "tipo": "elemento",
+          "id": "c105",
+          "modelo": "rdarter-titulo",
+          "campos": {
+            "linha1": "01"
+          },
+          "copia": {
+            "html": "<div><span>{{linha1}}</span></div>",
+            "css": "div {padding: 6px 0; text-align: right;} span {display: block; font: 300 212px/0.95 'Inter', sans-serif; letter-spacing: -0.07em; color: #f6f7f6; white-space: nowrap;}"
+          },
+          "moldura": {
+            "x": 128,
+            "y": 11,
+            "largura": 62,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 3
+        },
+        {
+          "tipo": "elemento",
+          "id": "c106",
+          "modelo": "rdarter-titulo",
+          "campos": {
+            "linha1": "Dióxido",
+            "linha2": "de carbono"
+          },
+          "copia": {
+            "html": "<div><span>{{linha1}}</span><span>{{linha2}}</span></div>",
+            "css": "div {padding: 6px 0; text-align: left;} span {display: block; font: 400 72px/1.02 'Inter', sans-serif; letter-spacing: -0.055em; color: #f6f7f6; white-space: nowrap;}"
+          },
+          "moldura": {
+            "x": 21,
+            "y": 55.5,
+            "largura": 120,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 4
+        },
+        {
+          "tipo": "texto",
+          "id": "c107",
+          "html": "<p>Observatório de Mauna Loa,<br>no Havaí. Base co2, do R.</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 10.5,
+            "cor": "#aab1ac",
+            "entrelinha": 1.45,
+            "peso": 400,
+            "alinhamento": "right"
+          },
+          "moldura": {
+            "x": 140,
+            "y": 83.5,
+            "largura": 49,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 5
+        },
+        {
+          "tipo": "forma",
+          "id": "c108",
+          "forma": "retangulo",
+          "cantos": 0,
+          "estilo": {
+            "fundo": "#f4f5f4"
+          },
+          "moldura": {
+            "x": 15,
+            "y": 101,
+            "largura": 180,
+            "altura": 68,
+            "alturaAutomatica": false
+          },
+          "camada": 6
+        },
+        {
+          "tipo": "elemento",
+          "id": "c109",
+          "modelo": "rdarter-pilula",
+          "campos": {
+            "texto": "Visão geral"
+          },
+          "copia": {
+            "html": "<span>{{texto}}</span>",
+            "css": "span {display: inline-block; padding: 4px 11px; border: 1px solid #b9beba; border-radius: 99px; background: #f4f5f4; font: 500 10.5px/1.3 'Inter', sans-serif; letter-spacing: -0.01em; color: #0f1011; white-space: nowrap;}"
+          },
+          "moldura": {
+            "x": 22,
+            "y": 107,
+            "largura": 40,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 7
+        },
+        {
+          "tipo": "elemento",
+          "id": "c110",
+          "modelo": "rdarter-dois-tons",
+          "campos": {
+            "a": "1959 a 1997",
+            "b": "em números"
+          },
+          "copia": {
+            "html": "<p>{{a}} <span>{{b}}</span></p>",
+            "css": "p {margin: 0; font: 500 35px/1.2 'Inter', sans-serif; letter-spacing: -0.05em; color: #0f1011;} span {color: #8f948f;}"
+          },
+          "moldura": {
+            "x": 21.5,
+            "y": 115.5,
+            "largura": 160,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 8
+        },
+        {
+          "tipo": "forma",
+          "id": "c111",
+          "forma": "oval",
+          "cantos": 0,
+          "estilo": {
+            "fundo": "#c9d3cc"
+          },
+          "moldura": {
+            "x": 22,
+            "y": 132,
+            "largura": 30,
+            "altura": 30,
+            "alturaAutomatica": false
+          },
+          "camada": 9
+        },
+        {
+          "tipo": "texto",
+          "id": "c112",
+          "html": "<p>+1,3</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 24,
+            "cor": "#0f1011",
+            "entrelinha": 1.2,
+            "peso": 500,
+            "alinhamento": "center",
+            "espacamento": -0.05
+          },
+          "moldura": {
+            "x": 22,
+            "y": 140.4,
+            "largura": 30,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 10
+        },
+        {
+          "tipo": "texto",
+          "id": "c113",
+          "html": "<p>ppm por ano</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 9,
+            "cor": "#0f1011",
+            "entrelinha": 1.3,
+            "peso": 400,
+            "alinhamento": "center"
+          },
+          "moldura": {
+            "x": 22,
+            "y": 149.2,
+            "largura": 30,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 11
+        },
+        {
+          "tipo": "forma",
+          "id": "c114",
+          "forma": "oval",
+          "cantos": 0,
+          "estilo": {
+            "fundo": "#dfe5e1"
+          },
+          "moldura": {
+            "x": 64.5,
+            "y": 130,
+            "largura": 32,
+            "altura": 32,
+            "alturaAutomatica": false
+          },
+          "camada": 12
+        },
+        {
+          "tipo": "texto",
+          "id": "c115",
+          "html": "<p>316</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 24,
+            "cor": "#0f1011",
+            "entrelinha": 1.2,
+            "peso": 500,
+            "alinhamento": "center",
+            "espacamento": -0.05
+          },
+          "moldura": {
+            "x": 64.5,
+            "y": 139.4,
+            "largura": 32,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 13
+        },
+        {
+          "tipo": "texto",
+          "id": "c116",
+          "html": "<p>ppm em 1959</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 9,
+            "cor": "#0f1011",
+            "entrelinha": 1.3,
+            "peso": 400,
+            "alinhamento": "center"
+          },
+          "moldura": {
+            "x": 64.5,
+            "y": 148.2,
+            "largura": 32,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 14
+        },
+        {
+          "tipo": "forma",
+          "id": "c117",
+          "forma": "oval",
+          "cantos": 0,
+          "estilo": {
+            "fundo": "#0f1011"
+          },
+          "moldura": {
+            "x": 109,
+            "y": 128,
+            "largura": 34,
+            "altura": 34,
+            "alturaAutomatica": false
+          },
+          "camada": 15
+        },
+        {
+          "tipo": "texto",
+          "id": "c118",
+          "html": "<p>+48</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 24,
+            "cor": "#fff",
+            "entrelinha": 1.2,
+            "peso": 500,
+            "alinhamento": "center",
+            "espacamento": -0.05
+          },
+          "moldura": {
+            "x": 109,
+            "y": 138.4,
+            "largura": 34,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 16
+        },
+        {
+          "tipo": "texto",
+          "id": "c119",
+          "html": "<p>ppm em 38 anos</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 9,
+            "cor": "#fff",
+            "entrelinha": 1.3,
+            "peso": 400,
+            "alinhamento": "center"
+          },
+          "moldura": {
+            "x": 109,
+            "y": 147.2,
+            "largura": 34,
+            "altura": 12,
+            "alturaAutomatica": true
           },
           "camada": 17
         },
         {
-          "tipo": "texto",
-          "id": "c26",
-          "html": "<p><strong>Diferença de cada mês em relação à tendência, em %</strong></p>",
+          "tipo": "forma",
+          "id": "c120",
+          "forma": "oval",
+          "cantos": 0,
           "estilo": {
-            "fonte": "IBM Plex Sans",
-            "tamanho": 12.5,
-            "cor": "#1b2430",
-            "entrelinha": 1.3,
-            "peso": 400,
-            "alinhamento": "left"
+            "fundo": "#b6c2ba"
           },
           "moldura": {
-            "x": 68,
-            "y": 179,
-            "largura": 128,
-            "altura": 12,
-            "alturaAutomatica": true
+            "x": 151.5,
+            "y": 125.5,
+            "largura": 36.5,
+            "altura": 36.5,
+            "alturaAutomatica": false
           },
           "camada": 18
         },
         {
-          "tipo": "codigo",
-          "id": "c27",
-          "r": "fator <- decompose(AirPassengers, \"multiplicative\")$figure; desvio <- 100 * (fator - 1)\npar(bg = \"white\", mar = c(2, .2, .4, .2), family = \"sans\")\nplot(NULL, xlim = c(.4, 12.6), ylim = c(-30, 34), axes = FALSE, ann = FALSE, xaxs = \"i\", yaxs = \"i\")\nrect(1:12 - .36, 0, 1:12 + .36, desvio, col = ifelse(desvio == max(desvio), \"#173b6c\", \"#b9c8dc\"), border = NA)\nabline(h = 0, col = \"#5c6675\")\ntext(1:12, desvio + ifelse(desvio > 0, 4.6, -4.6), sprintf(\"%+.0f\", desvio), cex = 1.05, col = \"#1b2430\")\nmtext(c(\"jan\", \"fev\", \"mar\", \"abr\", \"mai\", \"jun\", \"jul\", \"ago\", \"set\", \"out\", \"nov\", \"dez\"), 1, .5, at = 1:12, cex = 1.05, col = \"#5c6675\")",
-          "mostrarCodigo": false,
-          "tempoLimite": 60,
+          "tipo": "texto",
+          "id": "c121",
+          "html": "<p>364</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 24,
+            "cor": "#0f1011",
+            "entrelinha": 1.2,
+            "peso": 500,
+            "alinhamento": "center",
+            "espacamento": -0.05
+          },
           "moldura": {
-            "x": 67,
-            "y": 185,
-            "largura": 129,
-            "altura": 42,
-            "alturaAutomatica": false
+            "x": 151.5,
+            "y": 137.2,
+            "largura": 36.5,
+            "altura": 12,
+            "alturaAutomatica": true
           },
           "camada": 19
         },
         {
           "tipo": "texto",
-          "id": "c28",
-          "html": "<p><strong>Total por ano, em milhares</strong></p>",
+          "id": "c122",
+          "html": "<p>ppm em 1997</p>",
           "estilo": {
-            "fonte": "IBM Plex Sans",
-            "tamanho": 12.5,
-            "cor": "#1b2430",
+            "fonte": "Inter",
+            "tamanho": 9,
+            "cor": "#0f1011",
             "entrelinha": 1.3,
             "peso": 400,
-            "alinhamento": "left"
+            "alinhamento": "center"
           },
           "moldura": {
-            "x": 68,
-            "y": 235,
-            "largura": 128,
+            "x": 151.5,
+            "y": 145.9,
+            "largura": 36.5,
             "altura": 12,
             "alturaAutomatica": true
           },
           "camada": 20
         },
         {
-          "tipo": "tabela",
-          "id": "c29",
-          "linhas": [
-            [
-              "Ano",
-              "1955",
-              "1956",
-              "1957",
-              "1958",
-              "1959",
-              "1960"
-            ],
-            [
-              "Total",
-              "3.408",
-              "3.939",
-              "4.421",
-              "4.572",
-              "5.140",
-              "5.714"
-            ],
-            [
-              "Variação",
-              "18,9%",
-              "15,6%",
-              "12,2%",
-              "3,4%",
-              "12,4%",
-              "11,2%"
-            ]
-          ],
-          "alinhamentos": [
-            "left",
-            "right",
-            "right",
-            "right",
-            "right",
-            "right",
-            "right"
-          ],
+          "tipo": "forma",
+          "id": "c123",
+          "forma": "retangulo",
+          "cantos": 0,
           "estilo": {
-            "fonte": "IBM Plex Sans",
-            "tamanho": 12.5,
-            "cor": "#1b2430"
+            "fundo": "#f4f5f4"
           },
           "moldura": {
-            "x": 68,
-            "y": 241.5,
-            "largura": 128,
-            "altura": 12,
-            "alturaAutomatica": true
+            "x": 15,
+            "y": 172,
+            "largura": 180,
+            "altura": 58,
+            "alturaAutomatica": false
           },
           "camada": 21
         },
         {
-          "tipo": "texto",
-          "id": "c30",
-          "html": "<p>Como lemos os dados. A tendência é a média móvel de 12 meses. A sazonalidade é multiplicativa, calculada com a função decompose.</p>",
-          "estilo": {
-            "fonte": "IBM Plex Sans",
-            "tamanho": 10.5,
-            "cor": "#5c6675",
-            "entrelinha": 1.5,
-            "peso": 400,
-            "alinhamento": "left"
+          "tipo": "elemento",
+          "id": "c124",
+          "modelo": "rdarter-pilula",
+          "campos": {
+            "texto": "A curva"
+          },
+          "copia": {
+            "html": "<span>{{texto}}</span>",
+            "css": "span {display: inline-block; padding: 4px 11px; border: 1px solid #b9beba; border-radius: 99px; background: #f4f5f4; font: 500 10.5px/1.3 'Inter', sans-serif; letter-spacing: -0.01em; color: #0f1011; white-space: nowrap;}"
           },
           "moldura": {
-            "x": 14,
-            "y": 176,
-            "largura": 42,
+            "x": 22,
+            "y": 178,
+            "largura": 40,
             "altura": 12,
             "alturaAutomatica": true
           },
           "camada": 22
         },
         {
-          "tipo": "forma",
-          "id": "c31",
-          "forma": "retangulo",
-          "cantos": 0,
-          "estilo": {
-            "fundo": "#d5dae1"
-          },
+          "tipo": "codigo",
+          "id": "c125",
+          "r": "par(bg = \"#f4f5f4\", mar = c(2, .1, .3, .1), mgp = c(2, .45, 0), cex.axis = 1, col.axis = \"#7d827e\", family = \"sans\")\nt <- as.numeric(time(co2)); plot(NULL, xlim = c(1959, 1998), ylim = c(308, 369), axes = FALSE, ann = FALSE, xaxs = \"i\", yaxs = \"i\")\nabline(h = c(320, 340, 360), col = \"#dfe2df\"); text(1959, c(320, 340, 360) + 3.4, c(\"320\", \"340\", \"360 ppm\"), adj = 0, col = \"#7d827e\", cex = 1)\naxis(1, seq(1965, 1995, 10), tick = FALSE); lines(t, as.numeric(co2), col = \"#101112\", lwd = 2)",
+          "mostrarCodigo": false,
+          "tempoLimite": 60,
           "moldura": {
-            "x": 14,
-            "y": 281,
-            "largura": 182,
-            "altura": 0.3,
+            "x": 21,
+            "y": 186,
+            "largura": 168,
+            "altura": 41,
             "alturaAutomatica": false
           },
           "camada": 23
         },
         {
-          "tipo": "texto",
-          "id": "c32",
-          "html": "<p>Relatório montado no RDarter</p>",
+          "tipo": "forma",
+          "id": "c126",
+          "forma": "retangulo",
+          "cantos": 0,
           "estilo": {
-            "fonte": "IBM Plex Sans",
-            "tamanho": 10.5,
-            "cor": "#5c6675",
-            "entrelinha": 1.3,
-            "peso": 400,
-            "alinhamento": "left"
+            "fundo": "#f4f5f4"
           },
           "moldura": {
-            "x": 14,
-            "y": 283.5,
-            "largura": 90,
-            "altura": 12,
-            "alturaAutomatica": true
+            "x": 15,
+            "y": 233,
+            "largura": 180,
+            "altura": 50,
+            "alturaAutomatica": false
           },
           "camada": 24
         },
         {
+          "tipo": "elemento",
+          "id": "c127",
+          "modelo": "rdarter-dois-tons",
+          "campos": {
+            "a": "A concentração subiu em todos os anos da série.",
+            "b": "Ela também oscila cerca de 6 ppm por ano: sobe até maio e desce até outubro."
+          },
+          "copia": {
+            "html": "<p>{{a}} <span>{{b}}</span></p>",
+            "css": "p {margin: 0; font: 500 25px/1.24 'Inter', sans-serif; letter-spacing: -0.04em; color: #0f1011;} span {color: #8f948f;}"
+          },
+          "moldura": {
+            "x": 21.5,
+            "y": 238.5,
+            "largura": 150,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 25
+        },
+        {
           "tipo": "texto",
-          "id": "c33",
+          "id": "c128",
+          "html": "<p>RDarter</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 10.5,
+            "cor": "#0f1011",
+            "entrelinha": 1.3,
+            "peso": 600,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 21.5,
+            "y": 274,
+            "largura": 60,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 26
+        },
+        {
+          "tipo": "texto",
+          "id": "c129",
           "html": "<p>Página 1</p>",
           "estilo": {
-            "fonte": "IBM Plex Sans",
+            "fonte": "Inter",
             "tamanho": 10.5,
-            "cor": "#5c6675",
+            "cor": "#8f948f",
             "entrelinha": 1.3,
             "peso": 400,
             "alinhamento": "right"
           },
           "moldura": {
-            "x": 150,
-            "y": 283.5,
-            "largura": 46,
+            "x": 129,
+            "y": 274,
+            "largura": 60,
             "altura": 12,
             "alturaAutomatica": true
           },
-          "camada": 25
+          "camada": 27
         }
       ]
     },
     {
-      "id": "c55",
+      "id": "c163",
       "modo": "livre",
       "rodape": false,
-      "fundo": "#fbf9f5",
+      "fundo": "#edebe2",
       "blocos": [
         {
-          "tipo": "texto",
-          "id": "c34",
-          "html": "<p><strong>Boletim sísmico</strong></p>",
-          "estilo": {
-            "fonte": "IBM Plex Sans",
-            "tamanho": 12.5,
-            "cor": "#1f1d1a",
-            "entrelinha": 1.3,
-            "peso": 400,
-            "alinhamento": "left"
-          },
+          "tipo": "codigo",
+          "id": "c130",
+          "r": "par(bg = \"#edebe2\", mar = rep(0, 4), xaxs = \"i\", yaxs = \"i\"); plot.new(); plot.window(c(0, 210), c(297, 0))\nR <- 24; y <- c(88, 136, 184, 232); arco <- function(cx, cy, de, ate) { t <- seq(de, ate, length.out = 60); list(cx + R * cos(t), cy + R * sin(t)) }\npx <- c(62, 62); py <- c(0, y[1] - R + R)\n# A linha desce, contorna uma parada de cada lado e sai pela borda de baixo\nx1 <- 86; x2 <- 124\np <- list(list(c(x1 - R, x1 - R), c(0, y[1])), arco(x1, y[1], pi, pi / 2), arco(x2, y[2], -pi / 2, pi / 2), arco(x1, y[3], 3 * pi / 2, pi / 2), arco(x2, y[4], -pi / 2, 0), list(c(x2 + R, x2 + R), c(y[4], 297)))\nlines(unlist(lapply(p, `[[`, 1)), unlist(lapply(p, `[[`, 2)), col = \"#1b1a18\", lwd = 1.7)\nsymbols(c(x1, x2, x1, x2), y, circles = c(20, 20, 20, 20), inches = FALSE, add = TRUE, bg = \"#b5152b\", fg = NA)\n# O dardo do RDarter, com os pontos do desenho oficial\ndardo <- \"45.0,53.1;37.1,63.0;37.1,63.2;37.2,63.4;37.4,63.5;37.6,63.4;47.4,55.6;47.8,55.9;48.0,56.0;54.2,54.4;66.8,41.8;67.9,36.0;71.7,32.2;85.3,34.7;96.6,23.4;96.7,23.2;96.6,23.0;96.5,22.8;83.1,19.8;80.7,17.4;77.7,4.1;77.5,3.9;77.2,3.9;65.9,15.3;68.3,28.8;64.6,32.6;58.8,33.7;46.1,46.4;44.5,52.5;44.6,52.7\"\n# Ele chega à última parada\nd <- matrix(as.numeric(strsplit(gsub(\";\", \",\", dardo), \",\")[[1]]), 2); polygon(124 + (d[1, ] - 37) * .62, 232 + (d[2, ] - 63) * .62, col = \"#1b1a18\", border = NA)",
+          "mostrarCodigo": false,
+          "tempoLimite": 60,
+          "travado": true,
           "moldura": {
-            "x": 14,
-            "y": 12,
-            "largura": 90,
-            "altura": 12,
-            "alturaAutomatica": true
+            "x": 0,
+            "y": 0,
+            "largura": 210,
+            "altura": 297,
+            "alturaAutomatica": false
           },
           "camada": 1
         },
         {
           "tipo": "texto",
-          "id": "c35",
-          "html": "<p>Dados: quakes, do R</p>",
+          "id": "c131",
+          "html": "<p>Do dado ao PDF</p>",
           "estilo": {
-            "fonte": "IBM Plex Sans",
-            "tamanho": 12.5,
-            "cor": "#6a635a",
-            "entrelinha": 1.3,
-            "peso": 400,
-            "alinhamento": "right"
+            "fonte": "Inter",
+            "tamanho": 25,
+            "cor": "#1b1a18",
+            "entrelinha": 1.2,
+            "peso": 600,
+            "alinhamento": "left",
+            "espacamento": -0.04
           },
           "moldura": {
-            "x": 106,
-            "y": 12,
-            "largura": 90,
+            "x": 116,
+            "y": 22,
+            "largura": 82,
             "altura": 12,
             "alturaAutomatica": true
           },
           "camada": 2
         },
         {
-          "tipo": "forma",
-          "id": "c36",
-          "forma": "retangulo",
-          "cantos": 0,
+          "tipo": "texto",
+          "id": "c132",
+          "html": "<p>EM QUATRO PASSOS</p>",
           "estilo": {
-            "fundo": "#1f1d1a"
+            "fonte": "Inter",
+            "tamanho": 12,
+            "cor": "#1b1a18",
+            "entrelinha": 1.3,
+            "peso": 400,
+            "alinhamento": "left",
+            "espacamento": 0.02
           },
           "moldura": {
-            "x": 14,
-            "y": 19,
-            "largura": 182,
-            "altura": 0.5,
-            "alturaAutomatica": false
+            "x": 116.4,
+            "y": 33,
+            "largura": 80,
+            "altura": 12,
+            "alturaAutomatica": true
           },
           "camada": 3
         },
         {
           "tipo": "texto",
-          "id": "c37",
-          "html": "<p>Quase metade dos tremores perto de Fiji nasce abaixo de 300 km</p>",
+          "id": "c133",
+          "html": "<p>01</p>",
           "estilo": {
-            "fonte": "Source Serif 4",
-            "tamanho": 39,
-            "cor": "#1f1d1a",
-            "entrelinha": 1.16,
-            "peso": 600,
+            "fonte": "Inter",
+            "tamanho": 18,
+            "cor": "#1b1a18",
+            "entrelinha": 1.2,
+            "peso": 700,
             "alinhamento": "left",
-            "espacamento": -0.025
+            "espacamento": -0.03
           },
           "moldura": {
-            "x": 14,
-            "y": 24,
-            "largura": 122,
+            "x": 118,
+            "y": 78.7,
+            "largura": 14,
             "altura": 12,
             "alturaAutomatica": true
           },
@@ -814,20 +2759,21 @@
         },
         {
           "tipo": "texto",
-          "id": "c38",
-          "html": "<p>Os 1.000 registros começam em 1964 e têm magnitude 4 ou maior. Mais da metade nasce em duas faixas: até 100 km ou entre 500 e 650 km de profundidade.</p>",
+          "id": "c134",
+          "html": "<p>Monte</p>",
           "estilo": {
-            "fonte": "IBM Plex Sans",
-            "tamanho": 14.5,
-            "cor": "#1f1d1a",
-            "entrelinha": 1.5,
-            "peso": 400,
-            "alinhamento": "left"
+            "fonte": "Inter",
+            "tamanho": 18,
+            "cor": "#1b1a18",
+            "entrelinha": 1.2,
+            "peso": 600,
+            "alinhamento": "left",
+            "espacamento": -0.03
           },
           "moldura": {
-            "x": 14,
-            "y": 71,
-            "largura": 118,
+            "x": 131,
+            "y": 78.7,
+            "largura": 60,
             "altura": 12,
             "alturaAutomatica": true
           },
@@ -835,147 +2781,172 @@
         },
         {
           "tipo": "texto",
-          "id": "c39",
-          "html": "<p><strong>Onde ocorreram</strong></p>",
+          "id": "c135",
+          "html": "<p>Arraste texto, tabela, imagem e código para a folha.</p>",
           "estilo": {
-            "fonte": "IBM Plex Sans",
+            "fonte": "Inter",
             "tamanho": 12.5,
-            "cor": "#1f1d1a",
-            "entrelinha": 1.3,
+            "cor": "#6f6b62",
+            "entrelinha": 1.5,
             "peso": 400,
             "alinhamento": "left"
           },
           "moldura": {
-            "x": 14,
-            "y": 97,
-            "largura": 118,
+            "x": 131,
+            "y": 87,
+            "largura": 54,
             "altura": 12,
             "alturaAutomatica": true
           },
           "camada": 6
         },
         {
-          "tipo": "codigo",
-          "id": "c40",
-          "r": "par(bg = \"#fbf9f5\", mar = c(2, 2.9, .4, .4), las = 1, mgp = c(2, .45, 0), cex.axis = .8, col.axis = \"#6a635a\", family = \"sans\")\nq <- quakes[order(-quakes$mag), ]\nplot(q$long, q$lat, type = \"n\", axes = FALSE, ann = FALSE, xlim = c(165, 189), ylim = c(-39, -10), xaxs = \"i\", yaxs = \"i\")\nabline(h = seq(-35, -15, 10), v = seq(165, 185, 5), col = \"#e8e2d8\")\naxis(1, c(165, 170, 175, 180, 185), c(\"165° L\", \"170° L\", \"175° L\", \"180°\", \"175° O\"), tick = FALSE); axis(2, seq(-35, -15, 10), c(\"35° S\", \"25° S\", \"15° S\"), tick = FALSE)\nsymbols(q$long, q$lat, circles = .07 + .10 * (q$mag - 4)^1.25, inches = FALSE, add = TRUE, bg = ifelse(q$depth > 300, \"#b5482ab0\", \"#3b372f80\"), fg = NA)",
-          "mostrarCodigo": false,
-          "tempoLimite": 60,
+          "tipo": "texto",
+          "id": "c136",
+          "html": "<p>02</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 18,
+            "cor": "#1b1a18",
+            "entrelinha": 1.2,
+            "peso": 700,
+            "alinhamento": "left",
+            "espacamento": -0.03
+          },
           "moldura": {
-            "x": 12,
-            "y": 103,
-            "largura": 122,
-            "altura": 112,
-            "alturaAutomatica": false
+            "x": 16,
+            "y": 126.7,
+            "largura": 14,
+            "altura": 12,
+            "alturaAutomatica": true
           },
           "camada": 7
         },
         {
           "tipo": "texto",
-          "id": "c41",
-          "html": "<p><strong>Profundidade, em km</strong></p>",
+          "id": "c137",
+          "html": "<p>Teste</p>",
           "estilo": {
-            "fonte": "IBM Plex Sans",
-            "tamanho": 12.5,
-            "cor": "#1f1d1a",
-            "entrelinha": 1.3,
-            "peso": 400,
-            "alinhamento": "left"
+            "fonte": "Inter",
+            "tamanho": 18,
+            "cor": "#1b1a18",
+            "entrelinha": 1.2,
+            "peso": 600,
+            "alinhamento": "left",
+            "espacamento": -0.03
           },
           "moldura": {
-            "x": 144,
-            "y": 24,
-            "largura": 52,
+            "x": 29,
+            "y": 126.7,
+            "largura": 60,
             "altura": 12,
             "alturaAutomatica": true
           },
           "camada": 8
         },
         {
-          "tipo": "codigo",
-          "id": "c42",
-          "r": "par(bg = \"#fbf9f5\", mar = c(.4, 3.2, .4, .3), las = 1, mgp = c(2, .45, 0), cex.axis = 1.15, col.axis = \"#6a635a\", family = \"sans\")\nconta <- hist(quakes$depth, breaks = seq(0, 700, 20), plot = FALSE)\nplot(NULL, xlim = c(0, max(conta$counts) * 1.06), ylim = c(700, 0), axes = FALSE, ann = FALSE, xaxs = \"i\", yaxs = \"i\")\nabline(h = seq(0, 700, 100), col = \"#e8e2d8\"); axis(2, seq(0, 700, 100), tick = FALSE)\nrect(0, conta$breaks[-36] + 1.6, conta$counts, conta$breaks[-1] - 1.6, col = ifelse(conta$mids > 300, \"#b5482a\", \"#3b372f\"), border = NA)",
-          "mostrarCodigo": false,
-          "tempoLimite": 60,
+          "tipo": "texto",
+          "id": "c138",
+          "html": "<p>O R roda cada bloco e mostra o que deu errado.</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 12.5,
+            "cor": "#6f6b62",
+            "entrelinha": 1.5,
+            "peso": 400,
+            "alinhamento": "left"
+          },
           "moldura": {
-            "x": 142,
-            "y": 31,
-            "largura": 54,
-            "altura": 184,
-            "alturaAutomatica": false
+            "x": 29,
+            "y": 135,
+            "largura": 52,
+            "altura": 12,
+            "alturaAutomatica": true
           },
           "camada": 9
         },
         {
-          "tipo": "forma",
-          "id": "c43",
-          "forma": "retangulo",
-          "cantos": 0,
+          "tipo": "texto",
+          "id": "c139",
+          "html": "<p>03</p>",
           "estilo": {
-            "fundo": "#3b372f"
+            "fonte": "Inter",
+            "tamanho": 18,
+            "cor": "#1b1a18",
+            "entrelinha": 1.2,
+            "peso": 700,
+            "alinhamento": "left",
+            "espacamento": -0.03
           },
           "moldura": {
-            "x": 151,
-            "y": 219.6,
-            "largura": 3,
-            "altura": 3,
-            "alturaAutomatica": false
+            "x": 118,
+            "y": 174.7,
+            "largura": 14,
+            "altura": 12,
+            "alturaAutomatica": true
           },
           "camada": 10
         },
         {
           "tipo": "texto",
-          "id": "c44",
-          "html": "<p><strong>548</strong> até 300 km</p>",
+          "id": "c140",
+          "html": "<p>Confira</p>",
           "estilo": {
-            "fonte": "IBM Plex Sans",
-            "tamanho": 12.5,
-            "cor": "#1f1d1a",
-            "entrelinha": 1.4,
-            "peso": 400,
-            "alinhamento": "left"
+            "fonte": "Inter",
+            "tamanho": 18,
+            "cor": "#1b1a18",
+            "entrelinha": 1.2,
+            "peso": 600,
+            "alinhamento": "left",
+            "espacamento": -0.03
           },
           "moldura": {
-            "x": 156,
-            "y": 218,
-            "largura": 40,
+            "x": 131,
+            "y": 174.7,
+            "largura": 60,
             "altura": 12,
             "alturaAutomatica": true
           },
           "camada": 11
         },
         {
-          "tipo": "forma",
-          "id": "c45",
-          "forma": "retangulo",
-          "cantos": 0,
+          "tipo": "texto",
+          "id": "c141",
+          "html": "<p>A Prévia mostra as folhas antes da entrega.</p>",
           "estilo": {
-            "fundo": "#b5482a"
+            "fonte": "Inter",
+            "tamanho": 12.5,
+            "cor": "#6f6b62",
+            "entrelinha": 1.5,
+            "peso": 400,
+            "alinhamento": "left"
           },
           "moldura": {
-            "x": 151,
-            "y": 226.6,
-            "largura": 3,
-            "altura": 3,
-            "alturaAutomatica": false
+            "x": 131,
+            "y": 183,
+            "largura": 54,
+            "altura": 12,
+            "alturaAutomatica": true
           },
           "camada": 12
         },
         {
           "tipo": "texto",
-          "id": "c46",
-          "html": "<p><strong>452</strong> abaixo disso</p>",
+          "id": "c142",
+          "html": "<p>04</p>",
           "estilo": {
-            "fonte": "IBM Plex Sans",
-            "tamanho": 12.5,
-            "cor": "#1f1d1a",
-            "entrelinha": 1.4,
-            "peso": 400,
-            "alinhamento": "left"
+            "fonte": "Inter",
+            "tamanho": 18,
+            "cor": "#1b1a18",
+            "entrelinha": 1.2,
+            "peso": 700,
+            "alinhamento": "left",
+            "espacamento": -0.03
           },
           "moldura": {
-            "x": 156,
-            "y": 225,
-            "largura": 40,
+            "x": 16,
+            "y": 222.7,
+            "largura": 14,
             "altura": 12,
             "alturaAutomatica": true
           },
@@ -983,132 +2954,299 @@
         },
         {
           "tipo": "texto",
-          "id": "c47",
-          "html": "<p><strong>Magnitude e estações que registraram o tremor</strong></p>",
+          "id": "c143",
+          "html": "<p>Entregue</p>",
           "estilo": {
-            "fonte": "IBM Plex Sans",
-            "tamanho": 12.5,
-            "cor": "#1f1d1a",
-            "entrelinha": 1.3,
-            "peso": 400,
-            "alinhamento": "left"
+            "fonte": "Inter",
+            "tamanho": 18,
+            "cor": "#1b1a18",
+            "entrelinha": 1.2,
+            "peso": 600,
+            "alinhamento": "left",
+            "espacamento": -0.03
           },
           "moldura": {
-            "x": 14,
-            "y": 224,
-            "largura": 118,
+            "x": 29,
+            "y": 222.7,
+            "largura": 60,
             "altura": 12,
             "alturaAutomatica": true
           },
           "camada": 14
         },
         {
-          "tipo": "tabela",
-          "id": "c48",
-          "linhas": [
-            [
-              "Magnitude",
-              "Tremores",
-              "Média de estações"
-            ],
-            [
-              "4,0 a 4,5",
-              "484",
-              "20"
-            ],
-            [
-              "4,6 a 5,0",
-              "365",
-              "35"
-            ],
-            [
-              "5,1 a 5,5",
-              "127",
-              "66"
-            ],
-            [
-              "5,6 ou mais",
-              "24",
-              "104"
-            ]
-          ],
-          "alinhamentos": [
-            "left",
-            "right",
-            "right"
-          ],
+          "tipo": "texto",
+          "id": "c144",
+          "html": "<p>Exporte o PDF pronto para enviar.</p>",
           "estilo": {
-            "fonte": "IBM Plex Sans",
+            "fonte": "Inter",
             "tamanho": 12.5,
-            "cor": "#1f1d1a"
+            "cor": "#6f6b62",
+            "entrelinha": 1.5,
+            "peso": 400,
+            "alinhamento": "left"
           },
           "moldura": {
-            "x": 14,
-            "y": 230,
-            "largura": 118,
+            "x": 29,
+            "y": 231,
+            "largura": 52,
             "altura": 12,
             "alturaAutomatica": true
           },
           "camada": 15
         },
         {
-          "tipo": "forma",
-          "id": "c49",
-          "forma": "retangulo",
-          "cantos": 0,
+          "tipo": "texto",
+          "id": "c145",
+          "html": "<p>RDarter</p>",
           "estilo": {
-            "fundo": "#d9d2c6"
+            "fonte": "Inter",
+            "tamanho": 12,
+            "cor": "#1b1a18",
+            "entrelinha": 1.3,
+            "peso": 600,
+            "alinhamento": "left"
           },
           "moldura": {
-            "x": 14,
-            "y": 281,
-            "largura": 182,
-            "altura": 0.3,
-            "alturaAutomatica": false
+            "x": 16,
+            "y": 280,
+            "largura": 60,
+            "altura": 12,
+            "alturaAutomatica": true
           },
           "camada": 16
+        }
+      ]
+    },
+    {
+      "id": "c164",
+      "modo": "livre",
+      "rodape": false,
+      "fundo": "#8d8d8f",
+      "blocos": [
+        {
+          "tipo": "codigo",
+          "id": "c146",
+          "r": "par(bg = \"#8d8d8f\", mar = rep(0, 4), xaxs = \"i\", yaxs = \"i\"); plot.new(); plot.window(c(0, 210), c(297, 0)); set.seed(5)\n# Cada tremor espalha uma mancha; onde há muitos, o cinza escurece\nw <- 420; h <- 594; gx <- (seq_len(w) - .5) / 2; gy <- (seq_len(h) - .5) / 2\nq <- quakes; px <- (q$long - 164) / 25 * 210; py <- 40 + (-10 - q$lat) / 29 * 172\nmancha <- function(s, k) { a <- outer(gx, px[k], function(a, b) exp(-(a - b)^2 / (2 * s^2))); b <- outer(gy, py[k], function(a, b) exp(-(a - b)^2 / (2 * s^2))); m <- a %*% t(b); m / max(m) }\nraso <- mancha(15, q$depth <= 300); fundo <- mancha(13, q$depth > 300)\nluz <- .60 - .10 * outer(gx / 210, rep(1, h)) + .12 * outer(rep(1, w), gy / 297) - .55 * raso^.75 + .34 * fundo^.8\nluz <- pmin(.97, pmax(.05, luz + matrix(rnorm(w * h, 0, .022), w)))\nrasterImage(as.raster(t(matrix(round(luz * 44) / 44, w))), 0, 297, 210, 0, interpolate = FALSE)",
+          "mostrarCodigo": false,
+          "tempoLimite": 60,
+          "travado": true,
+          "moldura": {
+            "x": 0,
+            "y": 0,
+            "largura": 210,
+            "altura": 297,
+            "alturaAutomatica": false
+          },
+          "camada": 1
         },
         {
           "tipo": "texto",
-          "id": "c50",
-          "html": "<p>Boletim montado no RDarter</p>",
+          "id": "c147",
+          "html": "<p>Mapa de densidade</p>",
           "estilo": {
-            "fonte": "IBM Plex Sans",
-            "tamanho": 10.5,
-            "cor": "#6a635a",
+            "fonte": "Inter",
+            "tamanho": 13,
+            "cor": "#0d0d0e",
             "entrelinha": 1.3,
+            "peso": 500,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 15,
+            "y": 14,
+            "largura": 70,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 2
+        },
+        {
+          "tipo": "elemento",
+          "id": "c148",
+          "modelo": "rdarter-etiqueta",
+          "campos": {
+            "a": "FIJI",
+            "b": "/1964"
+          },
+          "copia": {
+            "html": "<b>{{a}}</b><i>{{b}}</i>",
+            "css": "b {display: block; width: max-content; margin-left: auto; padding: 1px 6px; background: #0d0d0e; color: #fff; font: 600 21px/1.25 'Inter', sans-serif; letter-spacing: -0.02em;} i {display: block; text-align: right; font: 400 21px/1.3 'Inter', sans-serif; letter-spacing: -0.02em; color: #0d0d0e;}"
+          },
+          "moldura": {
+            "x": 150,
+            "y": 13.5,
+            "largura": 45,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 3
+        },
+        {
+          "tipo": "elemento",
+          "id": "c149",
+          "modelo": "rdarter-titulo",
+          "campos": {
+            "linha1": "Sísmico."
+          },
+          "copia": {
+            "html": "<div><span>{{linha1}}</span></div>",
+            "css": "div {padding: 6px 0; text-align: left;} span {display: block; font: 600 122px/1 'Inter', sans-serif; letter-spacing: -0.06em; color: #0d0d0e; white-space: nowrap;}"
+          },
+          "moldura": {
+            "x": 12.8,
+            "y": 204,
+            "largura": 190,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 4
+        },
+        {
+          "tipo": "texto",
+          "id": "c150",
+          "html": "<p>1.000 TREMORES NO PACÍFICO SUL</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 13,
+            "cor": "#0d0d0e",
+            "entrelinha": 1.3,
+            "peso": 500,
+            "alinhamento": "left",
+            "espacamento": 0.06
+          },
+          "moldura": {
+            "x": 15,
+            "y": 241,
+            "largura": 120,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 5
+        },
+        {
+          "tipo": "forma",
+          "id": "c151",
+          "forma": "retangulo",
+          "cantos": 0,
+          "estilo": {
+            "fundo": "#0d0d0e"
+          },
+          "moldura": {
+            "x": 15,
+            "y": 254,
+            "largura": 180,
+            "altura": 0.3,
+            "alturaAutomatica": false
+          },
+          "camada": 6
+        },
+        {
+          "tipo": "texto",
+          "id": "c152",
+          "html": "<p>548</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 34,
+            "cor": "#0d0d0e",
+            "entrelinha": 1.2,
+            "peso": 600,
+            "alinhamento": "left",
+            "espacamento": -0.05
+          },
+          "moldura": {
+            "x": 15,
+            "y": 257,
+            "largura": 40,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 7
+        },
+        {
+          "tipo": "texto",
+          "id": "c153",
+          "html": "<p>até 300 km de profundidade: manchas escuras</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 11,
+            "cor": "#0d0d0e",
+            "entrelinha": 1.4,
             "peso": 400,
             "alinhamento": "left"
           },
           "moldura": {
-            "x": 14,
-            "y": 283.5,
-            "largura": 90,
-            "altura": 12,
-            "alturaAutomatica": true
-          },
-          "camada": 17
-        },
-        {
-          "tipo": "texto",
-          "id": "c51",
-          "html": "<p>Página 1</p>",
-          "estilo": {
-            "fonte": "IBM Plex Sans",
-            "tamanho": 10.5,
-            "cor": "#6a635a",
-            "entrelinha": 1.3,
-            "peso": 400,
-            "alinhamento": "right"
-          },
-          "moldura": {
-            "x": 150,
-            "y": 283.5,
+            "x": 15.4,
+            "y": 270.5,
             "largura": 46,
             "altura": 12,
             "alturaAutomatica": true
           },
-          "camada": 18
+          "camada": 8
+        },
+        {
+          "tipo": "texto",
+          "id": "c154",
+          "html": "<p>452</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 34,
+            "cor": "#0d0d0e",
+            "entrelinha": 1.2,
+            "peso": 600,
+            "alinhamento": "left",
+            "espacamento": -0.05
+          },
+          "moldura": {
+            "x": 78,
+            "y": 257,
+            "largura": 40,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 9
+        },
+        {
+          "tipo": "texto",
+          "id": "c155",
+          "html": "<p>abaixo de 300 km: mancha clara</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 11,
+            "cor": "#0d0d0e",
+            "entrelinha": 1.4,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 78.4,
+            "y": 270.5,
+            "largura": 46,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 10
+        },
+        {
+          "tipo": "texto",
+          "id": "c156",
+          "html": "<p>Base quakes, do R</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 11,
+            "cor": "#0d0d0e",
+            "entrelinha": 1.4,
+            "peso": 400,
+            "alinhamento": "right"
+          },
+          "moldura": {
+            "x": 140,
+            "y": 277,
+            "largura": 55,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 11
         }
       ]
     }
