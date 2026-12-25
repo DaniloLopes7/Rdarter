@@ -15,7 +15,7 @@
   },
   "secoes": [
     {
-      "id": "c8",
+      "id": "c23",
       "modo": "livre",
       "rodape": false,
       "fundo": "#0b0b0d",
@@ -23,7 +23,7 @@
         {
           "tipo": "codigo",
           "id": "c1",
-          "r": "par(bg = \"#0b0b0d\", mar = rep(0, 4), xaxs = \"i\", yaxs = \"i\")\nplot.new(); plot.window(c(0, 210), c(297, 0))\nset.seed(11)\n\n# Grão de fotocópia no fundo\ngrao <- matrix(runif(396 * 280), 396)\nrasterImage(as.raster(ifelse(grao > .985, \"#5a5a60\", ifelse(grao > .9, \"#1d1d21\", \"#0b0b0d\"))), 0, 297, 210, 0, interpolate = FALSE)\n\ngirar <- function(p, a, b, c = 0) {\n  y <- cbind(p[, 1] * cos(a) + p[, 3] * sin(a), p[, 2], -p[, 1] * sin(a) + p[, 3] * cos(a))\n  x <- cbind(y[, 1], y[, 2] * cos(b) - y[, 3] * sin(b), y[, 2] * sin(b) + y[, 3] * cos(b))\n  cbind(x[, 1] * cos(c) - x[, 2] * sin(c), x[, 1] * sin(c) + x[, 2] * cos(c), x[, 3])\n}\n# Uma malha é uma lista de quadros: 4 cantos seguidos por quadro\nquadros <- function(u, v, f) {\n  g <- expand.grid(i = seq_len(length(u) - 1), j = seq_len(length(v) - 1))\n  i <- c(rbind(g$i, g$i + 1, g$i + 1, g$i)); j <- c(rbind(g$j, g$j, g$j + 1, g$j + 1))\n  f(u[i], v[j])\n}\n\n# O bloco: um cubo de cantos redondos\nraio <- .34\nredondo <- function(p) {\n  q <- pmin(pmax(p, raio - 1), 1 - raio); d <- p - q\n  q + raio * d / pmax(sqrt(rowSums(d^2)), 1e-9)\n}\ns <- seq(-1, 1, length.out = 27)\nbloco <- do.call(rbind, lapply(1:6, function(f) quadros(s, s, function(u, v) {\n  l <- if (f %% 2) 1 else -1\n  redondo(switch((f + 1) %/% 2, cbind(l, u, v), cbind(u, l, v), cbind(u, v, l)))\n})))\nquadro <- rep(seq_len(nrow(bloco) / 4), each = 4)\nmeio <- rowsum(bloco, quadro) / 4\n\n# A fratura: cada quadro segue o caco mais próximo, que se afasta do impacto\nimpacto <- c(.16, .20, 1)\ncacos <- rbind(cbind(rnorm(13, .16, .5), rnorm(13, .2, .5), 1), matrix(runif(3 * 16, -1, 1), ncol = 3))\ndono <- max.col(-sapply(seq_len(nrow(cacos)), function(k) colSums((t(meio) - cacos[k, ])^2)))\nfor (k in unique(dono)) {\n  q <- which(rep(dono, each = 4) == k); centro <- colMeans(bloco[q, , drop = FALSE])\n  fora <- centro - impacto * c(1, 1, .45); longe <- sqrt(sum((centro - impacto)^2))\n  forca <- .60 * exp(-longe * 1.25) + .045\n  solto <- sweep(bloco[q, , drop = FALSE], 2, centro)\n  solto <- girar(solto, rnorm(1, 0, forca * .7), rnorm(1, 0, forca * .7), rnorm(1, 0, forca * .4))\n  bloco[q, ] <- sweep(solto, 2, centro + fora * forca * 1.25, \"+\")\n}\nbloco <- girar(bloco, -.42, .30)\nalvo <- girar(matrix(impacto, 1), -.42, .30)[1, ]\n\n# O dardo: um perfil girado em volta do eixo e quatro aletas\nvolta <- seq(0, 2 * pi, length.out = 17)\nperfil <- rbind(c(0, .004), c(.62, .026), c(.66, .08), c(.8, .125), c(1.5, .135), c(1.62, .085), c(1.7, .05), c(2.5, .045))\nz <- c(seq(0, .62, length.out = 7), seq(.66, 1.62, length.out = 21), seq(1.7, 2.5, length.out = 9))\ncorpo <- quadros(z, volta, function(u, a) {\n  r <- approx(perfil[, 1], perfil[, 2], u)$y\n  r <- r + ifelse(u > .84 & u < 1.48, .02 * (round(u * 21) %% 2), 0)\n  cbind(r * cos(a), r * sin(a), u)\n})\naletas <- do.call(rbind, lapply(0:3 * pi / 2 + .62, function(a) quadros(seq(0, 1, length.out = 10), seq(0, 1, length.out = 6), function(u, v) {\n  alto <- approx(c(0, .34, .8, 1), c(.03, .46, .56, .38), u)$y * v\n  cbind(alto * cos(a), alto * sin(a), 2.0 + u * .98 + .14 * v)\n})))\ndardo <- rbind(corpo, aletas)\ndardo[, 3] <- dardo[, 3] - .42\n\n# Aponta o dardo para o impacto e projeta tudo na folha\neixo <- c(.66, .66, .42); eixo <- eixo / sqrt(sum(eixo^2))\nlado <- c(eixo[3], 0, -eixo[1]) / sqrt(eixo[1]^2 + eixo[3]^2)\ncima <- c(eixo[2] * lado[3], eixo[3] * lado[1] - eixo[1] * lado[3], -eixo[2] * lado[1])\ndardo <- sweep(dardo %*% rbind(lado, cima, eixo) * .98, 2, alvo, \"+\")\ncena <- rbind(bloco, dardo)\nfoco <- 9 / (9 - cena[, 3])\nx <- 84 + cena[, 1] * foco * 48.5; y <- 147 - cena[, 2] * foco * 48.5\n\nn <- length(x) / 4; dentro <- n - nrow(dardo) / 4; k <- rep(seq_len(n), each = 4)\nfundura <- rowsum(cena[, 3], k)[, 1]\na <- matrix(x, 4); b <- matrix(y, 4)\ngiro <- (a[3, ] - a[1, ]) * (b[4, ] - b[2, ]) - (a[4, ] - a[2, ]) * (b[3, ] - b[1, ])\nfrente <- giro < 0; e_dardo <- seq_len(n) > dentro\nluz <- (fundura - min(fundura)) / diff(range(fundura))\ncor <- ifelse(e_dardo, \"#ff3b3f\", ifelse(frente, gray(.62 + .38 * luz), \"#6b1518\"))\nfundo <- ifelse(e_dardo, \"#3a0608\", ifelse(frente, \"#0b0b0d\", \"#1c0506\"))\nfor (parte in split(order(fundura), ceiling(seq_len(n) / 400)))\n  polygon(rbind(a[, parte], NA), rbind(b[, parte], NA), col = fundo[parte], border = cor[parte], lwd = 1.05, ljoin = 1)\n\n# Estilhaços\nfor (i in 1:70) {\n  t <- runif(1, -2.9, .9); d <- 26 + rexp(1, 1 / 30); r <- rexp(1, 1.1) + .4\n  px <- 92 + d * cos(t); py <- 133 + d * sin(t); g <- runif(1, 0, 6) + c(0, 2.1, 4.2)\n  polygon(px + r * cos(g), py + r * sin(g), border = if (i %% 5) \"#d8d8dc\" else \"#ff3b3f\", col = \"#0b0b0d\", lwd = .9)\n}",
+          "r": "# ---- Uma mão feita de cápsulas: cada osso tem começo, fim, dois raios e uma direção \"para a palma\"\ngirar <- function(eixo, graus) {\n  a <- graus * pi / 180; s <- sin(a); c <- cos(a)\n  switch(eixo, x = rbind(c(1, 0, 0), c(0, c, -s), c(0, s, c)), y = rbind(c(c, 0, s), c(0, 1, 0), c(-s, 0, c)), z = rbind(c(c, -s, 0), c(s, c, 0), c(0, 0, 1)))\n}\n# dobras: uma linha por dedo (indicador, médio, anelar, mínimo) com os três ângulos; abertura: para os lados\nmontar_mao <- function(dobras, abertura = c(7, 1, -5, -13), polegar = rbind(c(2.3, 2.0, .7), c(4.6, 4.6, 2.3), c(5.5, 7.4, 3.9), c(5.4, 9.5, 5.3))) {\n  raiz <- rbind(c(2.75, 8.7, 0), c(.85, 9.1, .15), c(-1.05, 8.7, .05), c(-2.8, 7.8, -.3))\n  tamanho <- rbind(c(4.6, 2.7, 2.2), c(5.1, 3.1, 2.4), c(4.7, 2.9, 2.3), c(3.6, 2.2, 2.0))\n  grosso <- rbind(c(1.12, .98, .86, .66), c(1.14, 1.0, .88, .68), c(1.08, .94, .83, .64), c(.94, .82, .72, .56))\n  osso <- function(a, b, ra, rb, n, s, sentido = 1) c(a, b, ra, rb, n, s, s + sentido * sqrt(sum((b - a)^2)))\n  cima <- c(0, 0, 1); o <- NULL\n  punhos <- rbind(c(1.5, .4, 0), c(.5, .2, .1), c(-.5, .2, .1), c(-1.4, .4, 0))\n  for (d in 1:4) {\n    o <- rbind(o, osso(punhos[d, ], raiz[d, ], 1.55, grosso[d, 1] + .14, cima, 0))\n    p <- raiz[d, ]; t <- 0; s <- 9; l <- abertura[d] * pi / 180\n    for (k in 1:3) {\n      t <- t + dobras[d, k] * pi / 180\n      q <- p + tamanho[d, k] * c(sin(l) * cos(t), cos(l) * cos(t), sin(t))\n      o <- rbind(o, osso(p, q, grosso[d, k], grosso[d, k + 1], c(-sin(l) * sin(t), -cos(l) * sin(t), cos(t)), s))\n      p <- q; s <- s + tamanho[d, k]\n    }\n  }\n  rp <- c(1.75, 1.35, 1.12, .78); s <- 3\n  for (k in 1:3) {\n    v <- polegar[k + 1, ] - polegar[k, ]; v <- v / sqrt(sum(v^2)); n <- c(-.75, -.1, .65); n <- n - sum(n * v) * v\n    o <- rbind(o, osso(polegar[k, ], polegar[k + 1, ], rp[k], rp[k + 1], n / sqrt(sum(n^2)), s)); s <- s + 3.6\n  }\n  # Almofadas da palma e antebraço\n  rbind(o, osso(c(1.2, 1.6, .7), c(3.2, 4.2, 1.2), 1.5, 1.5, cima, 1.5), osso(c(-1.6, 1.8, .5), c(-2.2, 5.2, .4), 1.45, 1.35, cima, 1.8),\n        osso(c(.7, 0, 0), c(1.2, -16, 0), 1.75, 2.9, cima, .6, -1), osso(c(-.7, 0, 0), c(-1.2, -16, 0), 1.75, 2.9, cima, .6, -1))\n}\n# Orienta a mão: para onde os dedos apontam (graus na folha), para onde a palma olha e se é a outra mão\nrumo <- function(graus, palma = 1, vira = 0, outra = FALSE) {\n  a <- graus * pi / 180; v <- vira * pi / 180; d <- c(cos(a), sin(a), 0)\n  n <- cos(v) * palma * c(-sin(a), cos(a), 0) + sin(v) * c(0, 0, 1)\n  l <- c(d[2] * n[3] - d[3] * n[2], d[3] * n[1] - d[1] * n[3], d[1] * n[2] - d[2] * n[1])\n  cbind(if (outra) -l else l, d, n)\n}\n# O mesmo, com as duas direções dadas em três dimensões: dedos e palma\nmira <- function(dedos, palma, outra = FALSE) {\n  d <- dedos / sqrt(sum(dedos^2)); n <- palma - sum(palma * d) * d; n <- n / sqrt(sum(n^2))\n  l <- c(d[2] * n[3] - d[3] * n[2], d[3] * n[1] - d[1] * n[3], d[1] * n[2] - d[2] * n[1])\n  cbind(if (outra) -l else l, d, n)\n}\n# Leva a mão para o espaço da folha\nposicionar <- function(o, giro, lugar, escala = 1) {\n  o[, 1:3] <- o[, 1:3] %*% t(giro) * escala; o[, 4:6] <- o[, 4:6] %*% t(giro) * escala; o[, 9:11] <- o[, 9:11] %*% t(giro)\n  o[, 7:8] <- o[, 7:8] * escala\n  o[, 1:3] <- sweep(o[, 1:3], 2, lugar, \"+\"); o[, 4:6] <- sweep(o[, 4:6], 2, lugar, \"+\"); o\n}\n# Distância até a mão. Com malha = TRUE, devolve também as coordenadas ao longo e em volta dos ossos\nmedir <- function(x, y, z, o, malha = FALSE, liga = 3) {\n  soma <- A <- U <- V <- 0\n  for (i in seq_len(nrow(o))) {\n    b <- o[i, ]; dx <- b[4] - b[1]; dy <- b[5] - b[2]; dz <- b[6] - b[3]\n    px <- x - b[1]; py <- y - b[2]; pz <- z - b[3]\n    h <- pmin(1, pmax(0, (px * dx + py * dy + pz * dz) / (dx * dx + dy * dy + dz * dz)))\n    qx <- px - h * dx; qy <- py - h * dy; qz <- pz - h * dz; r <- sqrt(qx * qx + qy * qy + qz * qz)\n    w <- exp(-liga * (r - b[7] - h * (b[8] - b[7]))); soma <- soma + w\n    if (malha) {\n      l <- sqrt(dx * dx + dy * dy + dz * dz); n <- b[9:11]; k <- c(dy * n[3] - dz * n[2], dz * n[1] - dx * n[3], dx * n[2] - dy * n[1]) / l\n      A <- A + w * (b[12] + h * (b[13] - b[12])); U <- U + w * (qx * n[1] + qy * n[2] + qz * n[3]) / r; V <- V + w * (qx * k[1] + qy * k[2] + qz * k[3]) / r\n    }\n  }\n  d <- -log(pmax(soma, 1e-300)) / liga\n  if (malha) list(d = d, ao_longo = A / soma, em_volta = atan2(V, U)) else d\n}\n# Lança um raio por ponto: primeiro em uma grade larga, depois ponto a ponto\nfotografar <- function(o, xs, ys, passo = 5) {\n  andar <- function(x, y, z, voltas, fundo) {\n    vivo <- seq_along(x)\n    for (i in seq_len(voltas)) {\n      d <- medir(x[vivo], y[vivo], z[vivo], o); z[vivo] <- z[vivo] - d * .92\n      vivo <- vivo[d > .012 & z[vivo] > fundo]; if (!length(vivo)) break\n    }\n    z[z <= fundo] <- NA; z\n  }\n  frente <- max(o[, c(3, 6)]) + 4; fundo <- min(o[, c(3, 6)]) - 4\n  nx <- length(xs); ny <- length(ys); ix <- unique(c(seq(1, nx, passo), nx)); iy <- unique(c(seq(1, ny, passo), ny))\n  g <- matrix(andar(rep(xs[ix], length(iy)), rep(ys[iy], each = length(ix)), rep(frente, length(ix) * length(iy)), 60, fundo), length(ix))\n  g[is.na(g)] <- -Inf; m <- g; a <- nrow(g); b <- ncol(g)\n  for (i in -1:1) for (j in -1:1) m <- pmax(m, g[pmin(a, pmax(1, seq_len(a) + i)), pmin(b, pmax(1, seq_len(b) + j))])\n  z <- m[cbind(rep(pmin(a, (seq_len(nx) - 1) %/% passo + 1), ny), rep(pmin(b, (seq_len(ny) - 1) %/% passo + 1), each = nx))]\n  k <- which(is.finite(z)); r <- rep(NA_real_, nx * ny)\n  r[k] <- andar(rep(xs, ny)[k], rep(ys, each = nx)[k], z[k] + .5, 26, fundo); r\n}\nnormal <- function(x, y, z, o, e = .03) {\n  n <- cbind(medir(x + e, y, z, o) - medir(x - e, y, z, o), medir(x, y + e, z, o) - medir(x, y - e, z, o), medir(x, y, z + e, o) - medir(x, y, z - e, o))\n  n / sqrt(rowSums(n^2))\n}\n\n# Contorno dos continentes (Natural Earth, domínio público): longitude,latitude\ncosta <- \"-60,-80 -60,-81 -66,-81 -60,-80;-159,-79 -164,-79 -161,-78 -159,-79;-45,-78 -44,-78 -43,-80 -50,-81 -54,-80 -51,-80 -49,-78 -45,-78;-68,-71 -69,-72 -71,-73 -75,-72 -74,-71 -72,-71 -72,-70 -70,-69 -68,-71;-59,-64 -62,-65 -63,-65 -62,-66 -66,-68 -62,-71 -61,-74 -71,-77 -77,-77 -74,-78 -78,-78 -78,-79 -58,-83 -50,-82 -43,-82 -29,-80 -30,-79 -36,-79 -35,-78 -18,-75 -16,-74 -16,-74 -15,-73 -10,-71 -7,-72 -7,-71 0,-72 8,-70 11,-71 13,-70 27,-70 32,-70 34,-69 39,-70 55,-66 61,-68 69,-68 70,-69 68,-70 69,-71 68,-72 70,-72 74,-70 78,-69 83,-67 87,-67 88,-66 90,-67 100,-67 103,-66 106,-67 114,-66 117,-67 133,-66 135,-66 135,-65 137,-67 145,-67 149,-68 154,-69 162,-71 171,-71 171,-72 169,-74 166,-74 164,-76 165,-78 167,-79 162,-79 160,-81 169,-84 180,-85 180,-90 -180,-90 -180,-85 -179,-84 -170,-84 -158,-85 -143,-85 -154,-84 -153,-82 -157,-81 -151,-81 -146,-80 -155,-79 -158,-78 -158,-77 -151,-77 -146,-76 -146,-75 -145,-75 -114,-74 -112,-75 -101,-75 -100,-75 -103,-74 -104,-73 -96,-74 -90,-73 -89,-73 -81,-74 -80,-73 -75,-74 -67,-72 -69,-70 -67,-68 -68,-67 -63,-65 -58,-63 -57,-64 -59,-64;-68,-54 -65,-55 -68,-56 -73,-54 -75,-53 -71,-54 -69,-53 -68,-54;145,-41 148,-41 148,-43 146,-44 145,-41 145,-41;173,-41 174,-41 173,-44 168,-47 167,-46 167,-45 173,-41;175,-36 177,-38 179,-38 176,-41 175,-41 175,-40 174,-40 175,-37 173,-35 175,-36;50,-14 50,-16 50,-16 47,-25 45,-26 44,-25 43,-21 44,-20 44,-16 48,-15 49,-12 50,-14;144,-14 145,-15 146,-19 149,-20 153,-26 153,-32 149,-38 146,-39 145,-38 144,-39 141,-38 140,-36 138,-36 138,-34 137,-35 138,-33 136,-35 134,-33 131,-31 117,-35 115,-34 116,-32 115,-29 113,-26 114,-26 113,-24 114,-22 114,-23 117,-21 121,-20 123,-16 124,-17 124,-17 126,-14 127,-14 130,-15 131,-13 133,-12 132,-11 132,-11 135,-12 136,-12 137,-12 136,-15 140,-18 142,-15 142,-11 144,-14;124,-10 123,-10 124,-9 126,-8 127,-8 124,-10;109,-7 111,-6 116,-8 111,-8 105,-7 106,-6 109,-7;152,-5 150,-6 148,-6 150,-5 151,-5 152,-4 152,-5;134,-1 134,-3 135,-3 138,-2 145,-4 148,-6 147,-7 149,-9 151,-10 148,-10 145,-8 143,-9 139,-8 138,-8 139,-7 138,-5 134,-4 133,-4 132,-3 134,-2 131,-1 132,0 134,-1;125,1 124,0 120,0 121,-1 123,-1 122,-2 123,-5 122,-5 123,-4 121,-5 121,-3 120,-3 120,-6 119,-5 119,-3 119,-3 120,1 121,1 125,1;106,-6 103,-4 99,2 95,5 97,5 104,0 103,-1 106,-3 106,-6;118,2 119,1 118,1 116,-4 115,-4 113,-3 110,-3 109,0 110,2 110,2 113,3 117,7 119,5 117,3 118,2;126,8 127,7 126,6 126,7 125,7 125,6 124,6 124,8 123,7 122,7 122,8 125,9 125,10 126,8;81,6 80,7 80,10 81,9 82,8 81,6;119,9 117,8 119,10 120,11 120,11 119,9;121,19 122,18 123,17 122,14 124,14 124,13 123,13 121,14 121,15 120,15 120,16 121,19;-73,20 -68,19 -71,18 -71,18 -74,18 -72,19 -73,20 -73,20;-80,23 -74,20 -78,20 -77,20 -79,22 -82,23 -85,22 -82,23 -80,23;121,23 121,22 120,23 121,25 122,25 121,23;141,37 140,35 137,35 136,33 135,35 131,34 132,33 131,31 129,33 133,35 136,36 137,37 137,37 139,38 140,41 141,41 142,40 141,37;144,44 145,44 146,43 143,42 142,43 141,42 140,42 140,43 141,43 142,46 144,44;-124,49 -126,49 -128,51 -126,50 -124,49;-56,51 -57,50 -53,49 -53,47 -54,47 -54,48 -55,47 -56,48 -59,48 -57,51 -56,52 -56,51;144,51 145,49 143,49 143,48 144,46 143,47 142,46 142,50 142,52 142,54 144,51;-7,52 -10,52 -9,53 -10,54 -8,55 -6,55 -7,52;-3,59 -4,58 -2,58 -3,56 2,53 1,51 -6,50 -3,51 -5,52 -4,52 -5,53 -3,54 -5,55 -5,56 -6,55 -6,57 -5,59 -3,59;-85,66 -80,64 -83,64 -87,64 -86,66 -85,66;-15,66 -15,66 -14,65 -19,63 -23,64 -22,64 -24,65 -22,65 -24,66 -24,66 -21,66 -15,66;-175,67 -172,67 -170,66 -173,65 -173,64 -176,65 -178,65 -179,66 -180,66 -180,65 -180,69 -175,67 -175,67;-91,69 -91,68 -89,69 -87,67 -86,69 -86,70 -83,70 -81,69 -82,68 -81,68 -83,66 -86,67 -87,65 -93,62 -95,59 -93,59 -92,57 -82,55 -82,53 -80,51 -79,53 -80,55 -77,57 -79,59 -77,60 -78,62 -74,62 -70,61 -69,59 -68,58 -65,60 -61,57 -62,56 -57,55 -56,53 -56,52 -60,50 -66,50 -71,47 -65,49 -64,49 -65,48 -64,46 -62,46 -61,47 -60,46 -65,44 -66,44 -64,45 -67,45 -71,43 -70,42 -74,41 -72,41 -74,41 -75,39 -76,39 -75,38 -76,37 -76,39 -76,38 -77,38 -76,36 -81,31 -80,27 -80,25 -82,26 -84,30 -89,30 -89,29 -90,29 -94,30 -97,28 -97,27 -98,22 -96,19 -94,18 -92,19 -91,19 -90,21 -87,22 -89,16 -83,15 -84,11 -81,9 -80,10 -77,9 -75,11 -72,12 -71,12 -72,11 -72,9 -71,11 -70,12 -68,11 -65,10 -62,11 -62,10 -57,6 -54,6 -51,4 -50,2 -50,0 -49,0 -49,-1 -48,-1 -45,-2 -45,-3 -40,-3 -36,-5 -35,-7 -35,-9 -39,-13 -39,-18 -41,-22 -48,-25 -49,-29 -54,-34 -56,-35 -58,-34 -57,-37 -59,-39 -62,-39 -63,-41 -65,-41 -65,-42 -63,-43 -65,-43 -66,-45 -67,-46 -68,-46 -66,-47 -69,-51 -68,-52 -71,-53 -71,-54 -75,-52 -76,-49 -74,-47 -76,-47 -74,-44 -73,-44 -73,-42 -74,-43 -73,-39 -74,-37 -71,-32 -70,-20 -71,-17 -76,-15 -80,-7 -81,-6 -81,-5 -80,-3 -81,-2 -81,-1 -77,4 -78,8 -80,9 -81,7 -86,10 -87,13 -91,14 -95,16 -97,16 -104,18 -105,20 -106,23 -114,32 -115,32 -115,30 -109,23 -110,23 -112,25 -112,26 -115,28 -114,29 -117,33 -121,35 -124,40 -124,46 -125,48 -123,48 -123,47 -123,49 -127,51 -128,52 -129,53 -134,58 -147,61 -152,59 -151,61 -154,59 -153,59 -154,58 -158,56 -165,54 -158,58 -157,59 -162,59 -162,60 -164,60 -166,62 -165,63 -161,64 -162,64 -161,65 -165,64 -168,66 -164,67 -162,66 -167,68 -157,71 -137,69 -128,70 -126,69 -124,70 -124,69 -121,70 -115,69 -114,68 -115,68 -109,67 -108,68 -109,68 -108,69 -106,69 -101,68 -98,68 -98,69 -96,68 -96,67 -94,69 -96,70 -96,71 -95,72 -93,71 -92,70 -92,70 -91,69;-114,73 -115,73 -111,72 -110,73 -108,72 -108,72 -108,73 -105,73 -104,71 -101,70 -103,70 -102,69 -107,69 -113,69 -116,69 -117,70 -112,70 -118,71 -116,71 -119,72 -118,73 -114,73;-87,73 -86,73 -82,74 -81,73 -81,72 -78,73 -74,71 -72,72 -68,70 -67,69 -69,69 -62,67 -64,65 -68,66 -65,63 -65,63 -69,64 -66,62 -75,65 -79,65 -78,65 -74,65 -73,68 -79,70 -89,70 -90,71 -88,71 -90,71 -90,72 -88,74 -86,74 -87,73;-100,74 -97,73 -98,73 -97,73 -97,72 -98,71 -102,73 -100,73 -102,73 -100,74;-93,73 -95,72 -96,73 -95,74 -91,74 -93,73;-120,71 -123,71 -126,72 -124,74 -125,74 -122,74 -116,73 -119,73 -120,71;145,76 144,75 139,75 137,75 139,76 145,76;-98,77 -98,76 -98,75 -101,75 -101,76 -103,76 -103,76 -98,77;-108,76 -106,76 -106,75 -114,74 -112,75 -116,75 -118,75 -115,76 -109,75 -110,76 -108,76;58,71 54,71 51,72 56,75 61,76 69,77 58,74 55,72 58,71;-95,77 -89,76 -81,76 -80,75 -80,75 -92,75 -94,76 -97,77 -95,77;-116,78 -117,77 -123,76 -116,78;107,77 114,76 109,74 123,73 123,74 127,74 131,71 132,72 140,71 139,72 140,73 150,72 153,71 159,71 161,69 168,70 170,69 171,69 170,70 170,70 179,69 180,69 180,65 177,65 179,63 174,62 170,60 169,61 164,60 162,58 163,58 162,55 160,54 160,53 159,53 157,51 155,55 156,57 164,61 164,63 160,61 159,62 157,61 154,60 155,59 151,59 151,60 150,60 142,59 135,55 138,54 140,54 141,52 140,48 138,46 135,43 132,43 128,40 129,37 129,35 126,34 126,37 127,37 125,38 125,40 121,39 122,40 122,41 118,39 118,39 119,37 122,37 119,35 122,32 121,31 122,30 122,28 119,25 116,23 111,21 110,20 109,22 106,20 109,13 109,12 105,9 105,10 100,13 99,9 103,6 104,1 101,3 100,6 99,8 98,8 99,11 97,17 95,16 94,16 94,18 91,23 90,23 90,22 87,21 86,20 80,16 80,10 78,8 74,16 73,21 70,21 66,25 57,26 56,27 55,26 52,28 50,30 48,30 51,25 51,26 52,26 52,24 54,24 56,26 57,24 60,22 58,20 58,19 55,17 49,14 43,13 43,17 39,21 38,24 35,28 35,30 34,28 32,30 36,23 37,22 37,19 43,12 43,12 45,10 51,12 51,9 47,3 40,-3 39,-6 40,-11 41,-15 39,-17 35,-20 35,-24 33,-26 32,-29 28,-33 26,-34 23,-34 20,-35 18,-34 18,-32 15,-27 14,-22 12,-17 14,-11 12,-5 9,-1 9,4 9,5 6,4 4,6 -2,5 -9,5 -12,7 -17,12 -18,15 -16,18 -17,22 -14,26 -10,30 -9,33 -6,36 -2,35 1,37 10,37 11,37 10,34 19,30 20,32 22,33 29,31 31,32 34,31 36,35 36,37 28,37 26,39 29,41 34,42 38,41 42,42 37,45 39,47 35,46 36,45 34,44 32,45 33,46 31,47 28,43 29,41 26,40 25,41 24,41 24,40 23,40 24,38 23,38 23,36 22,36 19,40 20,42 13,46 12,45 13,44 18,40 17,40 17,39 16,38 15,40 9,44 7,43 3,43 3,42 1,41 0,39 -2,37 -5,36 -7,37 -9,37 -9,43 -1,44 -1,46 -5,49 -2,49 -2,50 1,50 5,53 8,54 9,54 8,56 9,57 11,58 11,56 10,55 11,54 20,54 21,55 22,57 24,57 24,58 23,59 29,60 23,60 21,61 22,63 25,65 24,66 22,66 21,64 18,63 17,61 19,60 17,59 16,56 13,55 10,59 8,58 6,59 5,62 11,64 15,68 25,71 28,71 31,70 30,70 31,70 40,68 41,67 40,66 33,67 35,66 35,64 37,64 37,65 37,65 40,65 40,65 40,65 42,66 44,66 45,67 43,69 46,68 47,68 46,67 46,67 54,69 54,69 53,68 59,69 60,68 61,69 60,70 61,70 69,68 69,69 67,69 67,71 69,73 73,73 72,71 73,70 73,69 74,68 71,66 72,66 75,68 75,69 74,70 74,71 73,71 75,72 75,73 76,72 75,71 76,71 76,72 78,72 82,72 81,74 87,74 86,74 87,75 101,76 104,78 107,77;49,41 50,40 49,39 49,38 52,37 54,37 53,41 55,41 54,42 53,41 53,43 50,45 53,45 53,46 51,47 47,45 49,41;105,78 99,78 102,79 105,78;18,80 22,79 19,79 17,77 13,78 10,80 18,80;25,80 27,80 26,80 18,80 17,80 20,81 25,80;51,81 48,80 45,81 51,81;100,79 95,79 91,80 96,81 100,80 100,79;-87,80 -86,79 -91,78 -96,80 -97,80 -95,81 -92,81 -87,80;-68,83 -62,82 -68,82 -65,82 -71,80 -77,79 -75,79 -80,77 -78,77 -89,76 -88,77 -88,78 -85,78 -88,78 -85,79 -87,80 -82,80 -88,81 -92,82 -79,83 -68,83;-27,84 -21,83 -31,82 -23,82 -22,82 -23,81 -16,82 -12,81 -20,80 -18,80 -20,79 -20,78 -18,77 -22,77 -20,76 -20,75 -21,75 -19,74 -24,73 -22,72 -25,72 -22,71 -26,71 -25,71 -26,70 -22,70 -40,65 -43,63 -42,62 -43,60 -46,61 -49,61 -54,66 -54,67 -51,70 -55,70 -54,71 -51,71 -56,72 -55,73 -57,75 -61,76 -69,76 -71,77 -67,77 -73,78 -66,79 -68,80 -60,82 -50,82 -45,82 -47,83 -43,83 -27,84\"\n\n# ---- A folha é uma matriz de tinta: E pontos por milímetro\nE <- 5; L <- 210 * E; A <- 297 * E\nxs <- (seq_len(L) - .5) / E; ys <- (seq_len(A) - .5) / E\nriscar <- function(m, x, y, r = 1.1) {\n  n <- length(x); ok <- which(!is.na(x[-n]) & !is.na(x[-1])); if (!length(ok)) return(m)\n  k <- pmax(2, ceiling(sqrt((x[ok + 1] - x[ok])^2 + (y[ok + 1] - y[ok])^2) * E * 1.5))\n  i <- rep(ok, k); t <- (sequence(k) - 1) / rep(k - 1, k)\n  px <- (x[i] + t * (x[i + 1] - x[i])) * E; py <- (y[i] + t * (y[i + 1] - y[i])) * E\n  d <- expand.grid(-2:2, -2:2); d <- d[d[, 1]^2 + d[, 2]^2 <= r^2 + .3, ]\n  for (j in seq_len(nrow(d))) { a <- round(px + d[j, 1]); b <- round(py + d[j, 2]); v <- a > 0 & a <= L & b > 0 & b <= A; m[a[v] + L * (b[v] - 1)] <- 1 }\n  m\n}\nmanchar <- function(m, k) { for (i in seq_len(k)) m <- (m + m[c(1, 1:(nrow(m) - 1)), ] + m[c(2:nrow(m), nrow(m)), ] + m[, c(1, 1:(ncol(m) - 1))] + m[, c(2:ncol(m), ncol(m))]) / 5; m }\n# Fotocópia: a tinta falha nas bordas e o fundo pega sujeira\nfotocopiar <- function(m, fundo = c(.045, .045, .05), sujeira = 1) {\n  r <- matrix(runif(L * A), L); g <- manchar(matrix(runif(L * A), L), 2); g <- (g - mean(g)) / sd(g)\n  nuvem <- manchar(matrix(runif(24 * 33), 24), 2); nuvem <- apply(nuvem, 2, function(v) spline(v, n = L)$y); nuvem <- t(apply(nuvem, 1, function(v) spline(v, n = A)$y))\n  nuvem <- pmin(1, pmax(0, (nuvem - .2) / .6))\n  tinta <- manchar(m, 1) + g * .10 > .42\n  po <- r > 1 - sujeira * (.012 + .05 * nuvem^3); leve <- r < sujeira * .30 * (.4 + nuvem)\n  v <- ifelse(tinta, ifelse(r > .985, .25, .96), ifelse(po, .55, ifelse(leve, .135, fundo[1])))\n  rasterImage(as.raster(matrix(gray(v), A, L, byrow = TRUE)), 0, 297, 210, 0, interpolate = FALSE)\n}\nfolha <- function(cor) { par(bg = cor, mar = rep(0, 4), xaxs = \"i\", yaxs = \"i\"); plot.new(); plot.window(c(0, 210), c(297, 0)) }\n\n\n# Luz calculada em uma grade com metade dos pontos e ampliada sem degraus\nampliar <- function(m) {\n  i <- (seq_len(L) + .5) / 2; j <- (seq_len(A) + .5) / 2; a <- pmin(nrow(m) - 1, pmax(1, floor(i))); b <- pmin(ncol(m) - 1, pmax(1, floor(j))); f <- i - a; g <- rep(j - b, each = L)\n  (m[a, b] * (1 - f) + m[a + 1, b] * f) * (1 - g) + (m[a, b + 1] * (1 - f) + m[a + 1, b + 1] * f) * g\n}\n\n# ---- A cena: uma mão em concha e um globo acima da palma\nfolha(\"#0b0b0d\"); set.seed(4)\nu <- 10.2                                  # milímetros por centímetro da mão\nox <- 104; oy <- 190                       # onde fica o centro da palma\no <- montar_mao(rbind(c(22, 38, 24), c(20, 38, 24), c(25, 42, 26), c(33, 46, 26)), c(11, 3, -6, -16), rbind(c(2.3, 2.0, .7), c(5.1, 4.3, 1.9), c(7.0, 6.6, 3.3), c(7.9, 8.8, 4.9)))\no[, c(2, 5)] <- o[, c(2, 5)] - 6\no <- posicionar(o, mira(c(.84, .32, -.44), c(-.16, .82, .56), TRUE), c(0, 0, 0))\nvx <- (xs - ox) / u; vy <- (oy - ys) / u\nz <- fotografar(o, vx, vy); k <- which(!is.na(z))\nX <- rep(vx, A); Y <- rep(vy, each = L)\nf <- medir(X[k], Y[k], z[k], o, malha = TRUE)\n\n# Linhas da malha: onde a medida cruza um múltiplo do passo, com a mesma grossura em qualquer lugar\nlinhas <- function(valor, passo, volta = Inf, grossura = 1.05) {\n  m <- rep(NA_real_, L * A); m[k] <- valor\n  dif <- function(a, b) { d <- m[a] - m[b]; if (is.finite(volta)) d <- d - volta * round(d / volta); d }\n  inc <- sqrt(dif(pmin(k + 1, L * A), k)^2 + dif(pmin(k + L, L * A), k)^2); inc[is.na(inc)] <- 0\n  abs(valor / passo - round(valor / passo)) * passo < grossura * .5 * pmin(inc, passo * .55) * 1.35\n}\nm <- matrix(0, L, A)\nm[k] <- pmax(m[k], linhas(f$ao_longo, .62), linhas(f$em_volta, 2 * pi / 20, 2 * pi))\n# Contorno: onde a profundidade dá um salto\nzz <- matrix(ifelse(is.na(z), -40, z), L); salto <- pmax(abs(zz - zz[c(2:L, L), ]), abs(zz - zz[, c(2:A, A)])) > .55\nm <- pmax(m, manchar(salto + 0, 1) > .15)\n\n# O globo: esfera, meridianos e continentes, escondidos onde a mão passa na frente\ngx <- 116; gy <- 113; gr <- 43; gz <- -1.5\nesfera <- function(lon, lat, erguer = 1) {\n  a <- lat * pi / 180; b <- (lon + 48) * pi / 180; p <- rbind(cos(a) * sin(b), sin(a), cos(a) * cos(b))\n  p <- girar(\"z\", -14) %*% girar(\"x\", 12) %*% p; x <- gx + gr * p[1, ]; y <- gy - gr * p[2, ]; f <- p[3, ] < 0\n  x[f] <- NA; list(x = x, y = y)\n}\nd2 <- (rep(xs, A) - gx)^2 + (rep(ys, each = L) - gy)^2\nprof <- gz + sqrt(pmax(0, gr^2 - d2)) / u; tapa <- d2 < gr^2 & (is.na(z) | z < prof)\nm[tapa] <- 0; g <- matrix(0, L, A)\nfor (lat in seq(-75, 75, 15)) { p <- esfera(seq(-180, 180, 2), lat); g <- riscar(g, p$x, p$y, .9) }\nfor (lon in seq(-180, 165, 15)) { p <- esfera(lon, seq(-90, 90, 2)); g <- riscar(g, p$x, p$y, .9) }\nfor (c in strsplit(strsplit(costa, \";\")[[1]], \" \")) { q <- matrix(as.numeric(unlist(strsplit(c, \",\"))), 2); p <- esfera(q[1, ], q[2, ]); g <- riscar(g, p$x, p$y, 1.5) }\nt <- seq(0, 2 * pi, length.out = 400); g <- riscar(g, gx + gr * cos(t), gy + gr * sin(t), 1.7)\nm[tapa] <- g[tapa]\n# Três estrelas e um fio no alto da folha\nfor (i in 0:2) { dx <- abs(rep(xs, A) - 17 - i * 8); dy <- abs(rep(ys, each = L) - 13.5); m[sqrt(dx) + sqrt(dy) < 1.72] <- 1 }\nm[xs > 41 & xs < 164, ys > 13.1 & ys < 13.95] <- 1\nfotocopiar(m)",
           "mostrarCodigo": false,
           "tempoLimite": 60,
           "travado": true,
@@ -39,266 +39,340 @@
         {
           "tipo": "texto",
           "id": "c2",
-          "html": "<p>MONTE COM R.<br>ENTREGUE EM PDF.</p>",
+          "html": "<p>RDARTER</p>",
           "estilo": {
             "fonte": "Inter",
-            "tamanho": 33,
-            "cor": "#f4f4f5",
-            "entrelinha": 1.02,
+            "tamanho": 22,
+            "cor": "#f4f4f2",
+            "entrelinha": 1.2,
             "peso": 700,
-            "alinhamento": "left",
-            "espacamento": -0.035
+            "alinhamento": "right",
+            "espacamento": -0.06
           },
           "moldura": {
-            "x": 14,
-            "y": 15,
-            "largura": 120,
+            "x": 166,
+            "y": 10.2,
+            "largura": 32,
             "altura": 12,
             "alturaAutomatica": true
           },
           "camada": 2
         },
         {
-          "tipo": "forma",
+          "tipo": "elemento",
           "id": "c3",
-          "forma": "retangulo",
-          "cantos": 0,
-          "estilo": {
-            "fundo": "#ff3b3f"
-          },
-          "moldura": {
-            "x": 14,
-            "y": 41.5,
-            "largura": 14,
-            "altura": 1.2,
-            "alturaAutomatica": false
-          },
-          "camada": 3
-        },
-        {
-          "tipo": "elemento",
-          "id": "c4",
           "modelo": "rdarter-manchete",
           "campos": {
-            "linha1": "RDarter"
+            "linha1": "O RDARTER PÕE O MUNDO",
+            "linha2": "DOS SEUS DADOS NA PALMA",
+            "linha3": "DA SUA MÃO."
           },
           "copia": {
-            "html": "<div><span>{{linha1}}</span></div>",
-            "css": "div {padding: 4px 0;} span {display: block; font: 700 217px/1 'Inter', sans-serif; letter-spacing: -0.065em; color: #f4f4f5; white-space: nowrap;}"
+            "html": "<div><span>{{linha1}}</span><span>{{linha2}}</span><span>{{linha3}}</span></div>",
+            "css": "div {padding: 6px 0;} span {display: block; font: 700 53.5px/1.02 'Inter', sans-serif; letter-spacing: -0.065em; color: #f4f4f2; white-space: nowrap;}"
           },
           "moldura": {
-            "x": 8.5,
-            "y": 222,
-            "largura": 198,
-            "altura": 12,
-            "alturaAutomatica": true
-          },
-          "camada": 4
-        },
-        {
-          "tipo": "forma",
-          "id": "c5",
-          "forma": "retangulo",
-          "cantos": 0,
-          "estilo": {
-            "fundo": "#6b6b72"
-          },
-          "moldura": {
-            "x": 14,
-            "y": 281,
-            "largura": 182,
-            "altura": 0.3,
-            "alturaAutomatica": false
-          },
-          "camada": 5
-        },
-        {
-          "tipo": "texto",
-          "id": "c6",
-          "html": "<p>O editor visual para documentos com R</p>",
-          "estilo": {
-            "fonte": "Inter",
-            "tamanho": 13.5,
-            "cor": "#f4f4f5",
-            "entrelinha": 1.3,
-            "peso": 500,
-            "alinhamento": "left"
-          },
-          "moldura": {
-            "x": 14,
-            "y": 283.5,
-            "largura": 100,
-            "altura": 12,
-            "alturaAutomatica": true
-          },
-          "camada": 6
-        },
-        {
-          "tipo": "texto",
-          "id": "c7",
-          "html": "<p>10 páginas, 10 estilos, desenhos em R</p>",
-          "estilo": {
-            "fonte": "Inter",
-            "tamanho": 13.5,
-            "cor": "#ff3b3f",
-            "entrelinha": 1.3,
-            "peso": 500,
-            "alinhamento": "right"
-          },
-          "moldura": {
-            "x": 106,
-            "y": 283.5,
-            "largura": 90,
-            "altura": 12,
-            "alturaAutomatica": true
-          },
-          "camada": 7
-        }
-      ]
-    },
-    {
-      "id": "c13",
-      "modo": "livre",
-      "rodape": false,
-      "fundo": "#1a2bff",
-      "blocos": [
-        {
-          "tipo": "codigo",
-          "id": "c9",
-          "r": "par(bg = \"#1a2bff\", mar = rep(0, 4), xaxs = \"i\", yaxs = \"i\", family = \"mono\", font = 2)\nplot.new(); plot.window(c(0, 210), c(297, 0))\nset.seed(3)\n\n# Cada osso é uma linha: começo (x, y, z), fim (x, y, z), raio no começo e no fim\nossos <- matrix(c(\n  19, -27, -1,    9.4, -8, -1,     3.5, 2.1,\n  9.4, -8, -1,    5.9, 0, .5,      2.1, 1.2,\n  9.4, -8, -1,    6.7, .7, -.9,    2.1, 1.25,\n  9.4, -8, -1.2,  7.7, .7, -2.3,   2.1, 1.2,\n  9.6, -8, -1.4,  8.7, 0, -3.5,    2.0, 1.1,\n  5.9, 0, .5,     3.4, 3.9, 1,     1.2, 1.02,\n  3.4, 3.9, 1,    1.0, 3.0, .9,    1.02, .88,\n  1.0, 3.0, .9,   .35, .75, .5,    .88, .68,\n  6.7, .7, -.9,   5.4, 5.5, -.8,   1.22, 1.05,\n  5.4, 5.5, -.8,  3.5, 7.7, -.6,   1.05, .9,\n  3.5, 7.7, -.6,  1.5, 9.1, -.4,   .9, .66,\n  7.7, .7, -2.3,  7.9, 5.7, -2.6,  1.16, .98,\n  7.9, 5.7, -2.6, 7.1, 8.5, -2.6,  .98, .84,\n  7.1, 8.5, -2.6, 5.9, 10.7, -2.5, .84, .62,\n  8.7, 0, -3.5,   10.2, 3.9, -4.1, 1.04, .86,\n  10.2, 3.9, -4.1, 10.7, 6.1, -4.3, .86, .74,\n  10.7, 6.1, -4.3, 10.6, 8.1, -4.4, .74, .56,\n  9.3, -7.4, .2,  5.6, -4.8, 2.0,  2.1, 1.4,\n  5.6, -4.8, 2.0, 2.6, -3.0, 1.9,  1.4, 1.04,\n  2.6, -3.0, 1.9, .45, -.9, 1.0,   1.04, .76), ncol = 8, byrow = TRUE)\n\ncapsula <- function(p, o) {\n  d <- o[4:6] - o[1:3]\n  h <- pmin(1, pmax(0, ((p[, 1] - o[1]) * d[1] + (p[, 2] - o[2]) * d[2] + (p[, 3] - o[3]) * d[3]) / sum(d^2)))\n  sqrt((p[, 1] - o[1] - h * d[1])^2 + (p[, 2] - o[2] - h * d[2])^2 + (p[, 3] - o[3] - h * d[3])^2) - o[7] - h * (o[8] - o[7])\n}\nmao <- function(p) -log(pmax(Reduce(`+`, lapply(1:20, function(i) exp(-3.4 * capsula(p, ossos[i, ])))), 1e-300)) / 3.4\ndardo <- function(p) {\n  # Ao longo do eixo: ponta, corpo, haste e aletas\n  e <- c(-.2, .97, .12); e <- e / sqrt(sum(e^2)); q <- sweep(p, 2, c(.3, -.2, .75))\n  t <- drop(q %*% e); f <- q - outer(t, e); r <- sqrt(rowSums(f^2))\n  grosso <- approx(c(-9, -4.2, -3.6, -2.8, 2.4, 3.2, 8), c(.05, .2, .5, .66, .6, .3, .26), t, rule = 2)$y\n  haste <- pmax(r - grosso, abs(t + .5) - 8.5)\n  aba <- approx(c(6.4, 8, 10.4, 11.6), c(.1, 2.1, 2.3, 1.2), t, rule = 2)$y\n  pmin(haste, pmax(pmin(abs(f[, 1] + .35 * f[, 3]), abs(f[, 3] - .35 * f[, 1])) - .13, r - aba, abs(t - 9) - 2.6))\n}\ncena <- function(p) pmin(mao(p), dardo(p))\n\ncolunas <- 118; linhas <- 104\ng <- expand.grid(x = seq(-8.6, 17.4, length.out = colunas), y = seq(16.6, -20.2, length.out = linhas))\np <- cbind(g$x, g$y, 6); vivo <- rep(TRUE, nrow(p))\nfor (i in 1:90) {\n  d <- cena(p[vivo, , drop = FALSE]); p[vivo, 3] <- p[vivo, 3] - d * .8\n  vivo[vivo] <- d > .01 & p[vivo, 3] > -9\n  if (!any(vivo)) break\n}\npasso <- function(k) { e <- rep(0, 3); e[k] <- .03; cena(sweep(p, 2, e, \"+\")) - cena(sweep(p, 2, e)) }\nn <- sapply(1:3, passo); n <- n / sqrt(rowSums(n^2))\nluz <- pmax(0, n %*% c(-.62, .5, .6)) * .95 + .06 + .3 * (1 - pmax(0, n[, 3]))^3\nluz[p[, 3] <= -8.9] <- NA\n\n# O braço se desfaz perto da borda de baixo\nsome <- pmax(0, (-9 - g$y) / 12)\nluz[!is.na(luz) & runif(length(luz)) < some^1.3] <- NA\nluz <- luz * (1 - .5 * some)\n\ntinta <- strsplit(\".,:;~-=<(/x{$R%&#@\", \"\")[[1]]\nletra <- tinta[pmin(18, pmax(1, ceiling((luz + rnorm(length(luz), 0, .035)) * 18)))]\ne_dardo <- dardo(p) < mao(p)\nok <- !is.na(luz)\nx <- (g$x + 8.6) / 26 * 210; y <- (16.6 - g$y) / 36.8 * 297\ntext(x[ok], y[ok] + .9, letra[ok], adj = c(.5, 0), col = ifelse(e_dardo, \"#ffe500\", \"#fff6e0\")[ok], cex = .70)",
-          "mostrarCodigo": false,
-          "tempoLimite": 60,
-          "travado": true,
-          "moldura": {
-            "x": 0,
-            "y": 0,
-            "largura": 210,
-            "altura": 297,
-            "alturaAutomatica": false
-          },
-          "camada": 1
-        },
-        {
-          "tipo": "texto",
-          "id": "c10",
-          "html": "<p>Vinte ossos,<br>um dardo.</p>",
-          "estilo": {
-            "fonte": "DM Sans",
-            "tamanho": 62,
-            "cor": "#fff6e0",
-            "entrelinha": 1.0,
-            "peso": 700,
-            "alinhamento": "left",
-            "espacamento": -0.05
-          },
-          "moldura": {
-            "x": 14,
-            "y": 210,
-            "largura": 120,
-            "altura": 12,
-            "alturaAutomatica": true
-          },
-          "camada": 2
-        },
-        {
-          "tipo": "texto",
-          "id": "c11",
-          "html": "<p>A mão é uma lista de vinte linhas em R. O código calcula a luz de cada ponto e escolhe o caractere que tem o mesmo peso.</p>",
-          "estilo": {
-            "fonte": "DM Sans",
-            "tamanho": 16,
-            "cor": "#fff6e0",
-            "entrelinha": 1.45,
-            "peso": 400,
-            "alinhamento": "left"
-          },
-          "moldura": {
-            "x": 14,
-            "y": 248,
-            "largura": 88,
-            "altura": 12,
-            "alturaAutomatica": true
-          },
-          "camada": 3
-        },
-        {
-          "tipo": "texto",
-          "id": "c12",
-          "html": "<p>. , : ; ~ - = &lt; ( / x { $ R % &amp; # @</p>",
-          "estilo": {
-            "fonte": "JetBrains Mono",
-            "tamanho": 14,
-            "cor": "#ffe500",
-            "entrelinha": 1.3,
-            "peso": 700,
-            "alinhamento": "left"
-          },
-          "moldura": {
-            "x": 14,
-            "y": 277,
-            "largura": 100,
-            "altura": 12,
-            "alturaAutomatica": true
-          },
-          "camada": 4
-        }
-      ]
-    },
-    {
-      "id": "c16",
-      "modo": "livre",
-      "rodape": false,
-      "fundo": "#f6efe0",
-      "blocos": [
-        {
-          "tipo": "codigo",
-          "id": "c14",
-          "r": "par(bg = \"#f6efe0\", mar = rep(0, 4), xaxs = \"i\", yaxs = \"i\")\nplot.new(); plot.window(c(0, 210), c(297, 0))\nset.seed(5)\nsuave <- function(a, b, x) { t <- pmin(1, pmax(0, (x - a) / (b - a))); t * t * (3 - 2 * t) }\n\n# O olho em tons de cinza: quanto de tinta cada ponto pede, de 0 a 1\nnx <- 420; ny <- 594\ng <- expand.grid(x = seq(0, 210, length.out = nx), y = seq(0, 297, length.out = ny))\nu <- (g$x - 105) / 92; v <- (g$y - 152) / 92\ntopo <- -.60 * pmax(0, 1 - abs(u)^2.1)^.85 - .05 * u\nbase <- .40 * pmax(0, 1 - abs(u)^2.3)^1.05 - .05 * u\ndentro <- suave(-.012, .012, v - topo) * suave(-.012, .012, base - v) * (abs(u) < 1)\nir <- sqrt(u^2 + (v + .07)^2); an <- atan2(v + .07, u)\nfibra <- approx(seq(-pi, pi, length.out = 241), c(r <- runif(240), r[1]), an)$y\niris <- suave(.47, .45, ir)\nalvo <- (ir %/% .075) %% 2\npupila <- suave(.155, .145, ir)\nbrilho <- pmax(suave(.075, .06, sqrt((u + .13)^2 + (v + .24)^2)), suave(.035, .025, sqrt((u - .15)^2 + (v - .06)^2)))\nsombra <- suave(.34, 0, v - topo)\ndist <- pmax(topo - v, v - base); dist[abs(u) >= 1] <- pmax(dist, sqrt(pmax(0, abs(u) - 1)^2 + v^2))[abs(u) >= 1]\n\n# Cílios: curvas grossas na raiz e finas na ponta\ncilio <- rep(0, nrow(g))\nfor (k in seq(-.9, .92, length.out = 25)) {\n  y0 <- -.60 * (1 - abs(k)^2.1)^.85 - .05 * k; t <- seq(0, 1, length.out = 9); alto <- .30 + .12 * (1 - k^2) + runif(1, -.03, .03)\n  cx <- k + k * .42 * t^1.5; cy <- y0 - alto * t + .05 * t^2\n  for (s in 1:9) cilio <- pmax(cilio, suave(1.15, .8, sqrt((u - cx[s])^2 + (v - cy[s])^2) / (.024 * (1.12 - t[s]))))\n  for (s in 1:8) { m <- (t[s] + t[s + 1]) / 2; cilio <- pmax(cilio, suave(1.15, .8, sqrt((u - mean(cx[s + 0:1]))^2 + (v - mean(cy[s + 0:1]))^2) / (.024 * (1.12 - m)))) }\n}\nrisco <- suave(.05, .02, abs(v - topo)) * (abs(u) < 1.0) + .8 * suave(.016, .006, abs(v - base)) * (abs(u) < .98)\ndobra <- suave(.05, 0, abs(v - (topo * 1.18 - .20))) * suave(1.08, .7, abs(u))\n\ntraco <- pmin(1, pmax(dentro * pupila, risco, cilio)) * (1 - dentro * brilho)\nborda <- suave(.40, .47, ir)\nanel_azul <- dentro * iris * pmax(alvo, borda) * (1 - brilho); anel_quente <- dentro * iris * (1 - pmax(alvo, borda)) * (1 - brilho)\nazul <- pmin(1, pmax(dentro * .75 * sombra, .7 * dobra, .45 * anel_quente * fibra^3)) * (1 - dentro * brilho)\nrosa <- (1 - dentro) * pmin(.95, .12 + .8 * exp(-pmax(0, dist) * 1.9)) + dentro * .12 * (1 - iris) * suave(.5, 1, abs(u))\nrosa <- rosa * (1 - dentro * brilho)\nraios <- (floor((atan2(v + .07, u) + pi) / (2 * pi) * 48) %% 2)\namarelo <- (1 - dentro) * raios * suave(.55, 1.1, ir)\n\n# Retícula: cada tinta tem sua grade inclinada, e o ponto cresce com o tom\nL <- 1240; A <- 1754\npx <- rep((seq_len(L) - .5) / L * 210, A); py <- rep((seq_len(A) - .5) / A * 297, each = L)\nreticula <- function(tom, grau, passo, dx = 0, dy = 0) {\n  a <- grau * pi / 180; x <- px - dx; y <- py - dy\n  i <- (x * cos(a) + y * sin(a)) / passo; j <- (-x * sin(a) + y * cos(a)) / passo\n  ci <- floor(i) + .5; cj <- floor(j) + .5\n  X <- (ci * cos(a) - cj * sin(a)) * passo; Y <- (ci * sin(a) + cj * cos(a)) * passo\n  t <- tom[pmin(nx, pmax(1, round(X / 210 * nx))) + nx * (pmin(ny, pmax(1, round(Y / 297 * ny))) - 1)]\n  pmin(1, pmax(0, .5 + (sqrt(pmax(0, t)) * .76 - sqrt((i - ci)^2 + (j - cj)^2)) * passo * 5.9))\n}\npapel <- c(.965, .937, .878)\nfolha <- matrix(rep(papel, each = L * A), ncol = 3)\ntintas <- list(list(amarelo, 0, 2.3, c(1, .86, .05), 0, 0), list(rosa, 75, 2.3, c(1, .23, .58), .5, -.4), list(azul, 45, 1.9, c(.11, .16, .62), 0, 0))\n# Os traços do desenho entram cheios, com a borda lisa\nfino <- function(tom) {\n  X <- pmin(nx - 1, pmax(1, px / 210 * (nx - 1) + 1)); Y <- pmin(ny - 1, pmax(1, py / 297 * (ny - 1) + 1))\n  i <- floor(X); j <- floor(Y); a <- X - i; b <- Y - j; k <- i + nx * (j - 1)\n  t <- (1 - a) * (1 - b) * tom[k] + a * (1 - b) * tom[k + 1] + (1 - a) * b * tom[k + nx] + a * b * tom[k + nx + 1]\n  pmin(1, pmax(0, (t - .5) * 2.6 + .5))\n}\nfor (t in tintas) {\n  q <- reticula(t[[1]], t[[2]], t[[3]], t[[5]], t[[6]])\n  for (k in 1:3) folha[, k] <- folha[, k] * (1 - q * (1 - t[[4]][k]))\n}\ncheios <- list(list(anel_quente, c(1, .33, .10)), list(anel_azul, c(.13, .22, .78)), list(traco, c(.07, .08, .32)))\nfor (t in cheios) {\n  q <- fino(t[[1]])\n  for (k in 1:3) folha[, k] <- folha[, k] * (1 - q * (1 - t[[2]][k]))\n}\nrasterImage(as.raster(matrix(rgb(folha[, 1], folha[, 2], folha[, 3]), A, L, byrow = TRUE)), 0, 297, 210, 0, interpolate = FALSE)",
-          "mostrarCodigo": false,
-          "tempoLimite": 60,
-          "travado": true,
-          "moldura": {
-            "x": 0,
-            "y": 0,
-            "largura": 210,
-            "altura": 297,
-            "alturaAutomatica": false
-          },
-          "camada": 1
-        },
-        {
-          "tipo": "elemento",
-          "id": "c15",
-          "modelo": "rdarter-manchete",
-          "campos": {
-            "linha1": "VEJA ANTES",
-            "linha2": "DE IMPRIMIR"
-          },
-          "copia": {
-            "html": "<div><span>{{linha1}}</span><span>{{linha2}}</span></div>",
-            "css": "div {padding: 4px 0;} span {display: block; font: 400 166px/0.86 'Bebas Neue', sans-serif; letter-spacing: -0.02em; color: #120f45; white-space: nowrap;}"
-          },
-          "moldura": {
-            "x": 11,
-            "y": 203,
+            "x": 12,
+            "y": 18.4,
             "largura": 192,
             "altura": 12,
             "alturaAutomatica": true
           },
-          "camada": 2
+          "camada": 3
+        },
+        {
+          "tipo": "texto",
+          "id": "c4",
+          "html": "<p>MONTE COM R</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 19,
+            "cor": "#f4f4f2",
+            "entrelinha": 1.2,
+            "peso": 700,
+            "alinhamento": "left",
+            "espacamento": -0.06
+          },
+          "moldura": {
+            "x": 12.5,
+            "y": 277,
+            "largura": 70,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 4
+        },
+        {
+          "tipo": "texto",
+          "id": "c5",
+          "html": "<p>ENTREGUE EM PDF</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 41,
+            "cor": "#f4f4f2",
+            "entrelinha": 1.2,
+            "peso": 700,
+            "alinhamento": "right",
+            "espacamento": -0.065
+          },
+          "moldura": {
+            "x": 90,
+            "y": 270.6,
+            "largura": 108,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 5
+        },
+        {
+          "tipo": "item",
+          "id": "c6",
+          "modelo": "desgaste",
+          "rotulo": "Desgaste da tinta",
+          "r": "desgaste <- function(\n  quanto = 0.045,  # Quanto a tinta falha [0 a 0.3]\n  sorteio = 3L\n) {\n  set.seed(sorteio)\n  par(mar = rep(0, 4), xaxs = \"i\", yaxs = \"i\"); plot.new(); plot.window(0:1, 0:1)\n  m <- matrix(runif(840 * 1188), 1188)\n  for (i in 1:2) m <- (m + m[c(2:1188, 1), ] + m[, c(2:840, 1)]) / 3\n  falha <- m < quantile(m, quanto)\n  rasterImage(as.raster(matrix(ifelse(falha, \"#0b0b0dff\", \"#00000000\"), 1188)), 0, 0, 1, 1, interpolate = FALSE)\n}",
+          "valores": {},
+          "travado": true,
+          "moldura": {
+            "x": 0,
+            "y": 0,
+            "largura": 210,
+            "altura": 297,
+            "alturaAutomatica": false
+          },
+          "camada": 6
         }
       ]
     },
     {
-      "id": "c21",
+      "id": "c24",
       "modo": "livre",
       "rodape": false,
-      "fundo": "#2a0508",
+      "fundo": "#2a2a2b",
+      "blocos": [
+        {
+          "tipo": "codigo",
+          "id": "c7",
+          "r": "folha(\"#2a2a2b\"); set.seed(6); par(family = \"mono\", font = 2)\n# Um pássaro feito de penas: cada pena é uma cápsula fina\npena <- function(x, y, z, grau, tamanho, ra = .62, rb = .34) { a <- grau * pi / 180; c(x, y, z, x + tamanho * cos(a), y + tamanho * sin(a), z - .4, ra, rb) }\nasa <- function(p, abre, comprido, z) {\n  # p: ombro, cotovelo e punho; as penas maiores saem do punho em leque\n  braco <- rbind(c(p[1, ], z, p[2, ], z + .3, 1.25, .95), c(p[2, ], z + .3, p[3, ], z + .4, .95, .7))\n  mao <- t(sapply(1:9, function(i) { t <- (i - 1) / 8; pena(p[3, 1], p[3, 2], z + .5 - .16 * i, abre[1] + (abre[2] - abre[1]) * t, comprido * (1 - .30 * t), .6, .36) }))\n  meio <- t(sapply(1:11, function(i) { t <- (i - .5) / 11; q <- if (t < .5) p[3, ] + (p[2, ] - p[3, ]) * t * 2 else p[2, ] + (p[1, ] - p[2, ]) * (t * 2 - 1)\n    pena(q[1], q[2], z - .9 - .05 * i, abre[2] + (abre[3] - abre[2]) * t, comprido * (.70 - .18 * t), .6, .4) }))\n  curta <- t(sapply(1:12, function(i) { t <- (i - .5) / 12; q <- if (t < .5) p[3, ] + (p[2, ] - p[3, ]) * t * 2 else p[2, ] + (p[1, ] - p[2, ]) * (t * 2 - 1)\n    pena(q[1], q[2], z + .5, abre[2] + (abre[3] - abre[2]) * t, comprido * .30, .52, .42) }))\n  rbind(braco, mao, meio, curta)\n}\nesquerda <- asa(rbind(c(-.9, 1.2), c(-4.4, 3.6), c(-7.0, 6.6)), c(104, 182, 230), 8.6, -.6)\ndireita <- asa(rbind(c(1.9, 1.4), c(5.6, 4.0), c(8.0, 7.6)), c(82, 2, -52), 8.0, .2)\ncauda <- t(sapply(1:9, function(i) pena(-.7, -5.2, .3 - .1 * abs(i - 5), 243 + i * 4.6, 19 - .4 * abs(i - 5), .66, .62)))\ncorpo <- rbind(c(1.0, 2.0, .8, -.6, -5.6, .4, 2.05, 1.15), c(.9, 2.4, .9, .9, 6.6, 1.6, 1.5, .85), c(.9, 7.0, 1.7, 1.5, 7.3, 1.8, 1.15, 1.0), c(2.0, 7.2, 1.9, 4.5, 6.3, 1.9, .46, .08))\npassaro <- cbind(rbind(corpo, cauda, esquerda, direita), 0, 0, 1, 0, 1)\n\ncolunas <- 104; linhas <- 92\nvx <- seq(-18.4, 15.6, length.out = colunas); vy <- seq(20.5, -27.6, length.out = linhas)\naves <- function(x, y, z) medir(x, y, z, passaro, liga = 7)\ng <- expand.grid(x = vx, y = vy); z <- rep(6, nrow(g)); vivo <- seq_len(nrow(g))\nfor (i in 1:70) { d <- aves(g$x[vivo], g$y[vivo], z[vivo]); z[vivo] <- z[vivo] - d * .9; vivo <- vivo[d > .01 & z[vivo] > -6]; if (!length(vivo)) break }\nk <- which(z > -5.9); x <- g$x[k]; y <- g$y[k]; p <- z[k]; e <- .03\nn <- cbind(aves(x + e, y, p) - aves(x - e, y, p), aves(x, y + e, p) - aves(x, y - e, p), aves(x, y, p + e) - aves(x, y, p - e)); n <- n / sqrt(rowSums(n^2))\nluz <- pmin(1, .10 + 1.0 * pmax(0, n %*% c(-.45, .42, .79))^1.3)\n# As pontas ficam ralas, e a cauda se desfaz em pontos\nlonge <- pmin(1, pmax(0, (sqrt((x - .6)^2 + ((y - 1) * .95)^2) - 9) / 9)); some <- pmax(0, (-6.5 - y) / 18.5)\nluz <- luz * (1 - .62 * longe) * (1 - .35 * some); fica <- runif(length(x)) > some^1.15 * 1.02\ntinta <- strsplit(\".:~^!|7?JY5PG#&B@\", \"\")[[1]]\nletra <- tinta[pmin(17, pmax(1, ceiling((luz + rnorm(length(luz), 0, .05)) * 17)))]\ntext(((x + 18.4) / 34 * 210)[fica], ((20.5 - y) / 48.1 * 297)[fica] + 1, letra[fica], adj = c(.5, 0), col = \"#f3f3f1\", cex = .80)",
+          "mostrarCodigo": false,
+          "tempoLimite": 60,
+          "travado": true,
+          "moldura": {
+            "x": 0,
+            "y": 0,
+            "largura": 210,
+            "altura": 297,
+            "alturaAutomatica": false
+          },
+          "camada": 1
+        },
+        {
+          "tipo": "texto",
+          "id": "c8",
+          "html": "<p>MONTAR</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 12,
+            "cor": "#f4f4f2",
+            "entrelinha": 1.2,
+            "peso": 700,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 15,
+            "y": 160,
+            "largura": 60,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 2
+        },
+        {
+          "tipo": "texto",
+          "id": "c9",
+          "html": "<p>DO CÓDIGO AO PAPEL</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 21,
+            "cor": "#f4f4f2",
+            "entrelinha": 1.2,
+            "peso": 700,
+            "alinhamento": "left",
+            "espacamento": -0.03
+          },
+          "moldura": {
+            "x": 14.6,
+            "y": 182,
+            "largura": 80,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 3
+        },
+        {
+          "tipo": "texto",
+          "id": "c10",
+          "html": "<p>O CONCEITO DO RDARTER</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 11,
+            "cor": "#f4f4f2",
+            "entrelinha": 1.2,
+            "peso": 700,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 15,
+            "y": 195,
+            "largura": 60,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 4
+        },
+        {
+          "tipo": "texto",
+          "id": "c11",
+          "html": "<p>RDarter (substantivo): editor visual para documentos com R. Texto, tabela, imagem e código são blocos que você arrasta pela folha. O app roda cada código na própria página, mostra o resultado enquanto você monta e gera o PDF.</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 10.5,
+            "cor": "#f4f4f2",
+            "entrelinha": 1.32,
+            "peso": 500,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 15,
+            "y": 201.5,
+            "largura": 57,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 5
+        }
+      ]
+    },
+    {
+      "id": "c25",
+      "modo": "livre",
+      "rodape": false,
+      "fundo": "#060606",
+      "blocos": [
+        {
+          "tipo": "codigo",
+          "id": "c12",
+          "r": "folha(\"#060606\")\n# Meio globo, cortado no meridiano do centro\ngx <- 99; gy <- 146; gr <- 78; branco <- \"#f7f7f5\"\nlinha <- function(lon, lat, ...) {\n  a <- lat * pi / 180; b <- lon * pi / 180; p <- girar(\"z\", 9) %*% girar(\"x\", 26) %*% rbind(cos(a) * sin(b), sin(a), cos(a) * cos(b))\n  x <- gx + gr * p[1, ]; y <- gy - gr * p[2, ]; x[p[3, ] < 0 | x > gx] <- NA; lines(x, y, col = branco, ...)\n}\nfor (lat in seq(-80, 80, 10)) linha(seq(-180, 180, 1), lat, lwd = 2.7)\nfor (lon in seq(-180, 170, 10)) linha(lon, seq(-89, 89, 1), lwd = 2.7)\nt <- seq(pi / 2, 3 * pi / 2, length.out = 200)\npolygon(gx + gr * cos(t), gy + gr * sin(t), border = branco, lwd = 5)\n# Xadrez\nfor (i in 0:13) for (j in 0:4) if ((i + j) %% 2 == 0) rect(107 + i * 1.9, 159 + j * 1.9, 108.9 + i * 1.9, 160.9 + j * 1.9, col = branco, border = NA)\n# Selo com um globo atrás do nome\ns <- seq(0, 2 * pi, length.out = 200); ex <- 134; ey <- 207\npolygon(ex + 27 * cos(s), ey + 14 * sin(s), border = branco, lwd = 4.5)\nfor (k in c(.36, .70, 1)) lines(ex + 14 * k * cos(s), ey + 14 * sin(s), col = branco, lwd = 2.6)\nsegments(ex, ey - 14, ex, ey + 14, col = branco, lwd = 2.6)\nrect(ex - 23.6, ey - 5.6, ex + 23.6, ey + 5.6, col = \"#060606\", border = branco, lwd = 3.4)",
+          "mostrarCodigo": false,
+          "tempoLimite": 60,
+          "travado": true,
+          "moldura": {
+            "x": 0,
+            "y": 0,
+            "largura": 210,
+            "altura": 297,
+            "alturaAutomatica": false
+          },
+          "camada": 1
+        },
+        {
+          "tipo": "texto",
+          "id": "c13",
+          "html": "<p>CONFIE<br>NO DADO.<br>MOSTRE<br>O CÁLCULO.<br>ENTREGUE<br>A PÁGINA.</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 54,
+            "cor": "#f7f7f5",
+            "entrelinha": 0.98,
+            "peso": 700,
+            "alinhamento": "left",
+            "espacamento": -0.045
+          },
+          "moldura": {
+            "x": 105.6,
+            "y": 67.5,
+            "largura": 100,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 2
+        },
+        {
+          "tipo": "texto",
+          "id": "c14",
+          "html": "<p>Página livre em A4. Cada peça tem posição e tamanho em milímetros, com uma casa decimal. O globo é um desenho feito em R.</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 7.2,
+            "cor": "#f7f7f5",
+            "entrelinha": 1.35,
+            "peso": 400,
+            "alinhamento": "left"
+          },
+          "moldura": {
+            "x": 137,
+            "y": 158.7,
+            "largura": 52,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 3
+        },
+        {
+          "tipo": "texto",
+          "id": "c15",
+          "html": "<p>DOCUMENTOS COM R</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 19,
+            "cor": "#f7f7f5",
+            "entrelinha": 1.2,
+            "peso": 700,
+            "alinhamento": "left",
+            "espacamento": -0.02
+          },
+          "moldura": {
+            "x": 106.5,
+            "y": 175.5,
+            "largura": 90,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 4
+        },
+        {
+          "tipo": "texto",
+          "id": "c16",
+          "html": "<p>RDARTER</p>",
+          "estilo": {
+            "fonte": "Inter",
+            "tamanho": 33,
+            "cor": "#f7f7f5",
+            "entrelinha": 1.2,
+            "peso": 700,
+            "alinhamento": "center",
+            "espacamento": -0.045
+          },
+          "moldura": {
+            "x": 110.4,
+            "y": 201.6,
+            "largura": 47.2,
+            "altura": 12,
+            "alturaAutomatica": true
+          },
+          "camada": 5
+        }
+      ]
+    },
+    {
+      "id": "c26",
+      "modo": "livre",
+      "rodape": false,
+      "fundo": "#050505",
       "blocos": [
         {
           "tipo": "codigo",
           "id": "c17",
-          "r": "par(bg = \"#2a0508\", mar = rep(0, 4), xaxs = \"i\", yaxs = \"i\")\nplot.new(); plot.window(c(0, 210), c(297, 0))\n\n# O brilho atrás do Sol\ng <- expand.grid(x = seq(0, 210, length.out = 210), y = seq(0, 297, length.out = 297))\nd <- sqrt((g$x - 105)^2 + (g$y - 128)^2)\ntons <- colorRampPalette(c(\"#7d1408\", \"#5a0d0a\", \"#3a080a\", \"#2a0508\", \"#1d0306\"))(200)\nrasterImage(as.raster(matrix(tons[pmin(200, 1 + round(d))], 297, byrow = TRUE)), 0, 297, 210, 0)\n\n# Manchas solares, mês a mês, de 1749 a 1983: uma volta a cada 11 anos\nmanchas <- as.numeric(sunspots); anos <- (seq_along(manchas) - 1) / 12\nvolta <- anos / 11 * 2 * pi - pi / 2\nraio <- 17 + anos / max(anos) * 80\nforca <- manchas / max(manchas)\nx <- 105 + raio * cos(volta); y <- 128 + raio * sin(volta)\nfogo <- colorRampPalette(c(\"#7a1509\", \"#c4270a\", \"#ff5a0a\", \"#ff9d14\", \"#ffd64a\", \"#fff7d6\"))(100)\no <- order(forca)\nsymbols(x[o], y[o], circles = .28 + 2.9 * forca[o]^.8, inches = FALSE, add = TRUE,\n        bg = fogo[1 + round(99 * forca[o]^.75)], fg = NA)",
+          "r": "folha(\"#050505\"); set.seed(12)\n# Uma figura de perfil: pescoço, ombro, costas e duas mãos\nu <- 9; vx <- (xs[c(TRUE, FALSE)] - 118) / u; vy <- (132 - ys[c(TRUE, FALSE)]) / u; l2 <- length(vx); a2 <- length(vy)\ncorpo <- function(a, b, ra, rb) c(a, b, ra, rb, 0, 0, 1, 0, 1)\nmao <- function(dobras, giro, lugar) posicionar(montar_mao(dobras, c(12, 3, -7, -18)), giro, lugar, .92)\ncena <- rbind(corpo(c(3.5, 17, -5), c(4.6, 8, -4.5), 2.5, 2.7), corpo(c(4.8, 8.6, -4.5), c(11.5, 4.6, -3), 2.6, 3.4),\n              corpo(c(11.5, 4.6, -3), c(14.5, -6, -2.5), 3.3, 2.6), corpo(c(4, 5, -5.5), c(8, -8, -6), 4, 4.5),\n              mao(rbind(c(-6, 12, 8), c(6, 18, 10), c(16, 24, 14), c(22, 30, 16)), mira(c(-.95, .28, .1), c(-.2, -.6, .75)), c(4, -3.4, 3)),\n              mao(rbind(c(34, 52, 30), c(40, 56, 32), c(46, 58, 34), c(50, 58, 34)), mira(c(-.85, .45, .1), c(.3, .6, .7)), c(3.4, -10.4, 2)))\nz <- fotografar(cena, vx, vy); k <- which(!is.na(z)); X <- rep(vx, a2)[k]; Y <- rep(vy, each = l2)[k]\nn <- normal(X, Y, z[k], cena); luz <- rep(0, l2 * a2)\nluz[k] <- pmin(1, pmax(0, n %*% c(.26, .89, .37))^1.5 * 1.12)\nluz <- pmin(1, pmax(0, ampliar(matrix(luz, l2)))); sil <- ampliar(matrix(!is.na(z) + 0, l2)) > .5\n# Varredura: ruído esticado na horizontal decide onde a linha acende\nrisco <- matrix(runif(L * A), L); for (i in 1:34) risco <- (risco + risco[c(2:L, 1), ]) / 2\nrisco <- pnorm((risco - mean(risco)) / sd(risco)); faixa <- rep(.55 + .45 * (seq_len(A) %% 5 < 3), each = L)\ndesvio <- rep(0, A); for (i in 1:26) { a <- sample(A, 1); desvio[a:min(A, a + sample(3:22, 1))] <- round(rnorm(1, 0, 26)) }\nliga <- luz^.85 * faixa > risco * .86 + .03\nfor (j in which(desvio != 0)) liga[, j] <- liga[(seq_len(L) - 1 - desvio[j]) %% L + 1, j]\nm <- liga + 0\n# Fios que escorrem da borda de baixo\npe <- apply(sil, 1, function(v) if (any(v)) max(which(v)) else NA)\nfor (i in sample(which(!is.na(pe) & seq_len(L) > 380 & seq_len(L) < 860), 34)) { a <- pe[i]; b <- min(A, a + round(rexp(1, 1 / 190))); q <- a:b; m[i, q[runif(length(q)) < .62 * (1 - (q - a) / (b - a + 1))]] <- 1 }\nfor (i in 1:7) { t <- seq(0, 1, length.out = 60); x0 <- 122 + i * 2.6; m <- riscar(m, x0 + 88 * t, 212 + i * 1.2 + 34 * sin(pi * t^.8) * (.45 + i * .08) + 22 * t, .4) }\nfotocopiar(m, sujeira = .35)\n# O código que desenhou as mãos, na margem\ncodigo <- unlist(lapply(list(montar_mao, posicionar, medir, fotografar, normal), deparse, width.cutoff = 44))\ncodigo <- substr(gsub(\"    \", \"  \", codigo), 1, 52); q <- seq_len(min(length(codigo), 134))\npar(family = \"mono\"); y <- 8 + (q - 1) * 2.12\nfalha <- runif(length(q)) < .10\ntext(6 + ifelse(falha, rnorm(length(q), 3, 3), 0), y, codigo[q], adj = c(0, 0), cex = .36, font = 2, col = ifelse(falha, \"#8a8a8a\", \"#ececea\"))",
           "mostrarCodigo": false,
           "tempoLimite": 60,
           "travado": true,
@@ -314,20 +388,20 @@
         {
           "tipo": "texto",
           "id": "c18",
-          "html": "<p>235 anos de Sol</p>",
+          "html": "<p>RDARTER</p>",
           "estilo": {
-            "fonte": "Newsreader Display",
-            "tamanho": 92,
-            "cor": "#ffe9c2",
-            "entrelinha": 1.0,
-            "peso": 300,
-            "alinhamento": "left",
-            "espacamento": -0.03
+            "fonte": "Inter",
+            "tamanho": 33,
+            "cor": "#f4f4f2",
+            "entrelinha": 1.2,
+            "peso": 700,
+            "alinhamento": "right",
+            "espacamento": -0.055
           },
           "moldura": {
-            "x": 13,
-            "y": 232,
-            "largura": 186,
+            "x": 138,
+            "y": 268.5,
+            "largura": 60,
             "altura": 12,
             "alturaAutomatica": true
           },
@@ -336,262 +410,18 @@
         {
           "tipo": "texto",
           "id": "c19",
-          "html": "<p>Cada ponto é um mês de manchas solares, de janeiro de 1749 a dezembro de 1983. Quanto mais manchas, maior e mais claro.</p>",
+          "html": "<p>O código na margem desenhou esta figura.</p>",
           "estilo": {
-            "fonte": "Newsreader",
-            "tamanho": 14.5,
-            "cor": "#ffe9c2",
-            "entrelinha": 1.4,
-            "peso": 400,
-            "alinhamento": "left"
-          },
-          "moldura": {
-            "x": 15,
-            "y": 264,
-            "largura": 84,
-            "altura": 12,
-            "alturaAutomatica": true
-          },
-          "camada": 3
-        },
-        {
-          "tipo": "texto",
-          "id": "c20",
-          "html": "<p>Cada volta dura 11 anos, quase um ciclo do Sol. Dados: sunspots, que já vem com o R.</p>",
-          "estilo": {
-            "fonte": "Newsreader",
-            "tamanho": 14.5,
-            "cor": "#ffe9c2",
-            "entrelinha": 1.4,
-            "peso": 400,
-            "alinhamento": "left"
-          },
-          "moldura": {
-            "x": 112,
-            "y": 264,
-            "largura": 82,
-            "altura": 12,
-            "alturaAutomatica": true
-          },
-          "camada": 4
-        }
-      ]
-    },
-    {
-      "id": "c25",
-      "modo": "livre",
-      "rodape": false,
-      "fundo": "#120a3a",
-      "blocos": [
-        {
-          "tipo": "codigo",
-          "id": "c22",
-          "r": "par(bg = \"#120a3a\", mar = rep(0, 4), xaxs = \"i\", yaxs = \"i\")\nplot.new(); plot.window(c(0, 210), c(297, 0))\n\n# Para cada ponto da folha: em que casa da grade ele caiu?\nL <- 2480; A <- 2976\nx <- rep((seq_len(L) - .5) / L * 210, A); y <- rep((seq_len(A) - .5) / A * 252, each = L)\ngx <- x; gy <- y; h <- numeric(L * A)\n# Três lentes puxam a grade para a frente\nlentes <- rbind(c(72, 88, 76), c(161, 187, 56), c(27, 212, 31))\nfor (i in 1:3) {\n  l <- lentes[i, ]; d <- sqrt((x - l[1])^2 + (y - l[2])^2) / l[3]; k <- which(d < 1)\n  f <- asin(d[k]) / (pi / 2) / pmax(d[k], 1e-6)\n  gx[k] <- l[1] + (x[k] - l[1]) * f; gy[k] <- l[2] + (y[k] - l[2]) * f; h[k] <- sqrt(1 - d[k]^2)\n}\npasso <- 7\ni <- floor(gx / passo); j <- floor(gy / passo)\ncasa <- (i + j) %% 2 == 0\nr <- sqrt((gx / passo - i - .5)^2 + (gy / passo - j - .5)^2)\nbola <- r < .43\nfrio <- colorRampPalette(c(\"#1b1464\", \"#2438e0\", \"#1f7bff\", \"#00d3d0\", \"#a8ffd8\", \"#f7fff0\"), space = \"Lab\")(256)\nquente <- colorRampPalette(c(\"#4a0d6b\", \"#b01590\", \"#ff2e63\", \"#ff7a1f\", \"#ffd21f\", \"#fff27a\"), space = \"Lab\")(256)\nclaro <- pmin(1, .10 + .22 * (1 - y / 252) * (h == 0) + .86 * h^1.15)\nn <- 1 + round(255 * claro)\nrasterImage(as.raster(matrix(ifelse(casa == bola, quente[n], frio[n]), A, L, byrow = TRUE)), 0, 252, 210, 0, interpolate = FALSE)",
-          "mostrarCodigo": false,
-          "tempoLimite": 60,
-          "travado": true,
-          "moldura": {
-            "x": 0,
-            "y": 0,
-            "largura": 210,
-            "altura": 297,
-            "alturaAutomatica": false
-          },
-          "camada": 1
-        },
-        {
-          "tipo": "texto",
-          "id": "c23",
-          "html": "<p>Ao décimo<br>de milímetro.</p>",
-          "estilo": {
-            "fonte": "Montserrat",
-            "tamanho": 50,
-            "cor": "#fff27a",
-            "entrelinha": 1.1,
-            "peso": 700,
-            "alinhamento": "left",
-            "espacamento": -0.045
-          },
-          "moldura": {
-            "x": 14,
-            "y": 257.5,
-            "largura": 110,
-            "altura": 12,
-            "alturaAutomatica": true
-          },
-          "camada": 2
-        },
-        {
-          "tipo": "texto",
-          "id": "c24",
-          "html": "<p>Na página livre, cada peça tem posição e tamanho em milímetros, com uma casa decimal.</p>",
-          "estilo": {
-            "fonte": "Montserrat",
-            "tamanho": 15.5,
-            "cor": "#f7fff0",
-            "entrelinha": 1.45,
-            "peso": 500,
-            "alinhamento": "left"
-          },
-          "moldura": {
-            "x": 126,
-            "y": 260.5,
-            "largura": 70,
-            "altura": 12,
-            "alturaAutomatica": true
-          },
-          "camada": 3
-        }
-      ]
-    },
-    {
-      "id": "c30",
-      "modo": "livre",
-      "rodape": false,
-      "fundo": "#0d3b2e",
-      "blocos": [
-        {
-          "tipo": "codigo",
-          "id": "c26",
-          "r": "par(bg = \"#0d3b2e\", mar = rep(0, 4), xaxs = \"i\", yaxs = \"i\")\nplot.new(); plot.window(c(0, 210), c(297, 0))\n\n# O vulcão Maunga Whau, medido de 10 em 10 metros, refinado com curvas\nalisar <- function(m) apply(m, 2, function(v) { w <- c(v[c(3, 2)], v, v[length(v) - 1:2]); stats::filter(w, c(1, 4, 6, 4, 1) / 16)[seq_along(v) + 2] })\nrelevo <- volcano + 0\nfor (i in 1:2) relevo <- t(alisar(t(alisar(relevo))))\nfino <- function(m, k) apply(m, 2, function(v) spline(seq_along(v), v, n = length(v) * k)$y)\nv <- t(fino(t(fino(relevo, 4)), 4))\nv <- rbind(0, cbind(0, v, 0), 0)\nnx <- nrow(v); ny <- ncol(v)\n\n# Vista de cima e de lado: cada camada sobe conforme a altitude\nolhar <- function(p, q, z) list(x = 105 + (p - .5) * 146 + (q - .5) * 52, y = 196 + (q - .5) * 78 - (p - .5) * 34 - z)\nniveis <- seq(95, 192, by = 5)\ncores <- colorRampPalette(c(\"#0b5d47\", \"#0f8a5f\", \"#5fbf5a\", \"#c8e05a\", \"#ffe08a\", \"#ffb199\", \"#ff7f7f\", \"#fff1ea\"), space = \"Lab\")(length(niveis))\nescuro <- function(cor, f) rgb(t(col2rgb(cor) * f), maxColorValue = 255)\nfor (i in seq_along(niveis)) {\n  linhas <- contourLines(seq(0, 1, length.out = nx), seq(0, 1, length.out = ny), v, levels = niveis[i])\n  px <- unlist(lapply(linhas, function(l) c(l$x, NA))); py <- unlist(lapply(linhas, function(l) c(l$y, NA)))\n  px <- px[-length(px)]; py <- py[-length(py)]\n  base <- (i - 1) * 7.4\n  # sombra na camada de baixo\n  s <- olhar(px + .012, py + .03, base - 5.6); polypath(s$x, s$y, col = \"#00201855\", border = NA, rule = \"evenodd\")\n  # lateral\n  for (z in seq(0, 2.6, .2)) { s <- olhar(px, py, base + z); polypath(s$x, s$y, col = escuro(cores[i], .62), border = NA, rule = \"evenodd\") }\n  s <- olhar(px, py, base + 2.8)\n  polypath(s$x, s$y, col = cores[i], border = escuro(cores[i], 1.0), lwd = .6, rule = \"evenodd\")\n}",
-          "mostrarCodigo": false,
-          "tempoLimite": 60,
-          "travado": true,
-          "moldura": {
-            "x": 0,
-            "y": 0,
-            "largura": 210,
-            "altura": 297,
-            "alturaAutomatica": false
-          },
-          "camada": 1
-        },
-        {
-          "tipo": "texto",
-          "id": "c27",
-          "html": "<p>Maunga Whau</p>",
-          "estilo": {
-            "fonte": "Playfair Display",
-            "tamanho": 99,
-            "cor": "#fff1ea",
-            "entrelinha": 1.35,
-            "peso": 500,
-            "alinhamento": "left",
-            "espacamento": -0.035,
-            "italico": true
-          },
-          "moldura": {
-            "x": 13,
-            "y": 10,
-            "largura": 186,
-            "altura": 12,
-            "alturaAutomatica": true
-          },
-          "camada": 2
-        },
-        {
-          "tipo": "texto",
-          "id": "c28",
-          "html": "<p>Um vulcão de Auckland, na Nova Zelândia, em 20 fatias de 5 metros.</p>",
-          "estilo": {
-            "fonte": "Playfair Display",
-            "tamanho": 16,
-            "cor": "#fff1ea",
-            "entrelinha": 1.4,
-            "peso": 400,
-            "alinhamento": "left"
-          },
-          "moldura": {
-            "x": 15,
-            "y": 268,
-            "largura": 86,
-            "altura": 12,
-            "alturaAutomatica": true
-          },
-          "camada": 3
-        },
-        {
-          "tipo": "texto",
-          "id": "c29",
-          "html": "<p>Altitude medida a cada 10 metros. Escala vertical ampliada. Dados: volcano, que já vem com o R.</p>",
-          "estilo": {
-            "fonte": "Playfair Display",
-            "tamanho": 16,
-            "cor": "#c8e05a",
-            "entrelinha": 1.4,
-            "peso": 400,
-            "alinhamento": "left"
-          },
-          "moldura": {
-            "x": 112,
-            "y": 268,
-            "largura": 82,
-            "altura": 12,
-            "alturaAutomatica": true
-          },
-          "camada": 4
-        }
-      ]
-    },
-    {
-      "id": "c34",
-      "modo": "livre",
-      "rodape": false,
-      "fundo": "#fbf8f2",
-      "blocos": [
-        {
-          "tipo": "codigo",
-          "id": "c31",
-          "r": "par(bg = \"#fbf8f2\", mar = rep(0, 4), xaxs = \"i\", yaxs = \"i\")\nplot.new(); plot.window(c(0, 210), c(297, 0))\nset.seed(2)\n\n# Uma conta só, repetida 6 milhões de vezes: cada ponto novo nasce do anterior\nL <- 1240; A <- 1754\nx <- runif(30000, -1, 1); y <- runif(30000, -1, 1)\ntinta <- matrix(0, L * A, 3)\nfor (lote in 1:10) {\n  casas <- vector(\"list\", 20); grupos <- casas\n  for (i in 1:20) {\n    antes <- x\n    x <- sin(1.1 * y) - 1.03 * cos(1.1 * x)\n    y <- sin(-1.32 * antes) + 1.54 * cos(-1.32 * y)\n    casas[[i]] <- pmin(L, pmax(1, round((x + 2.44) / 4.24 * L))) + L * round((2.62 - y) / 6.1 * A)\n    grupos[[i]] <- findInterval(antes, c(-.55, .45)) + 1L\n  }\n  if (lote == 1) next\n  casas <- unlist(casas); grupos <- unlist(grupos)\n  for (g in 1:3) tinta[, g] <- tinta[, g] + tabulate(casas[grupos == g], L * A)\n}\ntinta <- 1 - exp(-(tinta / 7)^.75)\ncores <- rbind(c(.10, .16, .82), c(1, .16, .36), c(0, .62, .60)); papel <- c(.984, .973, .949)\nfolha <- sapply(1:3, function(k) papel[k] * (1 - tinta[, 1] * (1 - cores[1, k])) * (1 - tinta[, 2] * (1 - cores[2, k])) * (1 - tinta[, 3] * (1 - cores[3, k])))\nfolha <- round(folha * 40) / 40\nrasterImage(as.raster(matrix(rgb(folha[, 1], folha[, 2], folha[, 3]), A, L, byrow = TRUE)), 0, 297, 210, 0, interpolate = FALSE)",
-          "mostrarCodigo": false,
-          "tempoLimite": 60,
-          "travado": true,
-          "moldura": {
-            "x": 0,
-            "y": 0,
-            "largura": 210,
-            "altura": 297,
-            "alturaAutomatica": false
-          },
-          "camada": 1
-        },
-        {
-          "tipo": "texto",
-          "id": "c32",
-          "html": "<p>Um ponto dá<br>origem ao próximo.</p>",
-          "estilo": {
-            "fonte": "Hanken Grotesk",
-            "tamanho": 54,
-            "cor": "#1a1f5c",
-            "entrelinha": 1.2,
-            "peso": 300,
-            "alinhamento": "left",
-            "espacamento": -0.04
-          },
-          "moldura": {
-            "x": 14,
-            "y": 240,
-            "largura": 130,
-            "altura": 12,
-            "alturaAutomatica": true
-          },
-          "camada": 2
-        },
-        {
-          "tipo": "texto",
-          "id": "c33",
-          "html": "<p>5,4 milhões de pontos<br>x = sen(1,1 y) − 1,03 cos(1,1 x)<br>y = sen(−1,32 x) + 1,54 cos(−1,32 y)</p>",
-          "estilo": {
-            "fonte": "IBM Plex Mono",
-            "tamanho": 12,
-            "cor": "#ff2a5c",
-            "entrelinha": 1.5,
+            "fonte": "Inter",
+            "tamanho": 10.5,
+            "cor": "#f4f4f2",
+            "entrelinha": 1.3,
             "peso": 500,
             "alinhamento": "right"
           },
           "moldura": {
             "x": 118,
-            "y": 272,
+            "y": 280.5,
             "largura": 80,
             "altura": 12,
             "alturaAutomatica": true
@@ -601,15 +431,15 @@
       ]
     },
     {
-      "id": "c39",
+      "id": "c27",
       "modo": "livre",
       "rodape": false,
-      "fundo": "#1b1147",
+      "fundo": "#1c1e1d",
       "blocos": [
         {
           "tipo": "codigo",
-          "id": "c35",
-          "r": "par(bg = \"#1b1147\", mar = rep(0, 4), xaxs = \"i\", yaxs = \"i\")\nplot.new(); plot.window(c(0, 210), c(297, 0))\nset.seed(12)\nceu <- colorRampPalette(c(\"#140c3c\", \"#3a1a7a\", \"#a62d8c\", \"#ff5f6d\", \"#ffa36b\", \"#ffd9a0\"), space = \"Lab\")(400)\nrasterImage(as.raster(matrix(ceu, ncol = 1)), 0, 297, 210, 0)\n\n# 144 meses de passageiros de avião: cada andar vale 10 mil pessoas\nvoos <- matrix(as.numeric(AirPassengers), 12)\nu <- 7.6; andar <- 2.35\niso <- function(a, b, z) list(x = 105 + (a - b) * u * .92, y = 176 + (a + b) * u * .46 - z)\nface <- function(p, cor, borda = NA) polygon(p$x, p$y, col = cor, border = borda, lwd = .5)\n\n# O chão\nface(iso(c(-.5, 12.5, 12.5, -.5), c(-.5, -.5, 12.5, 12.5), -3), \"#120a33\")\nface(iso(c(-.5, 12.5, 12.5, -.5), c(-.5, -.5, 12.5, 12.5), 0), \"#2a1a63\")\nfor (i in 0:12) { p <- iso(c(i, i) - .07, c(-.5, 12.5), 0); lines(p$x, p$y, col = \"#ff9e7a55\", lwd = .7); p <- iso(c(-.5, 12.5), c(i, i) - .07, 0); lines(p$x, p$y, col = \"#ff9e7a55\", lwd = .7) }\n\nteto <- colorRampPalette(c(\"#5cf2e3\", \"#8f7bff\", \"#ff6fae\", \"#ffd166\"), space = \"Lab\")(100)\nordem <- expand.grid(mes = 0:11, ano = 0:11); ordem$b <- 11 - ordem$ano   # os anos mais novos ficam ao fundo\nordem <- ordem[order(ordem$mes + ordem$b), ]\nfor (i in seq_len(nrow(ordem))) {\n  a <- ordem$mes[i]; b <- ordem$b[i]; n <- round(voos[a + 1, ordem$ano[i] + 1] / 10); h <- n * andar\n  w <- .84; tom <- teto[1 + round(99 * (n - 10) / 52)]\n  face(iso(c(a, a + w, a + w, a), c(b + w, b + w, b + w, b + w), c(0, 0, h, h)), \"#24185c\")\n  face(iso(c(a + w, a + w, a + w, a + w), c(b, b + w, b + w, b), c(0, 0, h, h)), \"#3b2585\")\n  # janelas\n  z <- rep(seq_len(n) - 1, each = 3) * andar + .55; q <- rep(0:2, n) * .26 + .07\n  luz <- sample(c(\"#ffd98a\", \"#ffb35c\", \"#fff3cf\", \"#4b36a0\", \"#3a2888\"), 3 * n, TRUE, c(4, 2, 1, 3, 2))\n  p <- iso(rbind(a + q, a + q + .18, a + q + .18, a + q, NA), b + w, rbind(z, z, z + 1.25, z + 1.25, NA)); polygon(p$x, p$y, col = luz, border = NA)\n  luz <- sample(c(\"#ffd98a\", \"#ffb35c\", \"#fff3cf\", \"#5a43b8\", \"#4a35a0\"), 3 * n, TRUE, c(3, 2, 1, 4, 3))\n  p <- iso(a + w, rbind(b + q, b + q + .18, b + q + .18, b + q, NA), rbind(z, z, z + 1.25, z + 1.25, NA)); polygon(p$x, p$y, col = luz, border = NA)\n  face(iso(c(a, a + w, a + w, a), c(b, b, b + w, b + w), h), tom)\n}",
+          "id": "c20",
+          "r": "folha(\"#1c1e1d\"); set.seed(3)\nu <- 8.3; vx <- (xs[c(TRUE, FALSE)] - 105) / u; vy <- (146 - ys[c(TRUE, FALSE)]) / u; l2 <- length(vx); a2 <- length(vy)\ncena <- rbind(posicionar(montar_mao(rbind(c(16, 20, 12), c(26, 26, 14), c(34, 30, 16), c(38, 32, 18)), c(8, 2, -4, -12)), rumo(207, 1, -25), c(12.2, 13.2, 1)),\n              posicionar(montar_mao(rbind(c(14, 24, 14), c(10, 24, 14), c(16, 28, 16), c(24, 32, 20)), c(8, 2, -4, -12)), rumo(9, 1, 32, TRUE), c(-12.6, -9.6, 0)))\nz <- fotografar(cena, vx, vy); k <- which(!is.na(z)); X <- rep(vx, a2)[k]; Y <- rep(vy, each = l2)[k]\nn <- normal(X, Y, z[k], cena)\n# A luz nasce no centro, entre as duas mãos\nl <- cbind(-X, -Y, 3.2 - z[k]); d <- sqrt(rowSums(l^2)); tom <- rep(0, l2 * a2)\ntom[k] <- pmin(1, 1.9 * pmax(0, rowSums(n * l) / d) * exp(-d / 11) + .80 * (1 - pmax(0, n[, 3]))^3 * exp(-d / 30))\ngx <- rep(xs[c(TRUE, FALSE)], a2); gy <- rep(ys[c(TRUE, FALSE)], each = l2); raio <- sqrt((gx - 105)^2 + (gy - 146)^2)\nfora <- is.na(z); tom[fora] <- pmax(0, .60 * exp(-(raio[fora] - 14) / 8))\ntom <- c(ampliar(matrix(tom, l2))); fora <- c(ampliar(matrix(fora + 0, l2))) > .5\nraio <- sqrt((rep(xs, A) - 105)^2 + (rep(ys, each = L) - 146)^2)\n# Retícula: os pontos crescem com a luz até se juntarem\na <- 38 * pi / 180; p <- 2.0; X <- rep(xs, A); Y <- rep(ys, each = L)\ntela <- .5 + .25 * (cos(2 * pi * (X * cos(a) + Y * sin(a)) / p) + cos(2 * pi * (-X * sin(a) + Y * cos(a)) / p))\nm <- pmin(1, pmax(0, (tom * 1.02 - (.04 + .92 * tela)) * 5 + .5))\n# O disco com o R\nr <- function(x, y) { x <- (x - 105) / 9.6 ; y <- (y - 146) / 9.6\n  haste <- x > -.52 & x < -.20 & abs(y) < .72; bojo <- (x > -.3 & x < .12 & y > -.72 & y < .16) | ((x - .12)^2 / .19 + (y + .28)^2 / .194 < 1 & x >= .12)\n  furo <- (x > -.2 & x < .12 & y > -.45 & y < -.11) | ((x - .12)^2 / .03 + (y + .28)^2 / .029 < 1 & x >= .12); perna <- y > .05 & y < .72 & x > -.10 + (y - .05) * .55 & x < .26 + (y - .05) * .55\n  haste | (bojo & !furo) | perna }\nm[raio < 14] <- 1; m[raio < 14 & r(X, Y)] <- 0\npo <- runif(L * A) > .9994 & fora; m[po] <- .8\ncor <- colorRampPalette(c(\"#1c1e1d\", \"#e6f3f3\"))(64)\nrasterImage(as.raster(matrix(cor[1 + round(63 * m)], A, L, byrow = TRUE)), 0, 297, 210, 0)",
           "mostrarCodigo": false,
           "tempoLimite": 60,
           "travado": true,
@@ -623,22 +453,21 @@
           "camada": 1
         },
         {
-          "tipo": "texto",
-          "id": "c36",
-          "html": "<p>Cada prédio<br>é um mês.</p>",
-          "estilo": {
-            "fonte": "Poppins",
-            "tamanho": 70,
-            "cor": "#ffd9a0",
-            "entrelinha": 1.08,
-            "peso": 600,
-            "alinhamento": "left",
-            "espacamento": -0.045
+          "tipo": "elemento",
+          "id": "c21",
+          "modelo": "rdarter-manchete",
+          "campos": {
+            "linha1": "VOCÊ MONTA.",
+            "linha2": "O R CALCULA."
+          },
+          "copia": {
+            "html": "<div><span>{{linha1}}</span><span>{{linha2}}</span></div>",
+            "css": "div {padding: 6px 0;} span {display: block; font: 700 37px/1.08 'Inter', sans-serif; letter-spacing: -0.055em; color: #e6f3f3; white-space: nowrap;}"
           },
           "moldura": {
-            "x": 14,
-            "y": 14,
-            "largura": 140,
+            "x": 13,
+            "y": 259.4,
+            "largura": 100,
             "altura": 12,
             "alturaAutomatica": true
           },
@@ -646,238 +475,25 @@
         },
         {
           "tipo": "texto",
-          "id": "c37",
-          "html": "<p>144 meses de voos, de 1949 a 1960.<br>Cada andar vale 10 mil passageiros.</p>",
+          "id": "c22",
+          "html": "<p>RDARTER</p>",
           "estilo": {
-            "fonte": "Poppins",
-            "tamanho": 16,
-            "cor": "#2a1250",
-            "entrelinha": 1.4,
-            "peso": 500,
-            "alinhamento": "left"
-          },
-          "moldura": {
-            "x": 14,
-            "y": 275,
-            "largura": 110,
-            "altura": 12,
-            "alturaAutomatica": true
-          },
-          "camada": 3
-        },
-        {
-          "tipo": "texto",
-          "id": "c38",
-          "html": "<p>Dados: AirPassengers</p>",
-          "estilo": {
-            "fonte": "Poppins",
-            "tamanho": 14,
-            "cor": "#2a1250",
-            "entrelinha": 1.4,
-            "peso": 500,
-            "alinhamento": "right"
-          },
-          "moldura": {
-            "x": 126,
-            "y": 281,
-            "largura": 70,
-            "altura": 12,
-            "alturaAutomatica": true
-          },
-          "camada": 4
-        }
-      ]
-    },
-    {
-      "id": "c44",
-      "modo": "livre",
-      "rodape": false,
-      "fundo": "#d7ff2f",
-      "blocos": [
-        {
-          "tipo": "codigo",
-          "id": "c40",
-          "r": "par(bg = \"#d7ff2f\", mar = rep(0, 4), xaxs = \"i\", yaxs = \"i\")\nplot.new(); plot.window(c(0, 210), c(297, 0))\n\n# Latitude, longitude e profundidade viram um ponto no globo visto de Fiji\nraio <- 178; cx <- 122; cy <- 312\nglobo <- function(lat, lon, fundo = 0) {\n  a <- lat * pi / 180; o <- (lon - 172) * pi / 180; r <- raio * (1 - fundo / 6371 * 5)\n  x <- cos(a) * sin(o); y <- sin(a); z <- cos(a) * cos(o); g <- 58 * pi / 180\n  list(x = cx + r * x, y = cy - r * (y * cos(g) + z * sin(g)), z = z * cos(g) - y * sin(g))\n}\nt <- seq(0, 2 * pi, length.out = 400)\npolygon(cx + raio * cos(t), cy + raio * sin(t), col = \"#0a0a0a\", border = NA)\nfor (lat in seq(-80, 80, 10)) { p <- globo(lat, seq(0, 360, 1)); p$x[p$z < 0] <- NA; lines(p$x, p$y, col = \"#d7ff2f\", lwd = if (lat == 0) 2.6 else 1.1) }\nfor (lon in seq(0, 350, 10)) { p <- globo(seq(-90, 90, 1), lon); p$x[p$z < 0] <- NA; lines(p$x, p$y, col = \"#d7ff2f\", lwd = if (lon == 180) 2.6 else 1.1) }\n\n# 1.000 terremotos: o traço entra na Terra até a profundidade de cada um\nq <- quakes[order(-quakes$depth), ]\na <- globo(q$lat, q$long); b <- globo(q$lat, q$long, q$depth)\ntons <- colorRampPalette(c(\"#ffffff\", \"#ff8ad8\", \"#ff2d8e\", \"#7a2bff\"))(100)\ncor <- tons[1 + round(99 * (q$depth - 40) / 640)]\nsegments(a$x, a$y, b$x, b$y, col = paste0(cor, \"77\"), lwd = 1)\nsymbols(b$x, b$y, circles = .42 * (q$mag - 3)^1.4, inches = FALSE, add = TRUE, bg = cor, fg = \"#0a0a0a\", lwd = .4)\n\n# A grade some antes da legenda\nrasterImage(as.raster(matrix(rgb(.04, .04, .04, c(seq(0, 1, length.out = 60), rep(1, 90))), ncol = 1)), 0, 297, 210, 246)",
-          "mostrarCodigo": false,
-          "tempoLimite": 60,
-          "travado": true,
-          "moldura": {
-            "x": 0,
-            "y": 0,
-            "largura": 210,
-            "altura": 297,
-            "alturaAutomatica": false
-          },
-          "camada": 1
-        },
-        {
-          "tipo": "texto",
-          "id": "c41",
-          "html": "<p>A TERRA<br>TREME.<br>O R DESENHA.</p>",
-          "estilo": {
-            "fonte": "Oswald",
-            "tamanho": 132,
-            "cor": "#0a0a0a",
-            "entrelinha": 0.98,
+            "fonte": "Inter",
+            "tamanho": 19,
+            "cor": "#e6f3f3",
+            "entrelinha": 1.2,
             "peso": 700,
-            "alinhamento": "left",
-            "espacamento": -0.03
-          },
-          "moldura": {
-            "x": 12,
-            "y": 10,
-            "largura": 190,
-            "altura": 12,
-            "alturaAutomatica": true
-          },
-          "camada": 2
-        },
-        {
-          "tipo": "texto",
-          "id": "c42",
-          "html": "<p>1.000 terremotos perto de Fiji, desde 1964. Cada traço desce até a profundidade do tremor, ampliada cinco vezes.</p>",
-          "estilo": {
-            "fonte": "Oswald",
-            "tamanho": 15.5,
-            "cor": "#d7ff2f",
-            "entrelinha": 1.4,
-            "peso": 400,
-            "alinhamento": "left"
-          },
-          "moldura": {
-            "x": 14,
-            "y": 268,
-            "largura": 92,
-            "altura": 12,
-            "alturaAutomatica": true
-          },
-          "camada": 3
-        },
-        {
-          "tipo": "texto",
-          "id": "c43",
-          "html": "<p>Dados: quakes</p>",
-          "estilo": {
-            "fonte": "Oswald",
-            "tamanho": 15.5,
-            "cor": "#d7ff2f",
-            "entrelinha": 1.4,
-            "peso": 400,
-            "alinhamento": "right"
-          },
-          "moldura": {
-            "x": 136,
-            "y": 280,
-            "largura": 60,
-            "altura": 12,
-            "alturaAutomatica": true
-          },
-          "camada": 4
-        }
-      ]
-    },
-    {
-      "id": "c50",
-      "modo": "livre",
-      "rodape": false,
-      "fundo": "#0a0a0c",
-      "blocos": [
-        {
-          "tipo": "codigo",
-          "id": "c45",
-          "r": "retrato <- function() {\n  par(bg = \"#0a0a0c\", mar = rep(0, 4), xaxs = \"i\", yaxs = \"i\", family = \"mono\", font = 2)\n  plot.new(); plot.window(c(0, 210), c(297, 0)); set.seed(21)\n  # O texto do cartaz é o código desta função, repetido até encher a folha\n  codigo <- gsub(\"\\\\s+\", \" \", paste(deparse(retrato), collapse = \" \"))\n  colunas <- 120; linhas <- 108; l <- 210 / colunas; a <- 297 / linhas\n  letras <- rep_len(strsplit(codigo, \"\")[[1]], colunas * linhas)\n  x <- rep((seq_len(colunas) - .5) * l, linhas); y <- rep((seq_len(linhas) - .5) * a, each = colunas)\n  # A falha: faixas de linhas escorregam para os lados\n  faixa <- rep(round(rnorm(60, 0, 6)) * (runif(60) < .42), times = sample(1:6, 60, TRUE))[seq_len(linhas)]\n  desvio <- rep(faixa * l, each = colunas)\n  letra_r <- function(x, y) {\n    curva <- function(rx, ry) x >= 112 & ((x - 112) / rx)^2 + ((y - 100) / ry)^2 < 1\n    bojo <- x >= 38 & x < 112 & y > 42 & y < 158 | curva(66, 58)\n    furo <- x > 80 & x < 112 & y > 78 & y < 122 | curva(26, 22)\n    perna <- y >= 150 & y < 236 & x > 82 + (y - 150) * .60 & x < 130 + (y - 150) * .60\n    x > 38 & x < 80 & y > 42 & y < 236 | bojo & !furo | perna\n  }\n  dentro <- letra_r(x - desvio, y); eco <- letra_r(x - desvio * 1.7 - 5, y) & !dentro\n  quente <- colorRampPalette(c(\"#ffd23f\", \"#ff8a1a\", \"#ff3b3f\", \"#f0287e\", \"#9b3bff\"), space = \"Lab\")(linhas)\n  fundo <- ifelse(dentro, rep(quente, each = colunas), ifelse(eco, \"#0f6f73\", NA))\n  rect(x - l / 2, y - a / 2, x + l / 2, y + a / 2, col = fundo, border = fundo, lwd = .3)\n  text(x, y + a * .3, letras, adj = c(.5, 0), col = ifelse(dentro, \"#0a0a0c\", ifelse(eco, \"#aefcf4\", \"#4b4b55\")), cex = .66)\n}\nretrato()",
-          "mostrarCodigo": false,
-          "tempoLimite": 60,
-          "travado": true,
-          "moldura": {
-            "x": 0,
-            "y": 0,
-            "largura": 210,
-            "altura": 297,
-            "alturaAutomatica": false
-          },
-          "camada": 1
-        },
-        {
-          "tipo": "forma",
-          "id": "c46",
-          "forma": "retangulo",
-          "cantos": 0,
-          "estilo": {
-            "fundo": "#0a0a0c"
-          },
-          "moldura": {
-            "x": 0,
-            "y": 252,
-            "largura": 210,
-            "altura": 45,
-            "alturaAutomatica": false
-          },
-          "camada": 2
-        },
-        {
-          "tipo": "texto",
-          "id": "c47",
-          "html": "<p>Este cartaz é o próprio código.</p>",
-          "estilo": {
-            "fonte": "JetBrains Mono",
-            "tamanho": 31,
-            "cor": "#ffd23f",
-            "entrelinha": 1.4,
-            "peso": 700,
-            "alinhamento": "left",
+            "alinhamento": "right",
             "espacamento": -0.05
           },
           "moldura": {
-            "x": 14,
-            "y": 256,
-            "largura": 182,
+            "x": 138,
+            "y": 276.4,
+            "largura": 59,
             "altura": 12,
             "alturaAutomatica": true
           },
           "camada": 3
-        },
-        {
-          "tipo": "texto",
-          "id": "c48",
-          "html": "<p>O texto ao fundo é a função em R que desenhou esta página. Tudo neste PDF foi montado e gerado no RDarter.</p>",
-          "estilo": {
-            "fonte": "JetBrains Mono",
-            "tamanho": 12.5,
-            "cor": "#d9d9de",
-            "entrelinha": 1.5,
-            "peso": 400,
-            "alinhamento": "left"
-          },
-          "moldura": {
-            "x": 14,
-            "y": 273,
-            "largura": 104,
-            "altura": 12,
-            "alturaAutomatica": true
-          },
-          "camada": 4
-        },
-        {
-          "tipo": "texto",
-          "id": "c49",
-          "html": "<p>github.com/<br>DaniloLopes7/Rdarter</p>",
-          "estilo": {
-            "fonte": "JetBrains Mono",
-            "tamanho": 12.5,
-            "cor": "#aefcf4",
-            "entrelinha": 1.5,
-            "peso": 500,
-            "alinhamento": "right"
-          },
-          "moldura": {
-            "x": 126,
-            "y": 273,
-            "largura": 70,
-            "altura": 12,
-            "alturaAutomatica": true
-          },
-          "camada": 5
         }
       ]
     }
