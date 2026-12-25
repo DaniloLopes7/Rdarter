@@ -32,7 +32,7 @@ O RDarter é um app de computador para quem analisa dados com R e precisa entreg
 
 Use a página **em fluxo** para relatórios e artigos: os blocos ficam um abaixo do outro, e o texto continua na folha seguinte. Use a página **livre** para capas, painéis e cartazes: você posiciona cada peça em milímetros, com guias, camadas e grupos. O mesmo documento pode ter os dois tipos.
 
-<img src="docs/imagens/livre.webp" alt="Página livre com o título de um cartaz selecionado e o painel de posição e tamanho ao lado" width="100%">
+<img src="docs/imagens/livre.webp" alt="Página livre com um cartaz sobre o ciclo do Sol: um círculo laranja cercado por raios pretos, feitos em R; cada raio mostra as manchas solares de um trimestre. O título está selecionado, e o painel mostra a posição e o tamanho dele." width="100%">
 
 <br>
 
@@ -40,7 +40,7 @@ Use a página **em fluxo** para relatórios e artigos: os blocos ficam um abaixo
 
 Pare de digitar, e o RDarter testa o código a partir do bloco alterado. Se algo falhar, ele marca a linha e mostra a mensagem do R ali mesmo. Um bloco que demora demais é interrompido sem travar o app.
 
-<img src="docs/imagens/codigo.webp" alt="Bloco de código R com a linha 2 marcada e a mensagem: objeto 'venda' não encontrado" width="100%">
+<img src="docs/imagens/codigo.webp" alt="Relatório sobre o ozônio em Nova York. No bloco de código R, a linha 2 está marcada em vermelho, com a mensagem: objeto 'meses' não encontrado." width="100%">
 
 <br>
 
@@ -66,7 +66,7 @@ Medimos com um livro de verdade: 1.529 blocos, mais de 900 deles com resultado d
 
 A Prévia mostra as páginas com os resultados e permite mudar papel, margens e rodapé. Na hora do PDF, o RDarter roda todo o código de novo em uma sessão limpa. Se um conteúdo não couber, ele avisa antes.
 
-<img src="docs/imagens/previa.webp" alt="Prévia de um cartaz de três páginas, com opções de papel, margens e rodapé" width="100%">
+<img src="docs/imagens/previa.webp" alt="Prévia de um relatório de três páginas sobre o Titanic, com opções de papel, margens e rodapé" width="100%">
 
 <br>
 
@@ -74,15 +74,15 @@ A Prévia mostra as páginas com os resultados e permite mudar papel, margens e 
 
 Escolha o tema claro, o escuro ou o mesmo do seu sistema. Só a interface muda: a folha continua com as cores que vão sair no PDF.
 
-<img src="docs/imagens/escuro.webp" alt="Editor no tema escuro com a capa amarela de uma revista de dados. O título está selecionado, e o painel mostra o campo dele com o botão que escolhe a fonte." width="100%">
+<img src="docs/imagens/escuro.webp" alt="Editor no tema escuro com uma página clara: o vulcão Maunga Whau desenhado em R, em fatias que vão do branco ao roxo. O título está selecionado, e o painel mostra o campo dele com o botão que escolhe a fonte." width="100%">
 
 <br>
 
 ## 18 modelos para começar
 
-Relatório executivo, artigo científico, painel de indicadores, proposta comercial, revista, pôster e outros. Todos são editáveis, e os gráficos são feitos em R. As páginas abaixo saíram do próprio RDarter.
+Relatório executivo, artigo científico, painel de indicadores, proposta comercial, revista, pôster e outros. Todos são editáveis, e os gráficos são feitos em R. As páginas abaixo não são modelos: são exemplos do que dá para criar, feitos no RDarter com dados que já vêm no R.
 
-<img src="docs/imagens/galeria.webp" alt="Doze páginas geradas com os modelos do RDarter, entre relatórios, artigos, revistas e cartazes" width="100%">
+<img src="docs/imagens/galeria.webp" alt="Doze páginas criadas no RDarter, entre relatórios e cartazes, com gráficos sobre o Titanic, a bolsa, o relevo de um vulcão, a velocidade da luz e outros temas" width="100%">
 
 <br>
 
