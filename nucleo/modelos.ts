@@ -1,21 +1,5 @@
-import { constelacoes } from './modelos/constelacoes';
-import { geometria } from './modelos/geometria';
-import { onda } from './modelos/onda';
-import { neon } from './modelos/neon';
-import { recorte } from './modelos/recorte';
-import { mare } from './modelos/mare';
-import { texto, codigo, meia, em, documento, modelo } from './modelos/comum';
-import { relatorio } from './modelos/relatorio';
-import { painel } from './modelos/painel';
-import { exercicios } from './modelos/exercicios';
-import { executivo } from './modelos/executivo';
-import { artigo } from './modelos/artigo';
-import { indicadores } from './modelos/indicadores';
-import { proposta } from './modelos/proposta';
-import { poster } from './modelos/poster';
-import { revista } from './modelos/revista';
-import { cartaz } from './modelos/cartaz';
-import { caderno } from './modelos/caderno';
+import { texto, codigo, meia, em, documento } from './modelos/comum';
+import { MODELOS_NOVOS, type ModeloNovo } from './modelos/novos';
 import type { Bloco, BlocoTabela, Estilo } from './tipos';
 import { novoBloco } from './blocos';
 import { elementoParaBloco } from './elemento';
@@ -124,29 +108,15 @@ export const EXEMPLO_PAINEL = documento(
     codigo('(35 - 20) / 20 * 100'),
   ],
 );
+export type Modelo = Pick<ModeloNovo, 'chave' | 'nome' | 'descricao' | 'grupo' | 'criar'>;
 /** Folha vazia: sem texto e sem rodapé. */
-const branco = modelo('branco', 'Em branco', 'Uma folha vazia', 'Básicos', () => {
-  const p = documento('Documento sem título', 'v', []);
-  p.pagina.rodape = { numero: false, titulo: false, data: false };
-  return p;
-});
-export const MODELOS = [
-  branco,
-  relatorio,
-  painel,
-  exercicios,
-  executivo,
-  artigo,
-  indicadores,
-  proposta,
-  mare,
-  poster,
-  revista,
-  cartaz,
-  caderno,
-  recorte,
-  neon,
-  onda,
-  geometria,
-  constelacoes,
-];
+const branco: Modelo = {
+  chave: 'branco', nome: 'Em branco', descricao: 'Uma folha vazia', grupo: 'Básicos',
+  criar() {
+    const p = documento('Documento sem título', 'v', []);
+    p.pagina.rodape = { numero: false, titulo: false, data: false };
+    return p;
+  },
+};
+export const GRUPOS_DE_MODELOS = ['Básicos', 'Profissionais', 'Artísticos'] as const;
+export const MODELOS: readonly Modelo[] = [branco, ...MODELOS_NOVOS];

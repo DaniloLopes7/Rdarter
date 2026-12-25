@@ -3,7 +3,7 @@ import type { Bloco, Projeto, Secao } from './tipos';
 import { fonteTemPeso, FONTES_DO_APP } from './fontes';
 import { lerCor, TEMAS } from './cor';
 import { todosOsBlocos, usoDoElemento } from './blocos';
-import { avisosDeCorte } from './livre';
+import { avisosDeCorte, cartaoDe } from './livre';
 import { ELEMENTOS_DO_APP } from './prontos';
 
 /** Um trecho de texto do PDF pronto. Medidas em milímetros a partir do canto da folha. */
@@ -79,6 +79,8 @@ const cssDoBloco = (b: Bloco) => (b.tipo === 'item' ? '' : usoDoElemento(b)?.cop
 function semFonte(b: Bloco) {
   if (b.estilo?.fonte) return false;
   if (b.tipo === 'texto' || b.tipo === 'tabela') return true;
+  // Um ícone ou um recorte não tem letra nenhuma.
+  if (b.tipo === 'elemento' && !semMarcacao(b.copia?.html ?? 'x').trim()) return false;
   return b.tipo === 'elemento' && !letrasDoCss(cssDoBloco(b)).length;
 }
 
@@ -102,6 +104,19 @@ function ehBranco(fundo: string | undefined) {
   return !!c && ((c.s < 0.02 && c.v > 0.985) || c.a < 0.02);
 }
 
+/** Só os textos corridos se comparam: um título grande sai meio milímetro para a esquerda para parecer alinhado. */
+const miudo = (b: Bloco) => ((b.tipo === 'texto' && !!semMarcacao(b.html).trim()) || b.tipo === 'tabela') && (b.estilo?.tamanho ?? 16) <= 20 && (b.estilo?.alinhamento ?? 'left') === 'left';
+/** A partir deste corpo, um título que atravessa um círculo é desenho, e não descuido. */
+const TITULO_ENORME = 48;
+/** O texto foi posto em cima de uma imagem, de uma arte na folha inteira ou, se for enorme, de um círculo. */
+const sobreArte = (s: Secao, b: Bloco, folha: FolhaMedida, corpo: number) => !!b.moldura && s.blocos.slice(0, s.blocos.indexOf(b)).some((f) => {
+  const m = f.moldura, t = b.moldura!;
+  if (!m) return false;
+  if (f.tipo === 'forma') return f.forma === 'oval' && corpo >= TITULO_ENORME && m.x < t.x + t.largura && t.x < m.x + m.largura && m.y <= t.y && t.y < m.y + m.altura;
+  if (f.tipo === 'codigo') return m.largura >= folha.largura - 2 && m.altura >= folha.altura - 2;
+  return f.tipo === 'imagem' && m.x <= t.x + 2 && m.y <= t.y + 2 && m.x + m.largura > t.x + 2 && m.y + m.altura > t.y + 2;
+});
+
 // ----- O documento, sem precisar da página pronta -----
 function revisarProjeto(p: Projeto): Revisao {
   const corrigir: string[] = [], melhorar: string[] = [], blocos = todosOsBlocos(p);
@@ -120,12 +135,14 @@ function revisarProjeto(p: Projeto): Revisao {
   if (nus.length < blocos.length && p.secoes.some((s) => s.modo === 'fluxo' || s.rodape !== false) && Object.values(p.pagina.rodape).some(Boolean))
     melhorar.push('O rodapé automático sai sempre em Times New Roman. Desligue e use o cabecalho, que aceita fonte e cor, ou um elemento seu no pé da página.');
   const prontos = new Set(ELEMENTOS_DO_APP.map((e) => e.nome));
-  if (blocos.length > 3 && !blocos.some((b) => b.tipo === 'item' || (usoDoElemento(b) && !prontos.has(usoDoElemento(b)!.modelo))))
+  // Uma folha com muitas peças na posição exata já foi desenhada para este documento.
+  if (blocos.length > 3 && !p.secoes.some((s) => s.modo === 'livre' && s.blocos.length > 7) && !blocos.some((b) => b.tipo === 'item' || (usoDoElemento(b) && !prontos.has(usoDoElemento(b)!.modelo))))
     melhorar.push('Nenhum elemento foi feito para este documento. Crie os seus com salvar_elemento: abertura, número de destaque e conclusão são bons começos.');
   for (const s of p.secoes) {
     if (s.modo !== 'livre') continue;
-    const lados = [...new Set(s.blocos.filter((b) => b.tipo !== 'forma').map((b) => b.moldura!.x))].sort((a, b) => a - b);
-    const tortos = lados.slice(1).flatMap((x, i) => (x - lados[i]! > 0.2 && x - lados[i]! < 2.5 ? [`${numero(lados[i]!)} e ${numero(x)} mm`] : []));
+    const grupos = new Map<string, number[]>();
+    for (const b of s.blocos.filter(miudo)) { const k = cartaoDe(s, b); grupos.set(k, [...(grupos.get(k) ?? []), b.moldura!.x]); }
+    const tortos = [...grupos.values()].flatMap((g) => { const lados = [...new Set(g)].sort((a, b) => a - b); return lados.slice(1).flatMap((x, i) => (x - lados[i]! > 0.2 && x - lados[i]! < 2.5 ? [`${numero(lados[i]!)} e ${numero(x)} mm`] : [])); });
     if (tortos.length) melhorar.push(`Seção ${s.id}: há blocos quase alinhados, com a borda esquerda em ${lista(tortos)}. Use o mesmo x.`);
   }
   return { corrigir, melhorar };
@@ -165,7 +182,8 @@ export function revisar(p: Projeto, paginas: readonly FolhaMedida[], medidas: Re
     const retos = visiveis.filter((t) => !t.girado), sobre: string[] = [];
     for (const [i, a] of retos.entries()) for (const b of retos.slice(i + 1)) if (a.texto !== b.texto && cruzam(a, b)) sobre.push(`${citar(a)} e ${citar(b)}`);
     if (sobre.length) corrigir.push(`${onde}um texto em cima do outro: ${lista(sobre, 3)}.`);
-    const tocados = visiveis.filter((t) => t.encostado);
+    const deProposito = (t: TextoNaPagina) => p.secoes.some((s) => s.blocos.some((b) => textoDoBloco(b).includes(t.texto.trim().replace(/\s+/g, ' ')) && sobreArte(s, b, f, t.corpo)));
+    const tocados = visiveis.filter((t) => t.encostado && !deProposito(t));
     if (tocados.length) melhorar.push(`${onde}um desenho encosta na letra em ${lista(tocados.map(citar))}. Afaste o texto ou o desenho, se não for de propósito.`);
     const vazio = (f.vazio.ate - f.vazio.de) / f.altura;
     if (vazio > MAIOR_VAZIO && (f.numero > 1 || paginas.length === 1)) melhorar.push(`${onde}${Math.round(vazio * 100)}% da altura está vazia, de ${Math.round(f.vazio.de)} a ${Math.round(f.vazio.ate)} mm. Junte com outra página, aumente o que importa ou redistribua.`);

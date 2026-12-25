@@ -26,11 +26,11 @@ Se aparecer a pergunta de confiança, escolha **Abrir sem rodar** para revisar o
 
 Em **Projetos**, escolha um grupo e depois um cartão. Pelo teclado, use **Tab** para chegar ao botão e **Enter** ou **Espaço** para escolher.
 
-- **Básicos** inclui Em branco, Relatório, Painel e Exercícios.
-- **Profissionais** inclui Relatório executivo, Artigo científico, Painel de indicadores em paisagem e Proposta comercial.
-- **Artísticos** inclui Pôster de arte generativa, Revista de dados, Cartaz de evento, Caderno de campo, Maré da meia-noite, Recorte pop, Neon noturno, Onda, Geometria e Constelações.
+- **Básicos** tem Em branco e 12 modelos, como Relatório mensal, Análise de vendas, Artigo com dados e Orçamento.
+- **Profissionais** tem 17, como Balanço anual, Proposta comercial, Resultados do semestre, Pesquisa de mercado e Relatório técnico.
+- **Artísticos** tem 11, como Panorama de dados, Vagas vazias, Séries no tempo, Lançamento de produto e Estudo de campo.
 
-A miniatura mostra a primeira página com gráfico, mesmo quando há uma capa antes dela. Você pode ver os modelos sem o R instalado. Cada escolha cria uma cópia independente. Ao trocar os dados de exemplo no código, revise também os textos, tabelas e indicadores preenchidos à mão.
+O cartão mostra a primeira página e diz quantas o modelo tem. Você pode ver os modelos sem o R instalado. Cada escolha cria uma cópia independente, com as fotos dentro da pasta do projeto. Ao trocar os dados de exemplo no código, revise também os textos, tabelas e indicadores preenchidos à mão.
 
 ## Recentes e tema
 

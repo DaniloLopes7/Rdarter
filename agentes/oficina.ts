@@ -14,6 +14,7 @@ import { aplicarEdicoes, type Edicao } from '../nucleo/edicoes';
 import { camposDoHtml, elementoParaBloco, nomeDoElemento, problemaDoCss } from '../nucleo/elemento';
 import { lerFuncao } from '../nucleo/funcao-r';
 import type { Elemento, Projeto, ResultadoDeBloco } from '../nucleo/tipos';
+import { sobrasDoModelo } from '../nucleo/montar';
 import { montarQuadro, type PecaPedida } from '../nucleo/montar-quadro';
 import { problemasDeFonte, revisar, type Revisao } from '../nucleo/revisao';
 
@@ -65,7 +66,7 @@ export function criarOficina(d: DependenciasDaOficina) {
   async function entrar(): Promise<Disco> {
     const recusar = async () => { throw new Falha('Isso só a pessoa faz, no RDarter.'); };
     const disco = await criarDisco({
-      dados: d.dados, documentos: homedir(), somenteLer: true, lixeira: recusar, escolher: recusar, abrirPasta: recusar, separar: recusar,
+      dados: d.dados, documentos: homedir(), somenteLer: true, imagensDoApp: join(d.raiz, 'modelos'), lixeira: recusar, escolher: recusar, abrirPasta: recusar, separar: recusar,
       limpar: trechos => d.chromium<string[], string[]>({ tipo: 'limpar', trechos }, v => v),
     }).catch(e => { throw erroDe(e, 'ENOENT') ? new Falha('Abra o RDarter uma vez neste computador antes de usar os agentes de IA.') : e; });
     if (!disco.obter().agentes) throw new Falha(DESLIGADO);
@@ -113,7 +114,11 @@ export function criarOficina(d: DependenciasDaOficina) {
     filaDoR = vez.catch(() => {});
     return vez;
   }
-  async function lerPaginas({ total, paginas }: PaginasDesenhadas) {
+  async function lerPaginas({ total, paginas, juntas }: PaginasDesenhadas) {
+    if (juntas) {
+      const n = paginas.map(p => p.numero);
+      return { total, imagens: n.length ? [{ titulo: `${n.length > 1 ? `Páginas ${n.slice(0, -1).join(', ')} e ${n.at(-1)}` : `Página ${n[0]}`} de ${total}`, png: await readFile(paginas[0]!.arquivo) }] : [] };
+    }
     return { total, imagens: await Promise.all(paginas.map(async p => ({ titulo: `Página ${p.numero} de ${total}`, png: await readFile(p.arquivo) }))) };
   }
   type Vistas = typeof vistas extends Map<string, infer V> ? V : never;
@@ -137,18 +142,18 @@ export function criarOficina(d: DependenciasDaOficina) {
     async lerProjeto(pasta: string) { return abrir(await entrar(), pasta); },
     async criarProjeto(titulo: string, edicoes: readonly Edicao[] = []) {
       const disco = await entrar(), vazio: Projeto = { formato: 'rdarter/projeto', versao: 2, titulo, pagina: PAGINA_PADRAO, secoes: [{ id: 's1', modo: 'fluxo', blocos: [] }] };
-      const elementos = edicoes.length ? await disco.listarElementos() : [], { projeto, novos, avisos } = prevista(() => aplicarEdicoes(vazio, edicoes, elementos));
+      const elementos = edicoes.length ? await disco.listarElementos() : [], { projeto, novos, avisos, doExemplo } = prevista(() => aplicarEdicoes(vazio, edicoes, elementos));
       const { pasta, marca } = valor(await disco.projeto.criar(projeto));
-      return { pasta, marca, novos, avisos };
+      return { pasta, marca, novos, avisos, doExemplo };
     },
     async editarProjeto(pasta: string, edicoes: readonly Edicao[], marca?: string) {
       const disco = await entrar(), elementos = await disco.listarElementos();
       return comTrava(await conferirPasta(disco, pasta), async () => {
         const aberto = await abrir(disco, pasta);
         if (marca !== undefined && marca !== aberto.marca) throw new Falha('O projeto mudou depois que você o leu. Leia de novo antes de editar.', 'conflito');
-        const { projeto, novos, avisos } = prevista(() => aplicarEdicoes(aberto.projeto, edicoes, elementos, usados.get(aberto.pasta)));
+        const { projeto, novos, avisos, doExemplo } = prevista(() => aplicarEdicoes(aberto.projeto, edicoes, elementos, usados.get(aberto.pasta)));
         for (const id of novos) usados.get(aberto.pasta)!.add(id);
-        return { marca: valor(await disco.projeto.salvar(aberto.pasta, projeto, aberto.marca)).marca, novos, avisos };
+        return { marca: valor(await disco.projeto.salvar(aberto.pasta, projeto, aberto.marca)).marca, novos, avisos, doExemplo };
       });
     },
     async testar(pasta: string, { desde, graficos = false }: { desde?: string; graficos?: boolean } = {}, sinal?: AbortSignal, aoAvancar?: (feitos: number, total: number) => void) {
@@ -168,7 +173,8 @@ export function criarOficina(d: DependenciasDaOficina) {
     async verPaginas(pasta: string, { paginas, dpi = 80 }: { paginas?: number[]; dpi?: number } = {}, sinal?: AbortSignal) {
       const disco = await entrar(), aberto = await abrir(disco, pasta);
       const semTeste = todosOsBlocos(aberto.projeto).filter(b => rodaR(b) && !(b.tipo === 'codigo' && b.executar === false) && !aberto.resultados[b.id]).map(b => b.id);
-      return d.chromium<PaginasDesenhadas, { semTeste: string[]; naoVistas: number[]; revisao: Revisao } & Awaited<ReturnType<typeof lerPaginas>>>({ tipo: 'ver', pasta: aberto.pasta, ...(paginas && { paginas }), maximo: 4, dpi }, async r => {
+      const antigas = Object.fromEntries([...vistas.get(aberto.pasta)?.vistas ?? []].map(([n, v]) => [n, v.digital]));
+      return d.chromium<PaginasDesenhadas, { semTeste: string[]; naoVistas: number[]; /** Já vistas, e iguais desde então. */ iguais: number[]; textoDoModelo: string[]; revisao: Revisao } & Awaited<ReturnType<typeof lerPaginas>>>({ tipo: 'ver', pasta: aberto.pasta, ...(paginas ? { paginas } : { juntas: { vistas: antigas } }), maximo: 12, dpi }, async r => {
         const revisao = revisar(aberto.projeto, r.folhas ?? [], r.medidas ?? {}), daPagina = (n: number) => revisao.corrigir.filter(c => c.startsWith(`Página ${n}: `)).length;
         const agora: Vistas = {
           marca: aberto.marca, atuais: Array.from({ length: r.total }, (_, i) => r.digitais?.[i] ?? aberto.marca), vistas: vistas.get(aberto.pasta)?.vistas ?? new Map(),
@@ -176,7 +182,8 @@ export function criarOficina(d: DependenciasDaOficina) {
         };
         for (const p of r.paginas) agora.vistas.set(p.numero, { digital: agora.atuais[p.numero - 1]!, problemas: daPagina(p.numero) });
         vistas.set(aberto.pasta, agora);
-        return { semTeste, revisao, naoVistas: faltaVer(agora), ...await lerPaginas(r) };
+        const naoVistas = faltaVer(agora), mostradas = new Set([...naoVistas, ...r.paginas.map(p => p.numero)]);
+        return { semTeste, revisao, naoVistas, iguais: r.juntas ? agora.atuais.flatMap((_, i) => (mostradas.has(i + 1) ? [] : [i + 1])) : [], textoDoModelo: sobrasDoModelo(aberto.projeto), ...await lerPaginas(r) };
       }, sinal);
     },
     async exportar(pasta: string, formato: TipoDeArquivo, { nome, substituir }: { nome?: string; substituir?: boolean } = {}, sinal?: AbortSignal) {

@@ -42,28 +42,28 @@ async function fazer({ dados, documentos, trabalho: t }: PedidoDeTrabalho, lugar
     if (r.situacao !== 'aberto') throw new Falha('Este projeto está sem permissão para rodar código. Peça para a pessoa abrir e confirmar no RDarter.', 'nao-confiavel');
     return r.aberto;
   }
-  async function desenharPaginas(arquivo: Buffer, dpi: number, aparar: boolean, quais: (total: number) => number[], medir?: { aoMedir(folha: FolhaMedida): void; aoMarcar?(digitais: string[]): void }): Promise<PaginasDesenhadas> {
-    let total = 0, numeros: number[] = [];
-    const imagens = await desenhar(arquivo, { dpi, aparar, so: n => { total = n; return numeros = quais(n); }, ...medir }, new AbortController().signal), paginas: PaginasDesenhadas['paginas'] = [];
-    for (const [i, { png }] of imagens.entries()) {
-      const nome = join(lugar, `pagina-${numeros[i]}.png`);
-      await gravar(nome, png);
-      paginas.push({ numero: numeros[i]!, arquivo: nome });
-    }
-    return { total, paginas };
-  }
+  type Quais = (total: number, digitais: readonly string[]) => number[];
   /** Desenha e mede: as medidas dos blocos saem da página antes de virar PDF, e as das folhas, do PDF. */
-  async function verEMedir(pasta: string, projeto: Projeto, resultados: Record<string, ResultadoDeBloco>, dpi: number, aparar: boolean, quais: (total: number) => number[]): Promise<PaginasDesenhadas> {
+  async function verEMedir(pasta: string, projeto: Projeto, resultados: Record<string, ResultadoDeBloco>, dpi: number, quais: Quais, { aparar = false, juntar = false } = {}): Promise<PaginasDesenhadas> {
     const folhas: FolhaMedida[] = [];
-    let digitais: string[] | undefined;
+    let digitais: string[] | undefined, total = 0, numeros: number[] = [], unica: Buffer | undefined;
     util = dimensoes(projeto.pagina).largura - 2 * projeto.pagina.margemLateral;
-    const desenhadas = await desenharPaginas(valor(await pdf.previa(1, pasta, projeto, resultados)) as Buffer, dpi, aparar, quais, { aoMedir: f => folhas.push(f), ...(!aparar && { aoMarcar: d => { digitais = d; } }) });
-    return { ...desenhadas, folhas, medidas, ...(digitais && { digitais }) };
+    const imagens = await desenhar(valor(await pdf.previa(1, pasta, projeto, resultados)) as Buffer, {
+      dpi, aparar, so: n => { total = n; return numeros = quais(n, digitais ?? []); }, aoMedir: f => folhas.push(f),
+      ...(!aparar && { aoMarcar: d => { digitais = d; } }), ...(juntar && { aoJuntar: png => { unica = png; } }),
+    }, new AbortController().signal);
+    const nome = (n: number | string) => join(lugar, `pagina-${n}.png`);
+    if (unica) await gravar(nome('todas'), unica);
+    else for (const [i, { png }] of imagens.entries()) await gravar(nome(numeros[i]!), png);
+    return { total, paginas: numeros.map(n => ({ numero: n, arquivo: nome(unica ? 'todas' : n) })), folhas, medidas, ...(digitais && { digitais }), ...(juntar && { juntas: true }) };
   }
-  if (t.tipo === 'ver-solto') return verEMedir(solta!, t.projeto, t.resultados, t.dpi, true, () => [1]);
+  if (t.tipo === 'ver-solto') return verEMedir(solta!, t.projeto, t.resultados, t.dpi, () => [1], { aparar: true });
   const { pasta, projeto, resultados } = await abrir(t.pasta);
-  if (t.tipo === 'ver') return verEMedir(pasta, projeto, resultados, t.dpi, false,
-    total => (t.paginas ?? Array.from({ length: t.maximo }, (_, i) => i + 1)).filter(n => n >= 1 && n <= total));
+  if (t.tipo === 'ver') {
+    const { juntas, paginas, maximo } = t;
+    if (juntas) return verEMedir(pasta, projeto, resultados, t.dpi, (total, digitais) => Array.from({ length: total }, (_, i) => i + 1).filter(n => !digitais[n - 1] || digitais[n - 1] !== juntas.vistas[n]).slice(0, maximo), { juntar: true });
+    return verEMedir(pasta, projeto, resultados, t.dpi, total => (paginas ?? Array.from({ length: maximo }, (_, i) => i + 1)).filter(n => n >= 1 && n <= total));
+  }
 
   // O arquivo só vai para o lugar que o próprio app sugere: um agente não escolhe outra pasta.
   const lugarSugerido = valor(await pdf.destino(pasta, projeto));

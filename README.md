@@ -94,9 +94,9 @@ Escolha o tema claro, o escuro ou o mesmo do seu sistema. Só a interface muda: 
 
 <br>
 
-## 18 modelos para começar
+## 40 modelos para começar
 
-Relatório executivo, artigo científico, painel de indicadores, proposta comercial, revista, pôster e outros. Todos são editáveis, e os gráficos são feitos em R. As páginas abaixo não são modelos: são exemplos do que dá para criar no RDarter, com bases que já vêm no R ou com dados fictícios.
+Balanço anual, proposta comercial, painel de indicadores, pesquisa de mercado, relatório técnico e outros, em pé e deitados. Todos são editáveis, e os gráficos são feitos em R. Na imagem, seis páginas são dos modelos Proposta comercial, Resultados do semestre e Panorama de dados. As outras cinco são exemplos criados no RDarter, com bases que já vêm no R ou com dados fictícios.
 
 <img src="docs/imagens/galeria.webp" alt="Onze páginas criadas no RDarter: previsão de demanda, estudo clínico, relatório de risco, proposta comercial, painel de atendimento, resultados do semestre e outras" width="100%">
 
@@ -111,7 +111,7 @@ Relatório executivo, artigo científico, painel de indicadores, proposta comerc
 | **Não prende o seu trabalho** | Salva em PDF, Word, página da web, imagens ou `.qmd`, para você continuar no RStudio ou no Quarto. |
 | **Elementos seus** | Monte peças arrastando tabelas, indicadores, gráficos e textos. Se preferir, escreva HTML e CSS ou uma função em R. |
 | **Código com a sua cara** | Desenhe a caixa em que o código e o resultado aparecem no documento. |
-| **Agentes de IA** | Claude Code, Codex, Cursor e outros montam documentos com você, se você ligar a opção. Eles criam os elementos de cada documento e revisam as páginas antes de exportar. Veja [como funciona](docs/agentes-de-ia.md). |
+| **Agentes de IA** | Claude Code, Codex, Cursor e outros montam documentos com você, se você ligar a opção. Eles preenchem os modelos ou descrevem a página, e o RDarter cuida do visual. Funciona até com IAs pequenas e gasta poucos tokens. Veja [como funciona](docs/agentes-de-ia.md). |
 | **Letras** | 29 fontes, e você pode importar a sua. Cada campo de um elemento pode ter a própria fonte. |
 | **Recentes à mão** | Os quatro últimos documentos ficam na barra lateral, e uma busca encontra os outros. |
 | **Vários papéis** | A4, A5, A3, Carta e Ofício, em retrato ou paisagem. |

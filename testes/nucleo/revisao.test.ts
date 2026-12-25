@@ -52,6 +52,30 @@ describe('o documento', () => {
     // Escolher Times de propósito é uma escolha.
     expect(revisar(doc([texto('b1', 'a', { fonte: 'Times New Roman' })]), [], {})).toEqual(limpo);
   });
+  it('o que é desenho de propósito não vira conselho', () => {
+    const icone: Bloco = { tipo: 'elemento', id: 'i', modelo: 'rdarter-icone', campos: {}, copia: { html: '<svg viewBox="0 0 24 24"><path d="M0 0"></path></svg>', css: 'svg { width: 100% }' }, moldura: m(150, 20, 20, 20) };
+    const foto: Bloco = { tipo: 'imagem', id: 'g', arquivo: 'imagens/a.png', descricao: 'A', moldura: m(0, 0, 210, 100) };
+    const titulo = texto('t', 'Grande', { fonte: 'Inter', tamanho: 90 }, m(17.4, 40)), corpo = Array.from({ length: 8 }, (_, i) => texto('c' + i, 'Linha ' + i, { fonte: 'Inter' }, m(18, 110 + i * 10)));
+    expect(revisar(doc([foto, titulo, icone, ...corpo]), [folha(1, [escrito('Grande', { encostado: true })])], {})).toEqual(limpo);
+  });
+  it('um título feito como peça, em duas linhas sobre a foto, também foi posto ali de propósito', () => {
+    const foto: Bloco = { tipo: 'imagem', id: 'g', arquivo: 'imagens/a.png', descricao: 'A', moldura: m(0, 0, 210, 200) };
+    const peca: Bloco = { tipo: 'elemento', id: 'p', modelo: 'rdarter-manchete', campos: { titulo: 'Quem mora\nperto da água' }, copia: { html: '<p>{{titulo}}</p>', css: "p { font: 500 180px/1 'Inter' }" }, moldura: m(8, 20) };
+    const r = revisar(doc([foto, peca]), [folha(1, [escrito('Quem mora', { encostado: true }), escrito('perto da água', { encostado: true, y: 60 })])], {});
+    expect(r.melhorar.filter((t) => t.includes('encosta'))).toEqual([]);
+  });
+  it('arte na folha inteira e título enorme sobre um círculo são de propósito; letra miúda na borda do círculo, não', () => {
+    const encosta = (blocos: Bloco[], ...textos: TextoNaPagina[]) => revisar(doc(blocos), [folha(1, textos)], {}).melhorar.filter((t) => t.includes('encosta'));
+    const arte: Bloco = { tipo: 'codigo', id: 'a', r: 'plot(1)', moldura: m(0, 0, 210, 297) }, meia: Bloco = { ...arte, moldura: m(0, 0, 210, 150) };
+    const nome = texto('t', 'Instituto Fictício', undefined, m(10, 10)), tocado = escrito('Instituto Fictício', { encostado: true });
+    expect(encosta([arte, nome], tocado)).toEqual([]);
+    expect(encosta([meia, nome], tocado)).toHaveLength(1);
+    const circulo: Bloco = { tipo: 'forma', id: 'c', forma: 'oval', moldura: m(34, 62, 166, 166) };
+    const mes = texto('t', 'Março', undefined, m(5, 142, 204, 60)), noMes = (corpo: number) => escrito('Março', { encostado: true, corpo });
+    expect(encosta([circulo, mes], noMes(200))).toEqual([]);
+    expect(encosta([circulo, mes], noMes(12))).toHaveLength(1);
+    expect(encosta([mes, circulo], noMes(200))).toHaveLength(1);
+  });
   it('negrito em fonte sem negrito e blocos quase alinhados', () => {
     const r = revisar(doc([texto('b1', 'a', { fonte: 'Newsreader Display', negrito: true }), texto('b2', 'b', undefined, m(19.5, 90)), texto('b3', 'c', undefined, m(66, 90))]), [], {});
     expect(r.corrigir).toEqual([expect.stringMatching(/^Bloco b1: a fonte Newsreader Display não tem negrito/)]);

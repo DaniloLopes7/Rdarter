@@ -2,6 +2,7 @@ import { getDocument, OPS, type PDFDocumentProxy } from 'pdfjs-dist/legacy/build
 // @ts-expect-error O pacote não publica os tipos deste arquivo.
 import * as trabalhador from 'pdfjs-dist/legacy/build/pdf.worker.mjs';
 import type { FolhaMedida, TextoNaPagina } from '../nucleo/revisao';
+import { contrasteDaLetra } from './contraste';
 
 // Janela oculta sem outro processo: o PDF.js procura o trabalhador aqui antes de abrir um arquivo.
 Object.assign(globalThis, { pdfjsWorker: trabalhador });
@@ -32,6 +33,23 @@ export async function desenhar({ numero, dpi, aparar }: { numero: number; dpi: n
   return { png: saida.toDataURL('image/png').slice(22), larguraMm: saida.width * mm, alturaMm: saida.height * mm, folhaMm: base.height * 25.4 / 72 };
 }
 
+/** Várias páginas em uma imagem só, com o número em cima de cada uma. Uma IA paga por ponto de imagem: juntas, elas custam um quarto. */
+export async function juntar(folhas: { numero: number; png: string }[]) {
+  const imagens = await Promise.all(folhas.map(async ({ png }) => { const i = new Image(); i.src = 'data:image/png;base64,' + png; await i.decode(); return i; }));
+  const deitada = imagens[0]!.width > imagens[0]!.height, n = imagens.length, colunas = Math.min(n, deitada ? (n > 6 ? 3 : 2) : n > 8 ? 5 : n === 5 || n === 6 ? 3 : 4), vao = 10, faixa = 18;
+  const largura = Math.floor(Math.min(1560 / colunas - vao, deitada ? 760 : 560)), alturas = imagens.map((i) => Math.round(largura * i.height / i.width)), alta = Math.max(...alturas) + faixa + vao;
+  const canvas = document.createElement('canvas'), c = canvas.getContext('2d')!;
+  canvas.width = colunas * (largura + vao) + vao; canvas.height = Math.ceil(n / colunas) * alta + vao;
+  c.fillStyle = '#8a8a8a'; c.fillRect(0, 0, canvas.width, canvas.height);
+  c.imageSmoothingQuality = 'high'; c.font = '600 14px sans-serif'; c.textBaseline = 'middle';
+  for (const [i, imagem] of imagens.entries()) {
+    const x = vao + (i % colunas) * (largura + vao), y = vao + Math.floor(i / colunas) * alta;
+    c.fillStyle = '#ffffff'; c.fillText(String(folhas[i]!.numero), x, y + faixa / 2 - 1);
+    c.drawImage(imagem, x, y + faixa, largura, alturas[i]!);
+  }
+  return canvas.toDataURL('image/png').slice(22);
+}
+
 /** Um número que muda quando a página muda. Serve para saber se quem já viu a página precisa ver de novo. */
 export async function digital(numero: number) {
   const pagina = await aberto!.getPage(numero), base = pagina.getViewport({ scale: 1 }), viewport = pagina.getViewport({ scale: Math.min(50 / 72, Math.sqrt(2_000_000 / (base.width * base.height))) });
@@ -45,29 +63,11 @@ export async function digital(numero: number) {
 }
 
 const MM = 25.4 / 72;
-const claridade = ([r, g, b]: Uint8ClampedArray) => [r!, g!, b!].reduce((total, n, i) => { const v = n / 255; return total + [0.2126, 0.7152, 0.0722][i]! * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); }, 0);
-const razao = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-/** `Uint8ClampedArray` da folha inteira, e as duas perguntas que a revisão faz a ela. */
+/** A maior faixa da folha sem nada desenhado. */
 function lerPontos(canvas: HTMLCanvasElement) {
   const { width: w, height: h } = canvas, { data } = canvas.getContext('2d')!.getImageData(0, 0, w, h);
-  const ponto = (x: number, y: number) => claridade(data.subarray((y * w + x) * 4, (y * w + x) * 4 + 3));
   return {
-    /** O fundo é a moldura do trecho; a letra é o que mais se afasta dele lá dentro. Vale para foto, gradiente e forma sobreposta. */
-    contraste(x0: number, y0: number, x1: number, y1: number): number | null {
-      const e = Math.max(0, Math.floor(x0)), d = Math.min(w - 1, Math.ceil(x1)), c = Math.max(0, Math.floor(y0)), b = Math.min(h - 1, Math.ceil(y1));
-      if (d - e < 3 || b - c < 3) return null;
-      const fundo: number[] = [], dentro: number[] = [];
-      for (let x = e; x <= d; x++) fundo.push(ponto(x, c), ponto(x, b));
-      for (let y = c; y <= b; y++) fundo.push(ponto(e, y), ponto(d, y));
-      const passo = Math.max(1, Math.floor(Math.sqrt(((d - e) * (b - c)) / 40_000)));
-      for (let y = c; y <= b; y += passo) for (let x = e; x <= d; x += passo) dentro.push(ponto(x, y));
-      fundo.sort((a, z) => a - z); dentro.sort((a, z) => a - z);
-      const em = (l: number[], q: number) => l[Math.min(l.length - 1, Math.floor(l.length * q))]!, meio = em(fundo, 0.5);
-      // Os poucos pontos dos extremos podem ser de um traço vizinho.
-      const escura = em(dentro, 0.01), clara = em(dentro, 0.99), letra = razao(escura, meio) > razao(clara, meio) ? escura : clara;
-      // Fundo que varia, como uma foto: conta o lado mais parecido com a letra.
-      return razao(letra, letra < meio ? em(fundo, 0.15) : em(fundo, 0.85));
-    },
+    data,
     /** Linhas iguais à de cima e com no máximo duas trocas de cor, como um painel ou uma barra lateral. */
     vazio() {
       const colunas = Array.from({ length: Math.floor(w / 4) }, (_, i) => i * 4), perto = (a: number, b: number) => Math.abs(data[a]! - data[b]!) + Math.abs(data[a + 1]! - data[b + 1]!) + Math.abs(data[a + 2]! - data[b + 2]!) < 9;
@@ -133,7 +133,7 @@ export async function medir(numero: number): Promise<FolhaMedida> {
   const nua = document.createElement('canvas');
   nua.width = canvas.width; nua.height = canvas.height;
   await pagina.render({ canvas: nua, viewport, operationsFilter: (i, lista) => !ESCREVE.has(lista.fnArray[i]!) }).promise;
-  const encosta = lerDesenhos(canvas, nua), pontos = lerPontos(canvas), textos: TextoNaPagina[] = [], { items } = await pagina.getTextContent();
+  const encosta = lerDesenhos(canvas, nua), pontos = lerPontos(canvas), semLetras = nua.getContext('2d')!.getImageData(0, 0, nua.width, nua.height).data, textos: TextoNaPagina[] = [], { items } = await pagina.getTextContent();
   for (const i of items) {
     if (!('str' in i) || !i.str.trim() || !i.width) continue;
     const [a, b, c, d, e, f] = i.transform as [number, number, number, number, number, number], corpo = Math.hypot(c, d), girado = Math.abs(b) > 0.02 * Math.abs(a) || a < 0;
@@ -142,7 +142,7 @@ export async function medir(numero: number): Promise<FolhaMedida> {
     textos.push({
       texto: i.str, x: x / escala * MM, y: (y - h) / escala * MM, largura: i.width * MM, altura: corpo * 0.72 * MM, corpo,
       familia: nome.replace(/^[A-Z]{6}\+/, '').replace(/[-,].*$/, '') || 'sem nome',
-      contraste: girado ? null : pontos.contraste(x - 2, y - h - 2, x + l + 2, y + 2), ...(girado ? { girado } : encosta(x, y, l, corpo * escala) && { encostado: true }),
+      contraste: girado ? null : contrasteDaLetra(pontos.data, semLetras, canvas.width, canvas.height, { x0: x, y0: y - h, x1: x + l, y1: y }), ...(girado ? { girado } : encosta(x, y, l, corpo * escala) && { encostado: true }),
     });
   }
   const { de, ate } = pontos.vazio();

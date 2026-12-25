@@ -22,6 +22,8 @@ function letrasDe(t: Text) {
   // O espaço do fim de uma linha passa da borda sem aparecer.
   const espaco = lapis.measureText(' ').width * escala;
   return {
+    /** Em um título apertado, a cedilha e a perna do g passam da última linha, e isso é normal. */
+    perna: Math.max(FOLGA, parseFloat(fontSize) * 0.3),
     esquerda: Math.min(...linhas.map(r => r.left)) + espaco, direita: Math.max(...linhas.map(r => r.right)) - espaco,
     topo: primeira.top + (m.fontBoundingBoxAscent - m.actualBoundingBoxAscent) * escala, base: fim.bottom - (m.fontBoundingBoxDescent - m.actualBoundingBoxDescent) * escala,
   };
@@ -48,7 +50,7 @@ export function medir(util: number): Record<string, BlocoMedido> {
           const c = e.getBoundingClientRect();
           if ((overflowX !== 'visible' && (l.direita > c.right + FOLGA || l.esquerda < c.left - FOLGA)) || (overflowY !== 'visible' && (l.base > c.bottom + FOLGA || l.topo < c.top - FOLGA))) m.escondido = trecho;
         }
-        if (!m.passa && (l.direita > caixa.right + FOLGA || l.base > caixa.bottom + FOLGA)) m.passa = trecho;
+        if (!m.passa && (l.direita > caixa.right + FOLGA || l.base > caixa.bottom + l.perna)) m.passa = trecho;
       }
     }
     return medidas;

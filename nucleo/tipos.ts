@@ -55,6 +55,8 @@ export interface BlocoImagem extends BlocoBase {
   tipo: 'imagem'; arquivo: string; descricao?: string; enquadramento?: 'preencher' | 'inteira';
   /** Só em fluxo: porcentagem da largura útil, de 10 a 100. */
   larguraPorcento?: number; legenda?: string;
+  /** Raio do canto, em px, de 0 a 60. Sem ele, 14 em página livre e 10 em fluxo. */
+  cantos?: number;
 }
 /** Nome do campo e nome da fonte. O campo que não está aqui segue a fonte do elemento. */
 export type FontesDosCampos = Record<string, string>;

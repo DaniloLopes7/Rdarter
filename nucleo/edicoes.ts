@@ -3,6 +3,10 @@ import { acharBloco, comUso, novoId, soLivre, todosOsBlocos, usoDoElemento } fro
 import { CAMPO_DO_CODIGO } from './dados-do-campo';
 import { elementoParaBloco } from './elemento';
 import { alterarSecao } from './livre';
+import type { PaginaPedida } from './compor';
+import { numerarPagina, preencherLacunas } from './lacunas';
+import { lerContexto, paginaDesenhada, paginaDoModelo, type Contexto } from './montar';
+import { paletaDoDocumento, recolorir } from './recolorir';
 import { excluirSecao, inserirBloco, moverBloco, removerBlocos, trocarBloco, trocarPapel } from './secoes';
 import { objeto, validarProjeto } from './validar';
 
@@ -19,12 +23,16 @@ export type Edicao =
   | { acao: 'inserir_secao'; modo?: ModoDePagina; depois_de?: string; fundo?: string; rodape?: boolean }
   | { acao: 'mudar_secao'; id: string; mudancas: Mudancas }
   | { acao: 'remover_secao'; id: string }
-  | { acao: 'mudar_documento'; titulo?: string; pagina?: Mudancas };
-export const ACOES = ['inserir_bloco', 'inserir_elemento', 'mudar_bloco', 'mover_bloco', 'remover_bloco', 'inserir_secao', 'mudar_secao', 'remover_secao', 'mudar_documento'] as const satisfies readonly Edicao['acao'][];
+  | { acao: 'mudar_documento'; titulo?: string; pagina?: Mudancas }
+  | { acao: 'inserir_pagina'; /** `proposta/2`. */ de: string; conteudo?: Mudancas; cor?: string; depois_de?: string }
+  | ({ acao: 'desenhar_pagina'; depois_de?: string } & PaginaPedida)
+  | { acao: 'preencher'; secao: string; conteudo: Mudancas }
+  | { acao: 'mudar_cores'; destaque?: string; papel?: string; tinta?: string };
+export const ACOES = ['inserir_bloco', 'inserir_elemento', 'mudar_bloco', 'mover_bloco', 'remover_bloco', 'inserir_secao', 'mudar_secao', 'remover_secao', 'mudar_documento', 'inserir_pagina', 'desenhar_pagina', 'preencher', 'mudar_cores'] as const satisfies readonly Edicao['acao'][];
 
 const LUGAR = ['secao', 'depois_de', 'antes_de'];
 /** O que fica ao lado de `acao`, e onde vai o resto. */
-const ACEITA: Record<Edicao['acao'], { nomes: readonly string[]; dentro?: 'bloco' | 'mudancas' | 'pagina' }> = {
+const ACEITA: Record<Edicao['acao'], { nomes: readonly string[]; dentro?: 'bloco' | 'mudancas' | 'pagina' | 'conteudo' }> = {
   inserir_bloco: { nomes: ['bloco', ...LUGAR], dentro: 'bloco' },
   inserir_elemento: { nomes: ['nome', 'campos', 'bloco', ...LUGAR], dentro: 'bloco' },
   mudar_bloco: { nomes: ['id', 'mudancas'], dentro: 'mudancas' },
@@ -34,6 +42,10 @@ const ACEITA: Record<Edicao['acao'], { nomes: readonly string[]; dentro?: 'bloco
   mudar_secao: { nomes: ['id', 'mudancas'], dentro: 'mudancas' },
   remover_secao: { nomes: ['id'] },
   mudar_documento: { nomes: ['titulo', 'pagina'], dentro: 'pagina' },
+  inserir_pagina: { nomes: ['de', 'conteudo', 'cor', 'depois_de'], dentro: 'conteudo' },
+  desenhar_pagina: { nomes: ['clima', 'cor', 'fundo', 'cabecalho', 'partes', 'depois_de'] },
+  preencher: { nomes: ['secao', 'conteudo'], dentro: 'conteudo' },
+  mudar_cores: { nomes: ['destaque', 'papel', 'tinta'] },
 };
 /** Uma propriedade no lugar errado sumiria sem aviso. */
 function conferirNomes(e: Edicao) {
@@ -84,19 +96,40 @@ function acharSecao(p: Projeto, id: string): Secao {
 }
 const exigirBloco = (p: Projeto, id: string) => { const a = acharBloco(p, id); if (!a) throw Error(`Não há bloco ${id} no documento.`); return a; };
 
-export interface ResultadoDaEdicao { projeto: Projeto; /** O id de cada bloco ou seção que nasceu, na ordem dos pedidos. */ novos: string[]; avisos: string[] }
+export interface ResultadoDaEdicao { projeto: Projeto; /** O id de cada bloco ou seção que nasceu, na ordem dos pedidos. */ novos: string[]; avisos: string[]; /** O que cada página nova ainda traz do exemplo do modelo: `t2: Proposta comercial`. */ doExemplo: { secao: string; faltam: string[] }[] }
 /**
  * Aplica todos os pedidos ou nenhum: o erro diz qual deles falhou, e o documento de entrada não muda.
  * `usados`: ids que já existiram. O id é o nome do bloco no R, e nunca é reaproveitado.
  */
 export function aplicarEdicoes(entrada: Projeto, edicoes: readonly Edicao[], elementos: readonly Elemento[], usados: Iterable<string> = []): ResultadoDaEdicao {
   const vistos = new Set([...usados, ...entrada.secoes.map((s) => s.id), ...todosOsBlocos(entrada).map((b) => b.id)]), novos: string[] = [];
-  let p = entrada;
+  const doExemplo: ResultadoDaEdicao['doExemplo'] = [], avisos: string[] = [];
+  let p = entrada, contexto: Contexto | undefined;
   const nascer = (id: string) => { vistos.add(id); novos.push(id); return id; };
   function inserir(b: Bloco, lugar: LugarDoBloco) {
     const para = destino(p, lugar), modo = acharSecao(p, para.secao).modo;
     if (soLivre(b.tipo) && modo === 'fluxo') throw Error('Uma forma só entra em seção livre.');
     p = inserirBloco(p, b, para);
+  }
+  const novaSecao = () => { let n = 1; while (vistos.has('s' + n)) n++; return nascer('s' + n); };
+  const depoisDe = (id: string | undefined) => (id === undefined ? p.secoes.length : p.secoes.indexOf(acharSecao(p, id)) + 1);
+  /** As páginas prontas trazem o número escrito: quem trocou de lugar recebe o novo. */
+  function trocarSecoes(secoes: Secao[]) {
+    const antes = new Map(p.secoes.map((s, i) => [s.id, i]));
+    p = { ...p, secoes: secoes.map((s, i) => (s.modo === 'livre' && antes.has(s.id) ? numerarPagina(s, antes.get(s.id)!, i) : s)) };
+  }
+  /** Onde a próxima página entra. A seção vazia do documento novo dá lugar a ela. */
+  function lugarDaPagina(id: string | undefined) {
+    const vazia = p.secoes.length === 1 && !p.secoes[0]!.blocos.length;
+    return { vazia, i: vazia ? 0 : depoisDe(id) };
+  }
+  function porPagina(s: Secao, { vazia, i }: { vazia: boolean; i: number }) {
+    const id = vazia ? nascer(p.secoes[0]!.id) : novaSecao(), blocos: Bloco[] = [];
+    for (const b of s.blocos) { const novo = novoId(p, vistos); vistos.add(novo); blocos.push({ ...b, id: novo }); }
+    const secao: Secao = { ...s, id, blocos };
+    if (vazia) p = { ...p, secoes: [secao] };
+    else trocarSecoes([...p.secoes.slice(0, i), secao, ...p.secoes.slice(i)]);
+    return id;
   }
   function aplicar(e: Edicao) {
     conferirNomes(e);
@@ -129,11 +162,8 @@ export function aplicarEdicoes(entrada: Projeto, edicoes: readonly Edicao[], ele
       }
       case 'remover_bloco': exigirBloco(p, e.id); p = removerBlocos(p, [e.id]); return;
       case 'inserir_secao': {
-        const i = e.depois_de === undefined ? p.secoes.length : p.secoes.indexOf(acharSecao(p, e.depois_de)) + 1;
-        let n = 1;
-        while (vistos.has('s' + n)) n++;
-        const secao: Secao = { id: nascer('s' + n), modo: e.modo ?? 'fluxo', ...(e.fundo !== undefined && { fundo: e.fundo }), ...(e.rodape !== undefined && { rodape: e.rodape }), blocos: [] };
-        p = { ...p, secoes: [...p.secoes.slice(0, i), secao, ...p.secoes.slice(i)] };
+        const i = depoisDe(e.depois_de), secao: Secao = { id: novaSecao(), modo: e.modo ?? 'fluxo', ...(e.fundo !== undefined && { fundo: e.fundo }), ...(e.rodape !== undefined && { rodape: e.rodape }), blocos: [] };
+        trocarSecoes([...p.secoes.slice(0, i), secao, ...p.secoes.slice(i)]);
         return;
       }
       case 'mudar_secao': {
@@ -145,7 +175,7 @@ export function aplicarEdicoes(entrada: Projeto, edicoes: readonly Edicao[], ele
       case 'remover_secao':
         acharSecao(p, e.id);
         if (p.secoes.length === 1) throw Error('O documento precisa de pelo menos uma seção.');
-        p = excluirSecao(p, e.id);
+        trocarSecoes(excluirSecao(p, e.id).secoes);
         return;
       case 'mudar_documento': {
         if (e.titulo !== undefined) p = { ...p, titulo: e.titulo };
@@ -157,6 +187,47 @@ export function aplicarEdicoes(entrada: Projeto, edicoes: readonly Edicao[], ele
         }
         return;
       }
+      case 'inserir_pagina': {
+        const lugar = lugarDaPagina(e.depois_de), r = paginaDoModelo(e.de, e.conteudo ?? {}, e.cor, lugar.i, contexto ??= lerContexto(p));
+        if (lugar.vazia) p = { ...p, pagina: r.pagina };
+        else if (r.pagina.orientacao !== p.pagina.orientacao || r.pagina.tamanho !== p.pagina.tamanho) throw Error(`A página ${e.de} é ${r.pagina.orientacao === 'paisagem' ? 'deitada' : 'em pé'} (${r.pagina.tamanho}), e o documento é ${p.pagina.orientacao === 'paisagem' ? 'deitado' : 'em pé'} (${p.pagina.tamanho}). Escolha outro modelo ou use desenhar_pagina, que serve nos dois.`);
+        contexto = r.contexto;
+        const id = porPagina(r.secao, lugar);
+        avisos.push(...r.avisos.map((a) => `Página ${lugar.i + 1} (${id}): ${a}`));
+        if (r.faltam.length) doExemplo.push({ secao: id, faltam: r.faltam });
+        return;
+      }
+      case 'desenhar_pagina': {
+        const { acao: _, depois_de, ...pedido } = e;
+        let depois = depois_de, falta = pedido, folhas = 0;
+        for (;;) {
+          const lugar = lugarDaPagina(depois), r = paginaDesenhada(falta, p.pagina, lugar.i, contexto ??= lerContexto(p));
+          if (lugar.vazia) p = { ...p, pagina: { ...p.pagina, rodape: { numero: false, titulo: false, data: false } } };
+          contexto = r.contexto;
+          depois = porPagina(r.secao, lugar);
+          folhas++;
+          if (!r.sobraram.length) break;
+          falta = { ...falta, partes: [...falta.partes.filter((q) => q.tipo === 'titulo').slice(0, 1).map((q) => ({ tipo: 'titulo' as const, texto: (q as { texto: string }).texto })), ...r.sobraram] };
+        }
+        if (folhas > 1) avisos.push(`Página ${p.secoes.findIndex((s) => s.id === depois) + 2 - folhas}: nem tudo coube, e o que não coube foi para ${folhas > 2 ? `outras ${folhas - 1} páginas` : 'outra página'}. Se quer uma só, mande menos partes.`);
+        return;
+      }
+      case 'preencher': {
+        const s = acharSecao(p, e.secao), i = p.secoes.indexOf(s);
+        if (s.modo !== 'livre') throw Error(`A seção ${s.id} não é uma página livre. Use mudar_bloco.`);
+        const r = preencherLacunas(s, e.conteudo, i);
+        p = alterarSecao(p, s.id, () => r.secao);
+        avisos.push(...r.avisos.map((a) => `Página ${i + 1} (${s.id}): ${a}`));
+        return;
+      }
+      case 'mudar_cores': {
+        const { acao: _, ...para } = e;
+        for (const [nome, c] of Object.entries(para)) if (!/^#[\da-f]{6}$/i.test(String(c))) throw Error(`A cor ${String(c)}, em ${nome}, não serve. Mande no formato #1f5eff.`);
+        if (!Object.keys(para).length) throw Error('Falta a cor: destaque, papel ou tinta.');
+        p = recolorir(p, paletaDoDocumento(p), para);
+        contexto = undefined;
+        return;
+      }
       default: throw Error(`Não conheço a ação ${String((e as { acao?: unknown }).acao)}. Use: ${ACOES.join(', ')}.`);
     }
   }
@@ -165,7 +236,7 @@ export function aplicarEdicoes(entrada: Projeto, edicoes: readonly Edicao[], ele
     catch (erro) { throw Error(`Edição ${i + 1} de ${edicoes.length} (${e.acao}): ${erro instanceof Error ? erro.message : String(erro)} Nada foi gravado.`); }
   }
   const r = conferir(p);
-  return { projeto: r.projeto, novos, avisos: r.avisos };
+  return { projeto: r.projeto, novos, avisos: [...avisos, ...r.avisos], doExemplo };
 }
 function conferir(p: Projeto) {
   const r = validarProjeto(p);

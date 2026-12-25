@@ -1,3 +1,4 @@
+import { CLIMAS } from '../nucleo/climas';
 import { FONTES_DO_APP, type GeneroDaFonte } from '../nucleo/fontes';
 import type { Edicao } from '../nucleo/edicoes';
 import type { NovoElemento } from './oficina';
@@ -86,7 +87,42 @@ const fontes = (Object.keys(NOMES) as GeneroDaFonte[]).map(g => `- ${NOMES[g]}: 
 const cerca = (tipo: string, t: string) => '```' + tipo + '\n' + t + '\n```';
 const elementos = EXEMPLO_DE_DESIGN.elementos.map(e => `### ${e.rotulo}\n${e.r ? cerca('r', e.r) : `${cerca('html', e.html!)}\n${cerca('css', e.css!)}`}\nexemplo: ${JSON.stringify(e.exemplo)}`).join('\n\n');
 
-export const DESIGN = `# Design
+/** Uma página em partes, como a IA manda. Um teste monta este exemplo. */
+export const EXEMPLO_DE_PAGINA = { cor: '#ff5a36', cabecalho: ['Clínica Aurora', 'Atendimento', '2026'], partes: [
+  { tipo: 'titulo', texto: 'A fila caiu pela metade', apoio: 'O que mudou nas seis unidades, de janeiro a junho.' },
+  { tipo: 'grafico', titulo: 'Espera média', desenho: 'colunas', nomes: ['jan', 'mar', 'jun'], valores: [42, 35, 20], destaque: 'jun', depois: ' min' },
+  { tipo: 'numero', valor: '−52%', texto: 'no tempo de espera' },
+  { tipo: 'texto', titulo: 'Uma fila só', texto: 'Quem chega vai para o primeiro consultório livre.' }] };
+/** O guia que toda IA lê antes de desenhar. Curto de propósito: o que é regra de medida, o RDarter já faz sozinho. */
+export const DESIGN = `# Desenhar uma página sem modelo
+Você diz o que vai na página, e o RDarter cuida de medidas, letras e cores. Vai em paginas de criar_projeto, ou na ação desenhar_pagina.
+${JSON.stringify(EXEMPLO_DE_PAGINA)}
+
+clima: um no documento inteiro. Sem ele, o RDarter escolhe pelo assunto.
+${Object.entries(CLIMAS).map(([n, c]) => `- ${n}: ${c.para}`).join('\n')}
+cor: uma só, viva e limpa, tirada do assunto: “#00b46e”, e não “#2f7d4f”. O resto sai dela. cor, clima e cabecalho valem no documento inteiro.
+fundo: papel, escuro ou destaque. Use escuro ou destaque em uma página a cada três.
+
+partes, de 3 a 5 por página:
+- titulo {texto, apoio}: a conclusão, em 2 a 6 palavras. “A fila caiu pela metade”, e não “Resultados”.
+- numero {valor, texto}: valor curto, como “−52%” ou “R$ 4,2 mi”.
+- grafico {titulo, desenho, nomes, valores, series, destaque, antes, depois}. antes e depois são a unidade, como “R$ ” e “ min”. Desenhos: colunas, linha (tempo), barras (ordem), rosca, divisao, blocos, malha (partes do todo); com series e uma lista de valores para cada: duplas (antes e depois), linhas, calor, dispersao (com eixos: 2 nomes), cronograma (valores: [início, fim] de cada nome).
+- texto {titulo, texto}: até 40 palavras.
+- tabela {titulo, linhas: ["Loja | Vendas", "Centro | 12"]}
+- lista {titulo, itens: ["Nome | valor"]}
+- etapas {itens: ["Nome | explicação"]}: de 3 a 5.
+- citacao {texto, autor}: só fala que a pessoa deu.
+- foto {nome}: sem nome, o RDarter escolhe. Uma página vazia ganha uma sozinha.
+- assinatura {itens: ["Nome | cargo"]}
+
+O que deixa bom:
+- Capa: titulo com apoio, foto e 2 números. Meio: 1 gráfico e 2 ou 3 partes pequenas. Fim: etapas ou lista com o que fazer.
+- Páginas vizinhas com partes diferentes: a prova, a comparação, o detalhe, a decisão.
+- Cada dado aparece uma vez. Use só números que a pessoa deu, e confira as contas.
+- Junto de páginas de modelos, a cor e a letra se igualam sozinhas.
+Para desenhar em HTML e CSS do zero, leia o assunto desenhar.`;
+
+export const DESENHAR = `# Desenhar em HTML e CSS
 
 O documento tem de parecer feito por um estúdio, para aquele assunto e para aquela pessoa. Se ele serviria para qualquer outra empresa só trocando o texto, ainda não está pronto.
 

@@ -2,10 +2,13 @@ import { fromJsonSchema, McpServer, type CallToolResult, type JsonSchemaType, ty
 import { Falha } from '../app/disco';
 import { rodaR, rotuloDoBloco, todosOsBlocos } from '../nucleo/blocos';
 import { TIPOS_DE_ARQUIVO, type ProjetoAberto, type TipoDeArquivo } from '../nucleo/contrato';
-import { ACOES, type Edicao } from '../nucleo/edicoes';
+import { CLIMAS } from '../nucleo/climas';
+import { PARTES } from '../nucleo/compor';
+import type { Edicao } from '../nucleo/edicoes';
 import { lerFuncao } from '../nucleo/funcao-r';
 import type { Bloco, Elemento, ParteDoItem, Projeto, ResultadoDeBloco } from '../nucleo/tipos';
 import { GUIA, INSTRUCOES, type AssuntoDoGuia } from './guia';
+import { lacunasEmTexto, listarModelos, verModelos } from './modelos';
 import type { ImagemPng, NovoElemento, Oficina } from './oficina';
 
 // ----- O que o agente recebe -----
@@ -13,7 +16,7 @@ const LIMITE_DA_SAIDA = 8000, LIMITE_DO_VALOR = 2000;
 const curto = (t: string, limite: number) => (t.length > limite ? `${t.slice(0, limite)}\n… (${t.length - limite} caracteres a mais)` : t);
 /** Uma imagem escrita dentro de um campo encheria a conversa sem dizer nada. */
 const semDados = (_: string, v: unknown) => (typeof v === 'string' && v.length > LIMITE_DO_VALOR && /^data:/.test(v) ? `${v.slice(0, v.indexOf(',') + 1)}… (${Math.round(v.length / 1024)} KB)` : v);
-const texto = (v: unknown): CallToolResult['content'][number] => ({ type: 'text', text: typeof v === 'string' ? v : JSON.stringify(v, semDados, 1) });
+const texto = (v: unknown): CallToolResult['content'][number] => ({ type: 'text', text: typeof v === 'string' ? v : JSON.stringify(v, semDados) });
 const imagens = (lista: readonly ImagemPng[]) => lista.flatMap(({ titulo, png }): CallToolResult['content'] => [texto(titulo), { type: 'image', data: png.toString('base64'), mimeType: 'image/png' }]);
 
 const daParte = (p: ParteDoItem) => (p.tipo === 'texto' ? p.paragrafos.join('\n') : p.tipo === 'tabela' ? p.linhas.map(l => l.join('\t')).join('\n') : '(uma caixa em HTML)');
@@ -28,12 +31,16 @@ function semCopia(b: Bloco): object {
   if (b.tipo === 'item') { const { r: _, ...resto } = b; return resto; }
   return b;
 }
-function resumoDoProjeto({ pasta, projeto, resultados, marca, avisos }: ProjetoAberto, ids?: readonly string[]) {
+/** Uma página livre tem dezenas de formas e molduras. Para trocar o conteúdo, bastam os textos e os dados. */
+const MUITOS = 12;
+function resumoDoProjeto({ pasta, projeto, resultados, marca, avisos }: ProjetoAberto, ids?: readonly string[], completo = false) {
   const situacao = (b: Bloco) => (rodaR(b) ? { ultimoTeste: resultados[b.id] ? resumoDoResultado(resultados[b.id]!) : b.tipo === 'codigo' && b.executar === false ? 'não roda' : 'sem teste' } : {});
   const quais = ids && new Set(ids);
   return {
     pasta, marca, titulo: projeto.titulo, pagina: projeto.pagina, ...(projeto.fontes?.length && { fontes: projeto.fontes.map(f => f.nome) }), ...(avisos.length && { avisos }),
-    secoes: projeto.secoes.map(({ blocos, ...s }) => ({ ...s, blocos: blocos.filter(b => !quais || quais.has(b.id)).map(b => ({ ...(quais ? b : semCopia(b)), ...situacao(b) })) })),
+    secoes: projeto.secoes.map(({ blocos, ...s }, i) => (!quais && !completo && s.modo === 'livre' && blocos.length > MUITOS ? {
+      ...s, preencher: lacunasEmTexto({ ...s, blocos }, i), codigo: blocos.filter(rodaR).map(b => ({ id: b.id, ...situacao(b) })), eMais: `${blocos.length} blocos no total. Mande completo: true para ver todos.`,
+    } : { ...s, blocos: blocos.filter(b => !quais || quais.has(b.id)).map(b => ({ ...(quais ? b : semCopia(b)), ...situacao(b) })) })),
   };
 }
 const resumoDoElemento = (e: Elemento) => ({
@@ -44,7 +51,9 @@ const resumoDoElemento = (e: Elemento) => ({
 function resumoDoTeste(projeto: Projeto, resultados: Record<string, ResultadoDeBloco>) {
   const blocos = todosOsBlocos(projeto).filter(rodaR).map(b => ({ id: b.id, bloco: curto(rotuloDoBloco(b, []), 80), ...(resultados[b.id] ? resumoDoResultado(resultados[b.id]!) : { situacao: 'não rodou, porque um bloco anterior interrompeu o R' }) }));
   const ruins = blocos.filter(b => b.situacao !== 'ok').length;
-  return { resumo: !blocos.length ? 'O documento não tem blocos que rodam R.' : ruins ? `${ruins} de ${blocos.length} blocos com problema.` : `${blocos.length} blocos rodaram sem erro.`, blocos };
+  // Quem rodou bem e não escreveu nada só gastaria leitura.
+  const contam = blocos.filter(b => b.situacao !== 'ok' || 'saida' in b || 'avisos' in b);
+  return { resumo: !blocos.length ? 'O documento não tem blocos que rodam R.' : ruins ? `${ruins} de ${blocos.length} blocos com problema.` : `${blocos.length} blocos rodaram sem erro.`, ...(contam.length && { blocos: contam }) };
 }
 
 // ----- O que o agente manda -----
@@ -55,19 +64,37 @@ const numero = (description: string, minimum: number, maximum: number, type: 'in
 const sim = (description: string): JsonSchemaType => ({ type: 'boolean', description });
 const livre = (description: string): JsonSchemaType => ({ type: 'object', description, additionalProperties: true });
 const textos = (description: string): JsonSchemaType => ({ type: 'object', description, additionalProperties: { type: 'string' } });
-const PASTA = t('Caminho completo da pasta do projeto, como listar_projetos devolve.');
-const EDICOES: JsonSchemaType = {
-  type: 'array', minItems: 1, maxItems: 500, description: 'Mudanças, na ordem. Veja o formato em guia, assunto projeto.',
-  items: {
-    // O núcleo confere os nomes: a mensagem dele diz qual está fora do lugar e onde pôr.
-    type: 'object', required: ['acao'], additionalProperties: true,
-    properties: {
-      acao: { type: 'string', enum: [...ACOES] }, id: t('Bloco ou seção que muda.'), secao: t('Seção em que o bloco entra.'), depois_de: t('Id do bloco, ou da seção em inserir_secao.'), antes_de: t('Id do bloco.'),
-      bloco: livre('Em inserir_bloco, o bloco com tipo e campos, sem id. Em inserir_elemento, o que muda no bloco, como largura.'), nome: t('Elemento da biblioteca.'), campos: livre('Valor de cada campo do elemento.'),
-      mudancas: livre('Só o que muda. null tira a propriedade.'), modo: { type: 'string', enum: ['fluxo', 'livre'] }, fundo: t('Cor ou gradiente da seção.'), rodape: sim('Só em seção livre.'), titulo: t('Título do documento.'), pagina: livre('Papel, margens, rodapé e cabeçalho.'),
-    },
-  },
-};
+const PASTA = t('Caminho da pasta do projeto.');
+const lista = (items: JsonSchemaType, description: string, resto: JsonSchemaType = {}): JsonSchemaType => ({ type: 'array', items, description, ...resto });
+// O núcleo confere os nomes: a mensagem dele diz qual está fora do lugar e onde pôr.
+const EDICOES = lista({ type: 'object', required: ['acao'], additionalProperties: true, properties: { acao: { type: 'string' } } },
+  'Na ordem. preencher {secao, conteudo}, inserir_pagina {de, conteudo, depois_de}, desenhar_pagina {clima, partes, depois_de}, mudar_cores {destaque}, remover_secao {id}. As outras: guia projeto.', { minItems: 1, maxItems: 500 });
+const PAGINAS = lista(objeto({
+  de: t('Página de modelo: "proposta/1".'), conteudo: livre('Textos e dados do modelo, pela chave que modelos mostra.'),
+  clima: { type: 'string', enum: Object.keys(CLIMAS) }, cor: { type: 'string' }, fundo: { type: 'string', enum: ['papel', 'escuro', 'destaque'] }, cabecalho: lista({ type: 'string' }, 'Até 3 textos no alto.'),
+  partes: lista({ type: 'object', required: ['tipo'], additionalProperties: true, properties: { tipo: { type: 'string', enum: Object.keys(PARTES) } } }, 'Sem modelo. Campos em guia design.'),
+}), 'Uma por página: de e conteudo, ou partes.', { maxItems: 60 });
+interface PaginaPedida { de?: string; partes?: unknown[]; [nome: string]: unknown }
+interface DoDocumento { cor?: string; clima?: string; cabecalho?: string[]; deitado?: boolean }
+/** O que a IA manda em `paginas` são as mesmas edições, sem o nome da ação. */
+function edicoesDasPaginas(paginas: readonly PaginaPedida[] = [], { cor, clima, cabecalho, deitado }: DoDocumento): Edicao[] {
+  const lista = paginas.map((pedida, i) => {
+    // Uma IA pequena manda o campo do outro tipo de página, vazio.
+    const vazio = (v: unknown) => v === '' || v === null || (typeof v === 'object' && !Object.keys(v).length), p = Object.fromEntries(Object.entries(pedida).filter(([k, v]) => !(['de', 'conteudo', 'partes'].includes(k) && vazio(v)))) as PaginaPedida;
+    if ((p.de === undefined) === (p.partes === undefined)) throw new Falha(`Página ${i + 1}: mande de, para usar um modelo, ou partes, para desenhar, e não os dois.`);
+    return { acao: p.de !== undefined ? 'inserir_pagina' : 'desenhar_pagina', ...(i === 0 && cor && { cor }), ...(p.partes && clima && { clima }), ...(p.partes && cabecalho && { cabecalho }), ...p } as unknown as Edicao;
+  });
+  return deitado ? [{ acao: 'mudar_documento', pagina: { orientacao: 'paisagem' } }, ...lista] : lista;
+}
+/** Quem busca e já chuta uma chave que não existe recebe o resultado da busca. */
+function modelosPedidos(busca?: string, ver: readonly string[] = []): string {
+  if (!ver.length) return listarModelos(busca);
+  try { return verModelos(ver); } catch (e) { if (busca?.trim()) return listarModelos(busca); throw e; }
+}
+/** Os ids e a marca, e o que falta trocar, uma página por linha. */
+const resumoDaGravacao = ({ avisos, doExemplo, ...r }: { avisos: string[]; doExemplo: { secao: string; faltam: string[] }[] }) => ({
+  ...r, ...(avisos.length && { avisos }), ...(doExemplo.length && { aindaDoModelo: { como: 'Troque com preencher, ou mande "" para tirar.', ...Object.fromEntries(doExemplo.map(d => [d.secao, d.faltam])) } }),
+});
 
 const LE = { readOnlyHint: true, openWorldHint: false }, MUDA = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
 type Extras = { sinal: AbortSignal; avancar(feito: number, total: number, mensagem?: string): void };
@@ -93,58 +120,59 @@ export function criarServidor(o: Oficina, versao: string) {
     });
   }
 
-  ferramenta<{ assunto: AssuntoDoGuia }>('guia', 'Ler o guia', 'design: como fazer um documento bonito, com regras, direções visuais e exemplos prontos para adaptar. projeto: blocos, páginas, estilo e edições. elementos: como criar os seus. itens: gráficos e elementos feitos com uma função em R. Leia design e projeto antes de criar.',
-    objeto({ assunto: { type: 'string', enum: Object.keys(GUIA) } }, ['assunto']), LE, async ({ assunto }) => [texto(GUIA[assunto])]);
-  ferramenta('situacao', 'Ver a instalação', 'Versões do RDarter, do R, dos pacotes e do Pandoc, e as pastas em que um agente pode trabalhar. Use quando algo não roda.',
-    objeto({}), LE, async () => [texto(await o.situacao())]);
-  ferramenta('listar_projetos', 'Listar projetos', 'Projetos das pastas confiáveis, do mais novo para o mais antigo.',
-    objeto({}), LE, async () => [texto((await o.listarProjetos()).map(({ pasta, titulo, paginas, blocosR, erros, testado, editadoEm }) => ({ pasta, titulo, secoes: paginas, blocosR, erros, testado, editadoEm })))]);
-  ferramenta<{ pasta: string; blocos?: string[] }>('ler_projeto', 'Ler um projeto', 'O documento, com o id e o conteúdo de cada bloco e o resultado do último teste. Com blocos, devolve só esses, inteiros. A marca devolvida serve para editar_projeto.',
-    objeto({ pasta: PASTA, blocos: { type: 'array', items: { type: 'string' }, description: 'Ids dos blocos.' } }, ['pasta']), LE, async ({ pasta, blocos }) => [texto(resumoDoProjeto(await o.lerProjeto(pasta), blocos))]);
-  ferramenta<{ titulo: string; edicoes?: Edicao[] }>('criar_projeto', 'Criar um projeto', 'Cria um documento na pasta de projetos do RDarter. Ele nasce com a seção s1, em fluxo e vazia. Aceita as mesmas edições de editar_projeto.',
-    objeto({ titulo: t('Título do documento. Também dá nome à pasta.', { minLength: 1, maxLength: 200 }), edicoes: EDICOES }, ['titulo']), MUDA, async ({ titulo, edicoes }) => [texto(await o.criarProjeto(titulo, edicoes))]);
-  ferramenta<{ pasta: string; edicoes: Edicao[]; marca?: string }>('editar_projeto', 'Editar um projeto', 'Insere, muda, move e remove blocos e seções, e muda o título e o papel. Ou entram todas as edições, ou nenhuma. Devolve os ids criados e a marca nova.',
-    objeto({ pasta: PASTA, edicoes: EDICOES, marca: t('A marca da sua última leitura. Se a pessoa mudou o documento depois dela, nada é gravado.') }, ['pasta', 'edicoes']), { ...MUDA, destructiveHint: true }, async ({ pasta, edicoes, marca }) => [texto(await o.editarProjeto(pasta, edicoes, marca))]);
-  ferramenta<{ pasta: string; desde?: string; graficos?: boolean }>('testar', 'Rodar o R', 'Roda os blocos de R do documento, na ordem, e devolve a saída, os avisos e os erros de cada um. O código roda no computador da pessoa, com as permissões dela.',
-    objeto({ pasta: PASTA, desde: t('Id de um bloco: roda dele em diante e aproveita o que já rodou antes. Sem ele, roda tudo com o ambiente limpo.'), graficos: sim('Devolve também os gráficos em imagem. O padrão é false.') }, ['pasta']), { ...MUDA, openWorldHint: true },
-    async ({ pasta, desde, graficos }, { sinal, avancar }) => { const r = await o.testar(pasta, { desde, graficos }, sinal, (n, total) => avancar(n, total, `${n} de ${total} blocos`)); return [texto(resumoDoTeste(r.projeto, r.resultados)), ...imagens(r.imagens)]; });
-  ferramenta<{ pasta: string; paginas?: number[]; dpi?: number }>('ver_paginas', 'Ver e revisar as páginas', 'Imagem das páginas como saem no PDF, com os resultados do último teste, e uma revisão: em corrigir, o que atrapalha a leitura (corte, sobreposição, contraste, letra pequena, fonte que falta); em melhorar, o que deixa o documento comum. Não roda o R: use testar antes. Sem paginas, mostra as 4 primeiras.',
-    objeto({ pasta: PASTA, paginas: { type: 'array', items: { type: 'integer', minimum: 1 }, minItems: 1, maxItems: 8, description: 'Números das páginas, a partir de 1.' }, dpi: numero('Pontos por polegada. O padrão é 80. Aumente para ler letra pequena.', 40, 200) }, ['pasta']), LE,
-    async ({ pasta, paginas, dpi }, { sinal }) => {
-      const r = await o.verPaginas(pasta, { paginas, dpi }, sinal), { corrigir, melhorar } = r.revisao;
-      return [texto({
-        paginasNoTotal: r.total, ...(r.naoVistas.length && { aindaNaoVistas: r.naoVistas }),
-        ...(r.semTeste.length && { aviso: `Estes blocos aparecem sem resultado, porque mudaram depois do último teste: ${r.semTeste.join(', ')}. Use testar.` }),
-        revisao: corrigir.length || melhorar.length ? { ...(corrigir.length && { corrigir }), ...(melhorar.length && { melhorar }) } : 'Nada a corrigir nas medidas.',
-        // A revisão mede, e não vê: sem este lembrete, o agente toma uma lista vazia como documento pronto.
-        olhe: 'A revisão não vê tudo. Confira em cada imagem: coisas perto demais, desenho sobre texto inclinado ou dentro de foto, o que aparece primeiro, e se as páginas têm composições diferentes. Melhore pelo menos uma vez antes de exportar. Na dúvida, veja a página com dpi 150.',
-      }), ...imagens(r.imagens)];
-    });
-  ferramenta<{ pasta: string; formato: TipoDeArquivo; nome?: string; substituir?: boolean }>('exportar', 'Exportar', 'Roda o documento do zero e grava o arquivo no lugar que o RDarter sugere. Devolve o caminho. Um erro no R interrompe a exportação.',
-    objeto({ pasta: PASTA, formato: { type: 'string', enum: [...TIPOS_DE_ARQUIVO], description: 'pdf, docx (Word), html, png (uma imagem por página) ou qmd (Quarto).' }, nome: t('Nome do arquivo, sem a extensão. O padrão é o título do documento.', { maxLength: 200 }), substituir: sim('Troca um arquivo que já existe e que o RDarter não gerou. Só com a pessoa de acordo.') }, ['pasta', 'formato']),
-    { ...MUDA, openWorldHint: true }, async ({ pasta, formato, nome, substituir }, { sinal }) => [texto(await o.exportar(pasta, formato, { nome, substituir }, sinal))]);
-  ferramenta<{ pasta: string; arquivo?: string; dados?: string; nome?: string }>('importar_imagem', 'Importar uma imagem', 'Copia uma imagem para a pasta do projeto e devolve o caminho que vai em um bloco de imagem.',
-    objeto({ pasta: PASTA, arquivo: t('Caminho completo de uma imagem que já está em uma pasta confiável.'), dados: t('Conteúdo em base64, no lugar de arquivo.'), nome: t('Nome do arquivo, quando vem em dados.') }, ['pasta']), MUDA, async ({ pasta, ...imagem }) => [texto(await o.importarImagem(pasta, imagem))]);
+  /** A imagem das páginas e o que a revisão achou. */
+  async function paginasVistas(pasta: string, opcoes: { paginas?: number[]; dpi?: number }, sinal: AbortSignal): Promise<CallToolResult['content']> {
+    const r = await o.verPaginas(pasta, opcoes, sinal), { corrigir, melhorar } = r.revisao;
+    return [texto({
+      paginasNoTotal: r.total, ...(r.naoVistas.length && { aindaNaoVistas: r.naoVistas }), ...(r.iguais.length && { semMudanca: r.iguais }),
+      ...(r.semTeste.length && { aviso: `Sem resultado, porque mudaram depois do último teste: ${r.semTeste.join(', ')}. Use testar.` }),
+      ...(r.textoDoModelo.length && { textoDoModelo: r.textoDoModelo }),
+      ...(corrigir.length && { corrigir }), ...(melhorar.length && { melhorar }),
+      // A revisão mede, e não vê: sem este lembrete, o agente toma uma lista vazia como documento pronto.
+      olhe: `${corrigir.length || melhorar.length ? '' : 'Nada a corrigir nas medidas. '}Confira na imagem: texto cortado, coisas perto demais, foto que não combina. Para ler de perto, mande paginas.`,
+    }), ...imagens(r.imagens)];
+  }
 
-  ferramenta('listar_elementos', 'Listar elementos', 'A biblioteca da pessoa, com os campos de cada elemento. Serve para manter um padrão que ela já tem. Para um documento novo, crie os seus.',
-    objeto({}), LE, async () => [texto((await o.listarElementos()).map(resumoDoElemento))]);
-  ferramenta<{ nome: string }>('ler_elemento', 'Ler um elemento', 'O elemento inteiro: HTML, CSS e exemplo, ou o código da função em R.',
-    objeto({ nome: t('Nome, como listar_elementos devolve.') }, ['nome']), LE, async ({ nome }) => [texto(await o.lerElemento(nome))]);
-  ferramenta<NovoElemento & { ver?: boolean; folha?: boolean }>('salvar_elemento', 'Criar um elemento', 'Cria um elemento seu, guarda na biblioteca e devolve a imagem dele. Crie os elementos de cada documento: abertura, destaque, gráfico, conclusão. Mande html e css, ou uma função em r, ou pecas (como quem arrasta na tela). Leia guia, assuntos design e elementos.',
+  ferramenta<{ busca?: string; ver?: string[] }>('modelos', 'Procurar modelos', '40 documentos prontos de estúdio. busca: pelo assunto. ver: o que preencher em um modelo ("proposta") ou em uma página ("proposta/2"). Sem nada, a lista inteira.',
+    objeto({ busca: t('Como "relatório de vendas por loja".'), ver: lista({ type: 'string' }, 'Chaves.', { maxItems: 6 }) }), LE, async ({ busca, ver }) => [texto(modelosPedidos(busca, ver))]);
+  ferramenta<{ titulo: string; paginas?: PaginaPedida[]; edicoes?: Edicao[] } & DoDocumento>('criar_projeto', 'Criar um projeto', 'Cria o documento inteiro em um pedido. Devolve a pasta, o id de cada página e o que ainda é texto do modelo.',
+    objeto({ titulo: t('Também dá nome à pasta.', { minLength: 1, maxLength: 200 }), paginas: PAGINAS, cor: t('Cor viva do documento inteiro, como #1f5eff.'), clima: { type: 'string' }, cabecalho: { type: 'array' }, deitado: sim('Folha deitada, para páginas com partes.'), edicoes: lista({ type: 'object', additionalProperties: true }, 'Depois das páginas, como em editar_projeto.', { maxItems: 500 }) }, ['titulo']), MUDA,
+    async ({ titulo, paginas, edicoes = [], ...doDocumento }) => [texto(resumoDaGravacao(await o.criarProjeto(titulo, [...edicoesDasPaginas(paginas, doDocumento), ...edicoes])))]);
+  ferramenta<{ pasta: string; edicoes: Edicao[]; marca?: string }>('editar_projeto', 'Editar um projeto', 'Muda páginas, blocos, cores, título e papel. Entram todas as edições ou nenhuma.',
+    objeto({ pasta: PASTA, edicoes: EDICOES, marca: t('A da última leitura: nada é gravado se a pessoa mexeu depois.') }, ['pasta', 'edicoes']), { ...MUDA, destructiveHint: true }, async ({ pasta, edicoes, marca }) => [texto(resumoDaGravacao(await o.editarProjeto(pasta, edicoes, marca)))]);
+  ferramenta<{ pasta: string; desde?: string; graficos?: boolean; ver?: boolean }>('testar', 'Rodar o R', 'Roda o R do documento, no computador e com as permissões da pessoa, e devolve erros, avisos e saídas.',
+    objeto({ pasta: PASTA, ver: sim('Com as páginas, como ver_paginas.'), desde: t('Id de um bloco: roda dele em diante.'), graficos: sim('Com os gráficos em imagem.') }, ['pasta']), { ...MUDA, openWorldHint: true },
+    async ({ pasta, desde, graficos, ver }, { sinal, avancar }) => { const r = await o.testar(pasta, { desde, graficos }, sinal, (n, total) => avancar(n, total, `${n} de ${total} blocos`)); return [texto(resumoDoTeste(r.projeto, r.resultados)), ...imagens(r.imagens), ...(ver ? await paginasVistas(pasta, {}, sinal) : [])]; });
+  ferramenta<{ pasta: string; paginas?: number[]; dpi?: number }>('ver_paginas', 'Ver e revisar as páginas', 'As páginas como saem no PDF e uma revisão. Sem paginas, vem uma imagem só, com todas ou com as que mudaram desde a última vez. Com paginas, uma imagem grande de cada. Não roda o R: use testar antes.',
+    objeto({ pasta: PASTA, paginas: lista({ type: 'integer', minimum: 1 }, 'Números, a partir de 1.', { minItems: 1, maxItems: 8 }), dpi: numero('O padrão é 80.', 40, 200) }, ['pasta']), LE, async ({ pasta, paginas, dpi }, { sinal }) => paginasVistas(pasta, { paginas, dpi }, sinal));
+  ferramenta<{ pasta: string; formato: TipoDeArquivo; nome?: string; substituir?: boolean }>('exportar', 'Exportar', 'Roda o documento do zero, grava o arquivo e devolve o caminho.',
+    objeto({ pasta: PASTA, formato: { type: 'string', enum: [...TIPOS_DE_ARQUIVO] }, nome: t('Sem a extensão.', { maxLength: 200 }), substituir: sim('Troca um arquivo que o RDarter não gerou. Só com a pessoa de acordo.') }, ['pasta', 'formato']),
+    { ...MUDA, openWorldHint: true }, async ({ pasta, formato, nome, substituir }, { sinal }) => [texto(await o.exportar(pasta, formato, { nome, substituir }, sinal))]);
+  ferramenta('listar_projetos', 'Listar projetos', 'Projetos da pessoa, do mais novo para o mais antigo.',
+    objeto({}), LE, async () => [texto((await o.listarProjetos()).map(({ pasta, titulo, paginas, blocosR, erros, testado, editadoEm }) => ({ pasta, titulo, secoes: paginas, blocosR, erros, testado, editadoEm })))]);
+  ferramenta<{ pasta: string; blocos?: string[]; completo?: boolean }>('ler_projeto', 'Ler um projeto', 'O que há no documento e a marca para editar_projeto. Página pronta vem resumida nas chaves que preencher aceita.',
+    objeto({ pasta: PASTA, blocos: lista({ type: 'string' }, 'Só estes ids, inteiros.'), completo: sim('Todos os blocos, com posição e estilo.') }, ['pasta']), LE, async ({ pasta, blocos, completo }) => [texto(resumoDoProjeto(await o.lerProjeto(pasta), blocos, completo))]);
+  ferramenta<{ assunto: AssuntoDoGuia }>('guia', 'Ler o guia', 'design: página sem modelo, em partes; leia antes de desenhar. desenhar: HTML e CSS próprios. projeto: blocos e edições. elementos e itens: peças da biblioteca e funções em R.',
+    objeto({ assunto: { type: 'string', enum: Object.keys(GUIA) } }, ['assunto']), LE, async ({ assunto }) => [texto(GUIA[assunto])]);
+  ferramenta<{ pasta: string; arquivo?: string; dados?: string; nome?: string }>('importar_imagem', 'Importar uma imagem', 'Copia uma imagem para o projeto e devolve o caminho, que serve em uma foto.',
+    objeto({ pasta: PASTA, arquivo: t('Caminho completo, em uma pasta confiável.'), dados: t('Base64, no lugar de arquivo.'), nome: t('Com dados.') }, ['pasta']), MUDA, async ({ pasta, ...imagem }) => [texto(await o.importarImagem(pasta, imagem))]);
+  ferramenta('situacao', 'Ver a instalação', 'Versões do R, dos pacotes e do Pandoc, e as pastas confiáveis. Use quando algo não roda.', objeto({}), LE, async () => [texto(await o.situacao())]);
+
+  ferramenta('listar_elementos', 'Listar elementos', 'A biblioteca de peças da pessoa, com os campos.', objeto({}), LE, async () => [texto((await o.listarElementos()).map(resumoDoElemento))]);
+  ferramenta<{ nome: string }>('ler_elemento', 'Ler um elemento', 'HTML, CSS e exemplo, ou a função em R.', objeto({ nome: { type: 'string' } }, ['nome']), LE, async ({ nome }) => [texto(await o.lerElemento(nome))]);
+  ferramenta<NovoElemento & { ver?: boolean; folha?: boolean }>('salvar_elemento', 'Criar um elemento', 'Guarda na biblioteca uma peça sua e devolve a imagem. Mande html e css, ou r, ou pecas. Leia antes guia desenhar e elementos.',
     objeto({
-      rotulo: t('Nome que a pessoa vê.', { minLength: 1, maxLength: 120 }), tipo: { type: 'string', enum: ['html', 'funcao'] }, nome: t('Só para trocar um elemento que já existe. Sem ele, o RDarter cria um a partir do rótulo.', { pattern: '^[a-z0-9]+(-[a-z0-9]+)*$' }), substituir: sim('Troca o elemento que já tem esse nome. Só com a pessoa de acordo.'),
-      pecas: { type: 'array', minItems: 1, maxItems: 100, items: objeto({ peca: t('Nome da peça, como Tabela.'), x: numero('Distância da esquerda, em px.', -2000, 4000, 'number'), y: numero('Distância do topo, em px.', -2000, 8000, 'number'), largura: numero('Em px.', 1, 4000, 'number'), altura: numero('Em px. Sem ela, segue o conteúdo.', 1, 8000, 'number'), exemplo: textos('Valor de cada campo da peça.'), estilo: textos('Propriedades de CSS só desta peça.'), opcoes: { type: 'array', items: { type: 'string' } } }, ['peca', 'x', 'y']) },
-      largura: numero('Largura do quadro. O padrão é 640, a página inteira.', 40, 4000, 'number'), altura: numero('Altura mínima do quadro.', 10, 8000, 'number'), fundo: t('Cor ou gradiente do quadro.'), cor: t('Cor da letra do quadro.'),
-      html: t('Com um campo escrito {{nome}} em cada parte que muda.'), css: t('Só vale dentro do elemento.'), exemplo: textos('Valor de exemplo de cada campo. Em uma função, o código R de cada parâmetro sem valor, só para a imagem: { "dados": "data.frame(mes = c(\'Jan\', \'Fev\'), total = c(3, 5))" }.'), r: t('Código com a função em R.'), icone: t('Ícone de um item em R: item, grafico, tabela, texto, forma, imagem, lista ou aviso.'),
-      ver: sim('Devolve também a imagem do elemento, como ver_elemento. O padrão é true.'), folha: sim('A imagem mostra o elemento em uma folha A4 inteira, de borda a borda.'),
+      rotulo: t('Nome que a pessoa vê.', { minLength: 1, maxLength: 120 }), tipo: { type: 'string', enum: ['html', 'funcao'] }, html: t('Com {{campo}} no que muda.'), css: { type: 'string' }, exemplo: textos('Valor de cada campo, ou código R de cada parâmetro sem valor.'), r: t('Função em R.'), icone: { type: 'string' },
+      pecas: lista({ type: 'object', required: ['peca', 'x', 'y'], additionalProperties: true }, 'Formato em guia elementos.', { minItems: 1, maxItems: 100 }), largura: numero('Em px. O padrão é 640.', 40, 4000, 'number'), altura: numero('Em px.', 10, 8000, 'number'), fundo: { type: 'string' }, cor: { type: 'string' },
+      nome: t('Só para trocar um que existe.', { pattern: '^[a-z0-9]+(-[a-z0-9]+)*$' }), substituir: sim('Só com a pessoa de acordo.'), ver: sim('Com a imagem. O padrão é true.'), folha: sim('Imagem em folha A4 inteira.'),
     }, ['rotulo']), MUDA, async ({ ver = true, folha, ...e }, { sinal }) => {
       const { elemento, avisos } = await o.salvarElemento(e), salvo = { salvo: resumoDoElemento(elemento), ...(avisos.length && { avisos }) };
       if (!ver) return [texto(salvo)];
       try { const r = await o.verElemento(elemento.nome, { folha, dados: e.exemplo }, sinal); return [texto({ ...salvo, ...(r.resultado && { teste: resumoDoResultado(r.resultado) }), ...(r.corrigir.length && { corrigir: r.corrigir }) }), ...imagens([r.imagem])]; }
       catch (erro) { return [texto({ ...salvo, semImagem: erro instanceof Error ? erro.message : String(erro) })]; }
     });
-  ferramenta<{ nome: string; meia?: boolean; folha?: boolean; exemplo?: Record<string, string> }>('ver_elemento', 'Ver um elemento', 'Imagem do elemento com os valores de exemplo. Um elemento com código em R roda antes.',
-    objeto({ nome: t('Nome, como listar_elementos devolve.'), meia: sim('Mostra com a largura de meia página.'), folha: sim('Mostra em uma folha A4 inteira, de borda a borda.'), exemplo: textos('Em uma função, o código R de cada parâmetro sem valor.') }, ['nome']), LE,
+  ferramenta<{ nome: string; meia?: boolean; folha?: boolean; exemplo?: Record<string, string> }>('ver_elemento', 'Ver um elemento', 'Imagem do elemento com os valores de exemplo.',
+    objeto({ nome: { type: 'string' }, meia: sim('Em meia página.'), folha: sim('Em folha A4 inteira.'), exemplo: textos('Código R de cada parâmetro sem valor.') }, ['nome']), LE,
     async ({ nome, meia, folha, exemplo }, { sinal }) => { const r = await o.verElemento(nome, { meia, folha, dados: exemplo }, sinal); return [...(r.resultado ? [texto(resumoDoResultado(r.resultado))] : []), ...(r.corrigir.length ? [texto({ corrigir: r.corrigir })] : []), ...imagens([r.imagem])]; });
   return s;
 }

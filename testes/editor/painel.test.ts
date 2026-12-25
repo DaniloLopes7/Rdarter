@@ -58,6 +58,14 @@ describe('painel', () => {
     clicar('Executar');
     expect(bloco('b7')).toMatchObject({ executar: true });
   });
+  it('Cantos arredonda a imagem', () => {
+    act(() => { mudarDocumento(p => trocarBloco(p, 'b2', (b): Bloco => ({ tipo: 'imagem', id: b.id, arquivo: 'imagens/a.png', descricao: '' }))); selecionar(['b2']); });
+    const controle = () => caixa.querySelector<HTMLInputElement>('input[aria-label="Cantos"]')!;
+    expect(controle().value).toBe('10');
+    act(() => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(controle(), '32'); controle().dispatchEvent(new Event('input', { bubbles: true })); });
+    expect(bloco('b2')).toMatchObject({ cantos: 32 });
+    expect(controle().getAttribute('aria-valuetext')).toBe('32 px');
+  });
   it('sem trecho marcado, Itálico vale para o bloco todo', () => {
     act(() => selecionar(['b2']));
     clicar('Itálico');

@@ -11,9 +11,9 @@ import type { Projeto, ResultadoDeBloco } from '../../nucleo/tipos';
 import { codigo, projeto } from '../nucleo/base';
 
 const valor = <T,>(r: Resposta<T>) => { if (!r.ok) throw Error(r.mensagem); return r.valor; };
-async function iniciar(base?: string, pastas: string[] = []) {
+async function iniciar(base?: string, pastas: string[] = [], imagensDoApp?: string) {
   const dados = base ?? await mkdtemp(join(tmpdir(), 'rdarter-'));
-  const disco = await criarDisco({ dados, documentos: dados, lixeira: async () => {}, abrirPasta: async () => {}, escolher: async () => pastas.splice(0, 1), limpar: async t => t.map(x => x.replace(/ onclick="[^"]*"/, '')), separar: async html => ({ html, titulo: null, css: '' }) });
+  const disco = await criarDisco({ dados, documentos: dados, imagensDoApp, lixeira: async () => {}, abrirPasta: async () => {}, escolher: async () => pastas.splice(0, 1), limpar: async t => t.map(x => x.replace(/ onclick="[^"]*"/, '')), separar: async html => ({ html, titulo: null, css: '' }) });
   return { ...disco, dados };
 }
 const com = (r: string): Projeto => projeto({ tipo: 'codigo', id: 'a', r }, { tipo: 'codigo', id: 'b', r: 'x' });
@@ -162,4 +162,21 @@ it('sem limite próprio, vale o limite padrão das Configurações', async () =>
   const c = d.obter();
   valor(await d.configuracoes.salvar({ ...c, execucao: { ...c.execucao, tempoLimitePadrao: 30 } }));
   expect(Object.keys(await d.lerResultados(pasta, p))).toEqual(['a']);
+});
+
+it('as imagens do app vão para a pasta de cada documento, sem passar por cima das que já estão lá', async () => {
+  const origem = await mkdtemp(join(tmpdir(), 'rdarter-imagens-'));
+  await writeFile(join(origem, 'aneis.jpg'), 'do app');
+  const d = await iniciar(undefined, [], origem), foto = (id: string, nome: string) => ({ tipo: 'imagem' as const, id, arquivo: `imagens/app-${nome}.jpg` });
+  const a = valor(await d.projeto.criar(projeto(foto('a', 'aneis')))), b = valor(await d.projeto.criar(projeto(foto('a', 'aneis'), foto('b', 'aneis'))));
+  for (const { pasta, avisos } of [a, b]) { expect(await readFile(join(pasta, 'imagens/app-aneis.jpg'), 'utf8')).toBe('do app'); expect(avisos).toEqual([]); }
+  await writeFile(join(a.pasta, 'imagens/app-aneis.jpg'), 'da pessoa');
+  valor(await d.projeto.salvar(a.pasta, a.projeto, a.marca));
+  expect(await readFile(join(a.pasta, 'imagens/app-aneis.jpg'), 'utf8')).toBe('da pessoa');
+  const vazio = valor(await d.projeto.criar(projeto())), cheio = valor(await d.projeto.salvar(vazio.pasta, projeto(foto('a', 'aneis')), vazio.marca));
+  expect(await readFile(join(cheio.pasta, 'imagens/app-aneis.jpg'), 'utf8')).toBe('do app');
+});
+it('sem a imagem no app, o documento nasce com um aviso', async () => {
+  const d = await iniciar(), r = valor(await d.projeto.criar(projeto({ tipo: 'imagem', id: 'a', arquivo: 'imagens/app-sumiu.jpg' })));
+  expect(r.avisos.join()).toContain('sumiu');
 });

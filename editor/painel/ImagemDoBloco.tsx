@@ -9,7 +9,7 @@ const ENQUADRAR = [{ valor: 'preencher', rotulo: 'Preencher a moldura' }, { valo
 const ALINHAR = [{ valor: 'left', rotulo: 'Esquerda' }, { valor: 'center', rotulo: 'Centro' }, { valor: 'right', rotulo: 'Direita' }] as const;
 
 export function ImagemDoBloco({ bloco: b }: { bloco: BlocoImagem }) {
-  const livre = !!b.moldura, largura = b.larguraPorcento ?? 100;
+  const livre = !!b.moldura, largura = b.larguraPorcento ?? 100, cantos = b.cantos ?? (livre ? 14 : 10);
   return <>
     <TituloDeSecao>Imagem</TituloDeSecao>
     {livre && <EscolherImagem id={b.id} tipo="botao" texto={b.arquivo ? 'Trocar imagem' : 'Escolher imagem'} idDoCampo="editar-aqui" />}
@@ -23,6 +23,10 @@ export function ImagemDoBloco({ bloco: b }: { bloco: BlocoImagem }) {
         <Alternador rotulo="Alinhamento" esticado valor={b.estilo?.alinhamento ?? 'left'} opcoes={ALINHAR} aoMudar={alinhamento => mudarEstilo(b.id, { alinhamento })} />
         <Campo nome="Legenda" valor={b.legenda ?? ''} placeholder="Aparece abaixo da imagem" data-desfazer-do-app="" aoMudar={legenda => mudarBloco(b.id, { legenda }, 'legenda')} />
       </>}
+      <label className="rd-painel__largura">
+        <span>Cantos<span>{cantos} px</span></span>
+        <input type="range" min={0} max={60} value={cantos} aria-label="Cantos" aria-valuetext={`${cantos} px`} onChange={e => mudarBloco(b.id, { cantos: Number(e.target.value) }, 'cantos')} />
+      </label>
       <Campo nome="Descrição" valor={b.descricao ?? ''} placeholder="Para quem não vê a imagem" data-desfazer-do-app="" aoMudar={descricao => mudarBloco(b.id, { descricao }, 'descricao')} />
     </div>
   </>;

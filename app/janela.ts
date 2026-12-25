@@ -43,7 +43,7 @@ export async function abrirApp() {
   const curta = (pasta: string) => pastaCurta(pasta, app.getPath('home'));
   const disco = await criarDisco({
     pastaCurta: curta, arquivoDaFonte: (f, peso, italico) => arquivoDaFonte(raiz, f, peso, italico),
-    dados: app.getPath('userData'), documentos: app.getPath('documents'), estilo: join(raiz, 'estilos/documento.css'), ajudantes: foraDoPacote(join(raiz, 'r/ajudantes.R')),
+    dados: app.getPath('userData'), documentos: app.getPath('documents'), imagensDoApp: join(raiz, 'modelos'), estilo: join(raiz, 'estilos/documento.css'), ajudantes: foraDoPacote(join(raiz, 'r/ajudantes.R')),
     escolherSaida: async nome => { if (!janela) return null; const r = await dialog.showSaveDialog(janela, { title: 'Exportar item', defaultPath: join(app.getPath('documents'), nome), filters: [{ name: 'Função em R', extensions: ['R'] }] }); return r.canceled ? null : r.filePath; },
     lixeira: caminho => shell.trashItem(caminho), escolher, limpar, separar,
     abrirPasta: async caminho => { const erro = await shell.openPath(caminho); if (erro) throw Error(erro); },

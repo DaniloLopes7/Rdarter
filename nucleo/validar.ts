@@ -83,7 +83,8 @@ function dadosDoBloco(b: Dados) {
         opcional(b.descricao, texto) &&
         opcional(b.legenda, texto) &&
         opcional(b.larguraPorcento, (v) => entre(v, 10, 100)) &&
-        opcional(b.enquadramento, (v) => umDe(v, 'preencher', 'inteira'))
+        opcional(b.enquadramento, (v) => umDe(v, 'preencher', 'inteira')) &&
+        opcional(b.cantos, (v) => entre(v, 0, 60))
       );
     case 'elemento':
       return uso(b);

@@ -48,7 +48,7 @@ sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
 | `r/` | Execução dos blocos e compilação do documento |
 | `cli/` | O comando `rdarter` |
 | `testes/` | Testes do núcleo, do editor, do processo principal e do R |
-| `ferramentas/` | Build, desenvolvimento, instaladores e miniaturas dos modelos |
+| `ferramentas/` | Build, desenvolvimento, instaladores e capas dos modelos |
 
 ## Gerar os instaladores
 
