@@ -96,9 +96,19 @@ Escolha o tema claro, o escuro ou o mesmo do seu sistema. Só a interface muda: 
 
 ## 40 modelos para começar
 
-Balanço anual, proposta comercial, painel de indicadores, pesquisa de mercado, relatório técnico e outros, em pé e deitados. Todos são editáveis, e os gráficos são feitos em R. Na imagem, seis páginas são dos modelos Proposta comercial, Resultados do semestre e Panorama de dados. As outras cinco são exemplos criados no RDarter, com bases que já vêm no R ou com dados fictícios.
+Balanço anual, proposta comercial, relatório de obra, pesquisa de mercado, painel de indicadores, artigo com dados e outros, em pé e deitados. Troque os textos e os números, mude as cores e tire ou repita páginas: tudo é editável, e os gráficos são feitos em R. A imagem mostra páginas de onze modelos, com dados fictícios.
 
-<img src="docs/imagens/galeria.webp" alt="Onze páginas criadas no RDarter: previsão de demanda, estudo clínico, relatório de risco, proposta comercial, painel de atendimento, resultados do semestre e outras" width="100%">
+<img src="docs/imagens/galeria.webp" alt="Páginas de onze modelos do RDarter, entre elas: resultados do semestre, relatório de pesquisa, 365 dias de pedidos em um gráfico circular, painel com seis medidores, relatório de obra, relatório financeiro e proposta técnica" width="100%">
+
+<br>
+
+## Peça a uma IA, e o documento sai pronto
+
+Ligue a opção nas **Configurações** e peça no Claude Code, no Codex, no Cursor ou em outro programa que aceite MCP. A IA cuida do conteúdo: preenche um dos modelos ou diz o que vai em cada página. O RDarter cuida do visual: medidas, letras, cores e gráficos. O resultado é um projeto comum, que você abre e edita.
+
+<img src="docs/imagens/ia.webp" alt="Dois pedidos e as páginas que a IA entregou: um relatório de leitura para a reunião de pais de uma escola, com 6 páginas em 65 segundos, e uma proposta comercial, com 4 páginas em 68 segundos" width="100%">
+
+Funciona até com uma IA pequena. As páginas acima são do Claude Haiku, sem retoque, com dados fictícios. A IA lê cerca de 4 mil tokens antes de começar, um terço do que lia na versão anterior. Veja [como ligar e quais são os limites](docs/agentes-de-ia.md).
 
 <br>
 
@@ -111,7 +121,7 @@ Balanço anual, proposta comercial, painel de indicadores, pesquisa de mercado, 
 | **Não prende o seu trabalho** | Salva em PDF, Word, página da web, imagens ou `.qmd`, para você continuar no RStudio ou no Quarto. |
 | **Elementos seus** | Monte peças arrastando tabelas, indicadores, gráficos e textos. Se preferir, escreva HTML e CSS ou uma função em R. |
 | **Código com a sua cara** | Desenhe a caixa em que o código e o resultado aparecem no documento. |
-| **Agentes de IA** | Claude Code, Codex, Cursor e outros montam documentos com você, se você ligar a opção. Eles preenchem os modelos ou descrevem a página, e o RDarter cuida do visual. Funciona até com IAs pequenas e gasta poucos tokens. Veja [como funciona](docs/agentes-de-ia.md). |
+| **Agentes de IA** | Claude Code, Codex, Cursor e outros montam documentos com você. A opção começa desligada. Veja [como funciona](docs/agentes-de-ia.md). |
 | **Letras** | 29 fontes, e você pode importar a sua. Cada campo de um elemento pode ter a própria fonte. |
 | **Recentes à mão** | Os quatro últimos documentos ficam na barra lateral, e uma busca encontra os outros. |
 | **Vários papéis** | A4, A5, A3, Carta e Ofício, em retrato ou paisagem. |
